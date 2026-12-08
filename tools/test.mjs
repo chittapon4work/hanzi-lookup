@@ -212,6 +212,27 @@ reads("理解你得处境", "lǐ jiě nǐ de chǔ jìng");
 reads("我们一起来", "wǒ men yì qǐ lái");
 reads("银行", "yín háng");
 
+// 太阳 and 刚刚 as in 现代汉语词典; 儿化 as one syllable
+reads("太阳", "tài yáng");
+reads("刚刚", "gāng gāng");
+{
+  const same = (name, got, want) => check(name, got === want, got);
+  const py = async (w) => (await app(`lookup("${w}")`)).r.map((r) => r[0]);
+  is("太阳 reading", JSON.stringify(await py("太阳")), ["tài yáng"]);
+  is("刚刚 reading", JSON.stringify(await py("刚刚")), ["gāng gāng"]);
+  const shown = async (w) => app(`erhua(${JSON.stringify((await py(w))[0])})`);
+  for (const [w, want] of [["这儿", "zhèr"], ["哪儿", "nǎr"], ["一块儿", "yī kuàir"], ["不一会儿", "bù yī huìr"],
+    ["有劲儿", "yǒu jìnr"], ["儿子", "ér zi"], ["女儿", "nǚ ér"]]) {
+    same(`儿: ${w}`, await shown(w), want);
+  }
+  same("儿 alone keeps its r reading", app(`erhua("ér / r")`), "ér / r");
+  same("candidate with sandhi", app(`erhua(sandhi("一块儿", "yī kuài r"))`), "yí kuàir");
+  is("sentence cells join 儿 across words", app(`JSON.stringify(sentenceCells(["照片", "儿。"], ["zhào", "piàn", "r", ""]))`),
+    [[["照", "zhào"], ["片儿", "piànr"]], [["。", ""]]]);
+}
+reads("照片儿", "zhào piàn r");
+reads("女儿", "nǚ ér", /(?!)/);
+
 // scroll lock: the board takes touches only while practising
 const classes = new Set();
 ctx.board = { classList: { toggle: (c, on) => (on ? classes.add(c) : classes.delete(c)) } };

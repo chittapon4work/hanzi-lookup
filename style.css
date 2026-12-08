@@ -131,6 +131,7 @@ summary { min-height: 44px; display: flex; align-items: center; cursor: pointer;
 .ex-zh { margin: 0; font-size: 1.35rem; line-height: 1.25; }
 .ex-zh .w { display: inline-block; white-space: nowrap; vertical-align: top; margin-bottom: 6px; }
 .syl { display: inline-flex; flex-direction: column; align-items: center; width: 1.62em; vertical-align: top; }
+.syl.er { width: 3.24em; }
 .syl-py { font-size: .46em; color: var(--muted); font-family: system-ui, sans-serif; white-space: nowrap; }
 .ex-tr { margin: 6px 0 0; }
 .ex-src { margin: 2px 0 0; font-size: .75rem; color: var(--muted); }

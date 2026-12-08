@@ -79,7 +79,7 @@ const STRINGS = {
     crCommon: "อักษรใช้บ่อย 3,500 ตัว (通用规范汉字表 ชั้นที่ 1)",
     crCommonNote: "จากช่อง kTGH ของ Unihan",
     crCode: "โค้ดของเว็บนี้",
-    crOwn: "คำแปลไทยและรัสเซียแปลขึ้นสำหรับโครงการนี้จากความหมายใน CC-CEDICT โดยใช้เครื่องช่วยแปล เผยแพร่ภายใต้ CC BY-SA 4.0",
+    crOwn: "คำแปลไทยและรัสเซีย รวมถึงคำแปลฝรั่งเศสของคำที่ CFDICT ไม่มี แปลขึ้นสำหรับโครงการนี้จากความหมายใน CC-CEDICT โดยใช้เครื่องช่วยแปล เผยแพร่ภายใต้ CC BY-SA 4.0",
     crRussian: "คำแปลรัสเซียใช้เครื่องช่วยแปล ยังไม่ผ่านการตรวจโดยเจ้าของภาษา",
   },
   en: {
@@ -155,7 +155,7 @@ const STRINGS = {
     crCommon: "3,500 common characters (通用规范汉字表, level 1)",
     crCommonNote: "From the kTGH field of Unihan",
     crCode: "Code of this site",
-    crOwn: "The Thai and Russian meanings are machine-assisted translations made for this project from CC-CEDICT senses, shared under CC BY-SA 4.0",
+    crOwn: "The Thai and Russian meanings, and the French meanings of the words CFDICT lacks, are machine-assisted translations made for this project from CC-CEDICT senses, shared under CC BY-SA 4.0",
     crRussian: "The Russian meanings are a machine-assisted translation, not checked by a native speaker",
   },
   ru: {
@@ -231,7 +231,7 @@ const STRINGS = {
     crCommon: "3500 частых иероглифов (通用规范汉字表, уровень 1)",
     crCommonNote: "Из поля kTGH базы Unihan",
     crCode: "Код этого сайта",
-    crOwn: "Значения на тайском и русском переведены для этого проекта со значений CC-CEDICT с помощью машинного перевода и распространяются по лицензии CC BY-SA 4.0",
+    crOwn: "Значения на тайском и русском, а также французские значения слов, которых нет в CFDICT, переведены для этого проекта со значений CC-CEDICT с помощью машинного перевода и распространяются по лицензии CC BY-SA 4.0",
     crRussian: "Русские значения переведены с помощью машинного перевода и не проверялись носителем языка",
   },
   fr: {
@@ -307,7 +307,7 @@ const STRINGS = {
     crCommon: "3 500 caractères courants (通用规范汉字表, niveau 1)",
     crCommonNote: "D’après le champ kTGH d’Unihan",
     crCode: "Code de ce site",
-    crOwn: "Les définitions en thaï et en russe sont des traductions assistées par machine, réalisées pour ce projet à partir des sens de CC-CEDICT et partagées sous licence CC BY-SA 4.0",
+    crOwn: "Les définitions en thaï et en russe, ainsi que les définitions françaises des mots absents de CFDICT, sont des traductions assistées par machine, réalisées pour ce projet à partir des sens de CC-CEDICT et partagées sous licence CC BY-SA 4.0",
     crRussian: "Les définitions russes sont une traduction assistée par machine, non vérifiée par un locuteur natif",
   },
 };

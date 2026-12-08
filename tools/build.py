@@ -195,6 +195,17 @@ def load_cedict():
     return words, version
 
 
+# Readings that CC-CEDICT gives differently from 现代汉语词典 (7th edition)
+PINYIN_FIXES = {"太阳": ("tai4 yang5", "tai4 yang2"), "刚刚": ("gang1 gang5", "gang1 gang1")}
+
+
+def fix_readings(words):
+    for word, (old, new) in PINYIN_FIXES.items():
+        for e in words.get(word, []):
+            if e["py"] == old:
+                e["py"] = new
+
+
 CFDICT_LINE = re.compile(r"^(\S+)\s+(\S+)\s+\[([^\]]*)\]\s*/(.*)/\s*$")
 
 
@@ -412,6 +423,9 @@ def fix_polyphones(chars, tokens, out):
         # 那些牛只吃草: 牛 + 只 "only", although 牛只 "cattle" is a word
         if ch == "只" and tokens[i][1] == "牛只" and nxt in ("吃", "喝"):
             out[i] = "zhǐ"
+        # 照片儿, 门铃儿: 儿 that is not part of a dictionary word is the suffix "r"
+        if ch in ("儿", "兒") and alone and HAN.match(prev) and not (prev == nxt == "一"):
+            out[i] = "r"
         # 第四行, 两行字: a line or row, also when CC-CEDICT has the word 一行
         counted = prev and prev in COUNTS and (alone or tokens[i][1] == prev + ch)
         if ch == "行" and counted and nxt not in ("不", "吗", "动"):
@@ -485,6 +499,7 @@ def main():
 
     log("dictionary and word lists")
     cedict, cedict_date = load_cedict()
+    fix_readings(cedict)
     cfdict, cfdict_skipped = load_cfdict()
     hsk = load_hsk()
     # 女孩儿 is listed with the 儿 suffix; give 女孩 the same level.
@@ -502,7 +517,11 @@ def main():
 
     for w in sorted(hsk):
         if w not in cedict and all(c in cedict for c in w):
-            cedict[w] = [{"py": " ".join(usual(c) for c in w), "trad": w, "defs": [], "cl": []}]
+            sylls = [usual(c) for c in w]
+            # 不一会儿, 有劲儿: the final 儿 of these list words is the suffix "r"
+            if len(w) > 1 and w.endswith("儿"):
+                sylls[-1] = "r5"
+            cedict[w] = [{"py": " ".join(sylls), "trad": w, "defs": [], "cl": []}]
     hsk_chars = load_hsk_chars()
     standard = load_standard_level1()
     radicals = load_radicals()

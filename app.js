@@ -201,6 +201,31 @@ function yiKeeps(chars, i) {
   return !"百千万萬亿億".includes(next) && YI_FINAL.some((w) => head.endsWith(w));
 }
 
+/* 儿化 is written as one syllable: "nǎ r" -> "nǎr". A real 儿 is spelled ér, and
+   the "r" reading of 儿 by itself has no letter before it. */
+const erhua = (py) => py.replace(/(?<=\p{L}) r(?!\p{L})/gu, "r");
+
+/* The cells of an example sentence: for each word a list of [text, pinyin]. A
+   suffix 儿 shares the cell of the character before it, also across words. */
+function sentenceCells(parts, pinyin) {
+  let i = 0;
+  let last = null;
+  return parts.map((word) => {
+    const cells = [];
+    for (const ch of word) {
+      const py = pinyin[i++] || "";
+      if (py === "r" && last && last[1]) {
+        last[0] += ch;
+        last[1] += "r";
+      } else {
+        last = [ch, py];
+        cells.push(last);
+      }
+    }
+    return cells;
+  });
+}
+
 /* The pinyin of a word, one syllable per character, as it is said. */
 function sandhi(word, py) {
   const chars = Array.from(word);
@@ -258,7 +283,7 @@ function renderCandidates() {
   box.classList.toggle("grid", all);
   box.replaceChildren(...list.map((c) =>
     el("a", { class: "cand", href: wordLink(c.word) },
-      zh(c.word, "cand-zh"), el("span", { class: "cand-py" }, sandhi(c.word, c.py)))));
+      zh(c.word, "cand-zh"), el("span", { class: "cand-py" }, erhua(sandhi(c.word, c.py))))));
   box.scrollLeft = 0;
   box.scrollTop = 0;
   $("cands-row").hidden = !list.length;
@@ -525,13 +550,12 @@ function examplesFor(rec, lang) {
 
 function sentence({ text, pinyin, id, lang, translated }) {
   const line = el("p", { class: "ex-zh", lang: "zh-CN" });
-  let i = 0;
-  for (const word of words(text)) {
+  for (const cells of sentenceCells(words(text), pinyin)) {
+    if (!cells.length) continue;
     // every character gets a cell of the same width with its pinyin centred under it
-    line.append(el("span", { class: "w" }, Array.from(word).map((ch) => {
-      const py = pinyin[i++] || "";
-      return py ? el("span", { class: "syl" }, el("span", {}, ch), el("span", { class: "syl-py", lang: "zh-Latn" }, py)) : ch;
-    })));
+    line.append(el("span", { class: "w" }, cells.map(([ch, py]) =>
+      py ? el("span", { class: Array.from(ch).length > 1 ? "syl er" : "syl" }, el("span", {}, ch),
+        el("span", { class: "syl-py", lang: "zh-Latn" }, py)) : ch)));
   }
   return el("li", {}, line,
     el("p", { class: "ex-tr", lang }, translated),
@@ -634,14 +658,14 @@ function meanings(word, rec, readings) {
     whole ? ownText(whole) : null,
     el("ol", { class: "readings" }, readings.map(([py, trads, defs], i) =>
       el("li", {},
-        el("div", { class: "reading-head" }, el("span", { class: "reading-py" }, py),
+        el("div", { class: "reading-head" }, el("span", { class: "reading-py" }, erhua(py)),
           trads.some((x) => x !== word) ? el("span", { class: "trad" }, t("traditional", { forms: "" }),
             zh(trads.join(" / "), "", "zh-TW")) : null),
         own[i] ? [ownText(own[i]), cedict()]
           : whole ? cedict() : !english && any ? label(t("noMeaning")) : null,
-        defs.length ? el("ul", { lang: "en" }, defs.map((d) => el("li", {}, d)))
+        defs.length ? el("ul", { lang: "en" }, defs.map((d) => el("li", {}, d.replace(/\[[^\]]*\]/g, erhua))))
           : el("p", { class: "muted" }, t("noEnglish"))))),
-    (extra || []).map(([py, glosses]) => [el("div", { class: "reading-head" }, el("span", { class: "reading-py" }, py)),
+    (extra || []).map(([py, glosses]) => [el("div", { class: "reading-head" }, el("span", { class: "reading-py" }, erhua(py))),
       label("Français (CFDICT)"), cfdict(glosses)]));
 }
 
@@ -670,7 +694,7 @@ async function showWord(word) {
 
   const head = el("section", { class: "head" },
     el("h1", {}, zh(word, Array.from(word).length > 4 ? "long" : "", lang)),
-    readings.length ? el("p", { class: "pinyin" }, [...new Set(readings.map((r) => sandhi(word, r[0].toLowerCase())))].join(" / ")) : null,
+    readings.length ? el("p", { class: "pinyin" }, [...new Set(readings.map((r) => erhua(sandhi(word, r[0].toLowerCase()))))].join(" / ")) : null,
     word === "不" || word === "一" ? el("p", { class: "muted tone-note" }, t(word === "不" ? "noteBu" : "noteYi")) : null,
     rec && rec.hsk ? el("span", { class: "badge" }, "HSK " + (rec.hsk === 7 ? "7–9" : rec.hsk)) : null);
 
@@ -704,10 +728,10 @@ async function showWord(word) {
   if (source.cl || source.cw) {
     parts.push(el("section", { class: "card" }, el("h2", {}, t("usage")),
       source.cl ? el("p", { class: "cl" }, t("measureWords") + " ",
-        source.cl.map(([c, py], i) => [i ? "、" : "", el("a", { href: wordLink(c) }, zh(c)), ` (${py})`])) : null,
+        source.cl.map(([c, py], i) => [i ? "、" : "", el("a", { href: wordLink(c) }, zh(c)), ` (${erhua(py)})`])) : null,
       source.cw ? [el("h3", {}, t("commonWords")),
         el("div", { class: "chips" }, source.cw.map(([w, py]) =>
-          el("a", { class: "chip", href: wordLink(w) }, zh(w), el("span", {}, sandhi(w, py)))))] : null));
+          el("a", { class: "chip", href: wordLink(w) }, zh(w), el("span", {}, erhua(sandhi(w, py))))))] : null));
   }
 
   const examples = examplesFor(source, LANG);
