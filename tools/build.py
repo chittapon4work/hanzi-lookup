@@ -46,6 +46,8 @@ SOURCES = {
     "cmn-fra_links.tsv.bz2": TATOEBA + "/cmn/cmn-fra_links.tsv.bz2",
     "rus_sentences.tsv.bz2": TATOEBA + "/rus/rus_sentences.tsv.bz2",
     "fra_sentences.tsv.bz2": TATOEBA + "/fra/fra_sentences.tsv.bz2",
+    # the offered download only (CC BY-SA 3.0); the online dictionary is not free to reuse
+    "cfdict.u8": "https://chine.in/assets/cfdict/cfdict.u8",
     "hanzi-writer-3.7.3.tgz": NPM + "/hanzi-writer/-/hanzi-writer-3.7.3.tgz",
     "hanzi-writer-data-2.0.1.tgz": NPM + "/hanzi-writer-data/-/hanzi-writer-data-2.0.1.tgz",
 }
@@ -191,6 +193,56 @@ def load_cedict():
                                        lambda x: "[" + pretty(x.group(1)) + "]", d))
             words[simp].append({"py": py, "trad": trad, "defs": defs, "cl": cls})
     return words, version
+
+
+CFDICT_LINE = re.compile(r"^(\S+)\s+(\S+)\s+\[([^\]]*)\]\s*/(.*)/\s*$")
+
+
+def load_cfdict():
+    """simplified -> list of (numbered pinyin, French glosses)"""
+    words = collections.defaultdict(list)
+    skipped = 0
+    with open(RAW / "cfdict.u8", encoding="utf-8-sig") as fh:
+        for line in fh:
+            if line.startswith("#") or not line.strip():
+                continue
+            m = CFDICT_LINE.match(line)
+            if not m:
+                skipped += 1
+                continue
+            _, simp, py, body = m.groups()
+            glosses = [" ".join(g.split()) for g in body.split("/")]
+            glosses = [g for g in glosses if g and not g.startswith("CL:")]
+            if glosses:
+                words[simp].append((py, glosses))
+    return words, skipped
+
+
+def same_but_neutral(a, b):
+    """Same syllables; tones may differ only where one side is neutral."""
+    x, y = index_syllables(a), index_syllables(b)
+    return len(x) == len(y) and all(
+        s == t or (s.rstrip("12345") == t.rstrip("12345") and "5" in (s[-1], t[-1])) for s, t in zip(x, y))
+
+
+def french_by_reading(entries, readings):
+    """Put CFDICT entries under the CC-CEDICT readings of a word. Returns
+    ({reading: glosses}, [[reading, glosses] that CC-CEDICT does not have])."""
+    own, other = {}, {}
+    for py, glosses in entries:
+        key = index_syllables(py)
+        found = [r for r in readings if index_syllables(r) == key]
+        found = found or [r for r in readings if same_but_neutral(r, py)]
+        if not found and len(readings) == 1:
+            found = readings
+        if found:
+            capital = py[:1].isupper()
+            target = next((r for r in found if r[:1].isupper() == capital), found[0])
+            group = own.setdefault(pretty(target), [])
+        else:
+            group = other.setdefault(pretty(py), [])
+        group.extend(g for g in glosses if g not in group)
+    return own, [[py, glosses] for py, glosses in other.items()]
 
 
 def load_hsk():
@@ -428,6 +480,7 @@ def main():
 
     log("dictionary and word lists")
     cedict, cedict_date = load_cedict()
+    cfdict, cfdict_skipped = load_cfdict()
     hsk = load_hsk()
     # 女孩儿 is listed with the 儿 suffix; give 女孩 the same level.
     for w, (lv, _) in list(hsk.items()):
@@ -680,6 +733,15 @@ def main():
                                     "7-9" if level == "7" else level]))
     (RAW / "th-todo.tsv").write_text("\n".join(todo_rows) + "\n", encoding="utf-8", newline="\n")
 
+    # words of the Thai list that CFDICT does not have, for translation by hand
+    fr_rows = ["word\tpinyin\tenglish"]
+    for w in todo:
+        if w not in cfdict:
+            parts = trimmed_english(w)
+            en = parts[0][1] if len(parts) == 1 else " | ".join(f"{p}: {t}" for p, t in parts)
+            fr_rows.append("\t".join([w, " / ".join(dict.fromkeys(p for p, _ in parts)), en.replace("\t", " ")]))
+    (RAW / "fr-todo.tsv").write_text("\n".join(fr_rows) + "\n", encoding="utf-8", newline="\n")
+
     # ---- detail shards ---------------------------------------------------
     log("detail shards")
     records = {}
@@ -705,6 +767,13 @@ def main():
         for lang in MEANING_LANGS:
             if own[lang].get(word, "").strip():
                 rec[lang] = own[lang][word].strip()
+        # French is CFDICT, unless data-src/fr.json has its own text for the word
+        if "fr" not in rec and word in cfdict:
+            by_reading, other = french_by_reading(cfdict[word], readings[word])
+            if by_reading:
+                rec["frd"] = by_reading
+            if other:
+                rec["frx"] = other
         sentences_of_word, shown = word_examples(word)
         if sentences_of_word:
             rec["ex"] = sentences_of_word
@@ -779,7 +848,8 @@ def main():
     version = digest.hexdigest()[:10]
     write_json(DATA / "meta.json", {
         "version": version, "shards": DETAIL_SHARDS, "py": parts, "cedict": cedict_date,
-        "counts": {"words": len(cedict), "strokeChars": len(stroke_counts), **{lang: sum(1 for v in own[lang].values() if v.strip()) for lang in MEANING_LANGS}},
+        "counts": {"words": len(cedict), "strokeChars": len(stroke_counts), **{lang: sum(1 for v in own[lang].values() if v.strip()) for lang in MEANING_LANGS},
+                   "cfdict": sum(1 for r in records.values() if "frd" in r or "frx" in r)},
     })
     (DATA / "version.js").write_text(f'self.DATA_VERSION = "{version}";\n', encoding="utf-8", newline="\n")
     subprocess.run([sys.executable, str(Path(__file__).with_name("stamp.py"))], check=True)
@@ -789,7 +859,9 @@ def main():
         f"words with examples {sum(1 for r in records.values() if 'ex' in r)}")
     log(f"data/ {sum(p.stat().st_size for p in DATA.rglob('*') if p.is_file()) / 1e6:.1f} MB, "
         f"largest file {max(sizes) / 1024:.0f} KB")
-    log("Thai to-do list: raw/th-todo.tsv")
+    log(f"words with CFDICT meanings {sum(1 for r in records.values() if 'frd' in r or 'frx' in r)}, "
+        f"CFDICT lines skipped {cfdict_skipped}, French to-do rows {len(fr_rows) - 1}")
+    log("to-do lists: raw/th-todo.tsv, raw/fr-todo.tsv")
 
 
 if __name__ == "__main__":

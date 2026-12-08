@@ -91,6 +91,14 @@ Tatoeba translation in that language first, the others with the English one.
 | `data/strokes/<codepoint>.json` | one Hanzi Writer file per character |
 | `tools/` | build, test and icon scripts |
 
+## French meanings
+
+French comes from the official CFDICT download (CFDICT, le dictionnaire
+chinois-français libre, par Chine Informations,
+<https://chine.in/mandarin/dictionnaire/CFDICT/>, CC BY-SA 3.0), for every word
+it has. A non-empty text in `data-src/fr.json` replaces it for that word. The
+build writes the words that CFDICT lacks to `raw/fr-todo.tsv`.
+
 ## Known limits
 
 - Pinyin under example sentences is generated; characters with several

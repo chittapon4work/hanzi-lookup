@@ -106,6 +106,21 @@ const two = { r: [["xíng"], ["háng"]], th: "เดิน; แถว (háng)", 
 is("meaning in Thai", plan(two, "th"), { own: ["เดิน", "แถว"], whole: null, any: true });
 is("Russian for one reading only", plan(two, "ru"), { own: ["идти", ""], whole: null, any: true });
 is("no French: English only", plan(two, "fr"), { own: ["", ""], whole: null, any: false });
+const cf = { r: [["xíng"], ["háng"]], frd: { "háng": ["rang"] }, frx: [["xìng", ["conduite"]]] };
+is("CFDICT by reading", plan(cf, "fr"), { own: ["", ["rang"]], whole: null, extra: [["xìng", ["conduite"]]], any: true });
+is("own French replaces CFDICT", plan({ ...cf, fr: "aller" }, "fr"), { own: ["aller", ""], whole: null, any: true });
+is("CFDICT is only for French", plan(cf, "ru"), { own: ["", ""], whole: null, any: false });
+{
+  const rec = await app(`lookup("行")`);
+  check("行: CFDICT under xíng and háng", rec.frd?.["xíng"]?.includes("marcher") && rec.frd?.["háng"]?.includes("banque"), rec.frd);
+  check("行: reading unknown to CC-CEDICT kept apart", rec.frx?.some(([py]) => py === "xìng"), rec.frx);
+  const le = await app(`lookup("了")`);
+  check("了: liào is not mixed into liǎo", !le.frd["liǎo"].some((g) => g.includes("regarder au loin")), le.frd);
+  const trad = await app(`lookup("謝謝")`);
+  check("謝謝: French comes through the simplified entry", (await app(`lookup("谢谢")`)).frd && trad.s.includes("谢谢"));
+  const meta = JSON.parse(read("data/meta.json"));
+  check("CFDICT covers more than the word list", meta.counts.cfdict > 30000, meta.counts);
+}
 is("English chosen: no other language", plan(two, "en"), { own: ["", ""], whole: null, any: false });
 
 // example sentences: per language, English when there is no translation

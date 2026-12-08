@@ -5,8 +5,8 @@
    - Data files are stored per data version, and only accepted while the site
      still serves that version.
    tools/stamp.py writes the two version numbers. */
-const APP_VERSION = "03b2cce614";
-const DATA_VERSION = "bbd2ce73fc";
+const APP_VERSION = "70a86ee81d";
+const DATA_VERSION = "d5b56dfac8";
 
 const SHELL = "hanzi-app-" + APP_VERSION;
 const DATA = "hanzi-words-" + DATA_VERSION;

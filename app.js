@@ -605,6 +605,15 @@ function splitSenses(text, own, readings, grouped) {
    reading, `whole` a line that cannot be split. English has neither, because the
    CC-CEDICT list is always shown. */
 function meaningPlan(rec, readings, lang) {
+  // French without a text of its own: the CFDICT lists, already split by reading.
+  // `extra` holds readings that CC-CEDICT does not have.
+  if (lang === "fr" && rec && !rec.fr && (rec.frd || rec.frx)) {
+    const lists = rec.frd || {};
+    const own = readings.map((r) => lists[r[0]] || "");
+    // a traditional form shows only some readings: no extras of other forms then
+    const extra = rec.r && rec.r.length === readings.length ? rec.frx || [] : [];
+    return { own, whole: null, extra, any: extra.length > 0 || own.some(Boolean) };
+  }
   const text = lang === "en" ? "" : (rec && rec[lang]) || "";
   const split = splitSenses(text, (rec && rec.r) || [], readings, GROUP_TAGS.has(lang));
   const own = split || readings.map(() => "");
@@ -613,10 +622,12 @@ function meaningPlan(rec, readings, lang) {
 }
 
 function meanings(word, rec, readings) {
-  const { own, whole, any } = meaningPlan(rec, readings, LANG);
+  const { own, whole, extra, any } = meaningPlan(rec, readings, LANG);
   const english = LANG === "en";
   const label = (text) => el("p", { class: "label" }, text);
-  const ownText = (text) => [label(LANG_NAMES[LANG]), el("p", { class: "own", lang: LANG }, text)];
+  const cfdict = (glosses) => el("ul", { class: "own", lang: "fr" }, glosses.map((g) => el("li", {}, g)));
+  const ownText = (text) => Array.isArray(text) ? [label("Français (CFDICT)"), cfdict(text)]
+    : [label(LANG_NAMES[LANG]), el("p", { class: "own", lang: LANG }, text)];
   const cedict = () => label("English (CC-CEDICT)");
   return el("section", { class: "card meanings" }, el("h2", {}, t("meaning")),
     english ? cedict() : any ? null : label(t("noMeaning")),
@@ -629,7 +640,9 @@ function meanings(word, rec, readings) {
         own[i] ? [ownText(own[i]), cedict()]
           : whole ? cedict() : !english && any ? label(t("noMeaning")) : null,
         defs.length ? el("ul", { lang: "en" }, defs.map((d) => el("li", {}, d)))
-          : el("p", { class: "muted" }, t("noEnglish"))))));
+          : el("p", { class: "muted" }, t("noEnglish"))))),
+    (extra || []).map(([py, glosses]) => [el("div", { class: "reading-head" }, el("span", { class: "reading-py" }, py)),
+      label("Français (CFDICT)"), cfdict(glosses)]));
 }
 
 let routeNo = 0;
@@ -744,6 +757,11 @@ function about() {
         link("https://www.mdbg.net/chinese/dictionary?page=cc-cedict", "CC-CEDICT (MDBG)"), " · ",
         link("https://creativecommons.org/licenses/by-sa/4.0/", "CC BY-SA 4.0"),
         " · " + t("crDictionaryNote")),
+      item(t("crFrench") + ": CFDICT",
+        "CFDICT, le dictionnaire chinois-français libre, par Chine Informations, fondateur David Houstin · ",
+        link("https://chine.in/mandarin/dictionnaire/CFDICT/", "chine.in"), " · ",
+        link("https://creativecommons.org/licenses/by-sa/3.0/", "CC BY-SA 3.0"),
+        " · " + t("crFrenchNote")),
       item(t("crExamples") + ": Tatoeba",
         link("https://tatoeba.org", "tatoeba.org"), ` · ${t("crExamplesNote")} · `,
         link("https://creativecommons.org/licenses/by/2.0/fr/", "CC BY 2.0 FR")),
