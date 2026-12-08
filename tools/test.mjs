@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const read = (f) => fs.readFileSync(path.join(root, f), "utf8");
 
-const stub = () => ({ value: "", addEventListener() {}, setAttribute() {}, getAttribute: () => "false", replaceChildren() {}, append() {}, classList: { toggle() {}, add() {}, remove() {} } });
+const stub = () => ({ value: "", children: [], addEventListener() {}, setAttribute() {}, getAttribute: () => "false", replaceChildren() {}, append() {}, classList: { toggle() {}, add() {}, remove() {} } });
 const ctx = vm.createContext({
   console,
   document: { getElementById: stub, createElement: stub, createElementNS: stub, title: "" },
@@ -420,6 +420,41 @@ for (const [caches_, want] of [
   }));
   await new Promise((done) => on.activate({ waitUntil: (p) => p.then(done) }));
   check(`activate with ${caches_.join(",") || "nothing"}: ${want} page reload`, navigated === want, navigated);
+}
+
+// the highlighted candidate follows the entry that is shown
+{
+  const chip = (href) => ({
+    on: false, attrs: href ? { href } : {},
+    classList: { toggle(name, on) { chip.names.add(name); this.owner.on = on; } },
+    getAttribute(k) { return this.attrs[k] ?? null; },
+    setAttribute(k, v) { this.attrs[k] = v; },
+    removeAttribute(k) { delete this.attrs[k]; },
+  });
+  chip.names = new Set();
+  const row = ["山", "大"].map((w) => {
+    const c = chip("#/w/" + encodeURIComponent(w));
+    c.classList.owner = c;
+    return c;
+  });
+  const realGet = ctx.document.getElementById;
+  ctx.document.getElementById = (id) => (id === "cands" ? { children: row } : realGet(id));
+  const lit = (hash) => {
+    ctx.location.hash = hash;
+    app("markCurrent()");
+    return row.map((c) => (c.on ? 1 : 0)).join("");
+  };
+  for (const [hash, want, name] of [
+    ["#/", "10", "no entry: the first"],
+    ["#/w/%E5%A4%A7", "01", "大 opened"],
+    ["#/w/%E5%B1%B1", "10", "back to 山"],
+    ["#/w/大", "01", "address typed unencoded"],
+    ["#/w/%E5%B0%8F", "00", "an entry that is not in the row"],
+    ["#/s/%E5%B1%B1%20%E5%A4%A7", "00", "a sentence that is not in the row"],
+  ]) check(`highlight, ${name}`, lit(hash) === want, lit(hash));
+  check("highlight uses the class that style.css colours", chip.names.has("current") && /\.cand\.current \{/.test(read("style.css")) && !read("style.css").includes(".cand:first-child"));
+  ctx.document.getElementById = realGet;
+  ctx.location.hash = "#/";
 }
 
 const stamp = spawnSync("python", [path.join(root, "tools/stamp.py"), "--check"], { encoding: "utf8" });

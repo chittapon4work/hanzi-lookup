@@ -334,10 +334,24 @@ function renderCandidates() {
     return el("a", { class: c.words ? "cand sent" : "cand", href: c.href || wordLink(c.word), "data-i": i,
       "aria-label": c.words ? `${t("sentence")}: ${c.word}` : null }, body);
   }));
+  markCurrent();
   box.scrollLeft = 0;
   box.scrollTop = 0;
   $("cands-row").hidden = !list.length;
   $("more").hidden = candidates.length <= 3;
+}
+
+/* The highlighted candidate is the entry shown below; while none is shown, it is
+   the first one, which Enter opens. */
+function markCurrent() {
+  const plain = (hash) => { try { return decodeURIComponent(hash); } catch (e) { return hash; } };
+  const shown = onPage() ? plain(location.hash) : "";
+  Array.from($("cands").children).forEach((chip, i) => {
+    const on = shown ? plain(chip.getAttribute("href") || "") === shown : i === 0;
+    chip.classList.toggle("current", on);
+    if (on && shown) chip.setAttribute("aria-current", "true");
+    else chip.removeAttribute("aria-current");
+  });
 }
 
 function setExpanded(on) {
@@ -1001,6 +1015,7 @@ function route() {
   const hash = location.hash;
   const searched = fromSearch;
   fromSearch = false;
+  markCurrent();
   if (hash.startsWith("#/w/")) {
     let word = "";
     try { word = decodeURIComponent(hash.slice(4)); } catch (e) { /* bad link */ }

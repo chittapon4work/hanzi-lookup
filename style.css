@@ -78,7 +78,7 @@ header:has(#pad:not([hidden])) { position: static; }
   min-width: 56px; min-height: 60px; max-width: 100%; padding: 4px 10px; text-decoration: none; color: var(--text);
   background: var(--card); border: 1px solid var(--line); border-radius: 10px;
 }
-.cand:first-child { border-color: var(--accent); background: var(--accent-soft); }
+.cand.current { border-color: var(--accent); background: var(--accent-soft); }
 .cand-zh { font-size: 1.5rem; line-height: 1.25; }
 .cand-py { font-size: .75rem; color: var(--muted); white-space: nowrap; }
 /* a whole typed sentence; it may wrap */
