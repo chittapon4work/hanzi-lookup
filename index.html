@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ค้นอักษรจีน · Hanzi lookup</title>
+<meta name="description" content="ค้นอักษรและคำภาษาจีนด้วยพินอิน ดูลำดับขีดและฝึกเขียน">
+<meta name="theme-color" content="#b3261e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="อักษรจีน">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="bar">
+      <a class="brand" href="#/" id="home">ค้นอักษรจีน</a>
+      <a class="about" href="#/about">แหล่งข้อมูล</a>
+    </div>
+    <form id="form" role="search" autocomplete="off">
+      <input id="q" type="text" inputmode="text" autocapitalize="off" autocorrect="off" spellcheck="false"
+             enterkeyhint="search" aria-label="พินอินหรืออักษรจีน" placeholder="พินอิน หรือวางอักษรจีน">
+      <button type="button" id="clear" aria-label="ล้าง" hidden>✕</button>
+    </form>
+    <div id="cands-row" hidden>
+      <div id="cands" aria-label="ตัวเลือก"></div>
+      <button type="button" id="more" aria-expanded="false">ทั้งหมด</button>
+    </div>
+  </div>
+</header>
+<main id="main" class="wrap"></main>
+<noscript><p class="wrap">ต้องเปิด JavaScript จึงจะใช้งานได้</p></noscript>
+<script src="vendor/hanzi-writer.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

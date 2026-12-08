@@ -1,0 +1,673 @@
+#!/usr/bin/env python3
+"""Build everything under data/ from open sources. Standard library only.
+
+    python tools/build.py              # download missing sources, then build
+    python tools/build.py --refresh    # download all sources again first
+"""
+import argparse
+import bz2
+import collections
+import csv
+import gzip
+import hashlib
+import json
+import math
+import re
+import shutil
+import tarfile
+import urllib.request
+import zipfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+RAW = ROOT / "raw"
+DATA = ROOT / "data"
+SRC = ROOT / "data-src"
+VENDOR = ROOT / "vendor"
+
+TATOEBA = "https://downloads.tatoeba.org/exports/per_language"
+HSK = "https://raw.githubusercontent.com/ivankra/hsk30/master"
+NPM = "https://registry.npmjs.org"
+SOURCES = {
+    "cedict.txt.gz": "https://www.mdbg.net/chinese/export/cedict/cedict_1_0_ts_utf-8_mdbg.txt.gz",
+    "Unihan.zip": "https://www.unicode.org/Public/UCD/latest/ucd/Unihan.zip",
+    "hsk30.csv": HSK + "/hsk30.csv",
+    "hsk30-chars.csv": HSK + "/hsk30-chars.csv",
+    "hsk30-LICENSE": HSK + "/LICENSE",
+    "mmh-dictionary.txt": "https://raw.githubusercontent.com/skishore/makemeahanzi/master/dictionary.txt",
+    "cmn_sentences.tsv.bz2": TATOEBA + "/cmn/cmn_sentences.tsv.bz2",
+    "cmn-tha_links.tsv.bz2": TATOEBA + "/cmn/cmn-tha_links.tsv.bz2",
+    "cmn-eng_links.tsv.bz2": TATOEBA + "/cmn/cmn-eng_links.tsv.bz2",
+    "tha_sentences.tsv.bz2": TATOEBA + "/tha/tha_sentences.tsv.bz2",
+    "eng_sentences.tsv.bz2": TATOEBA + "/eng/eng_sentences.tsv.bz2",
+    "hanzi-writer-3.7.3.tgz": NPM + "/hanzi-writer/-/hanzi-writer-3.7.3.tgz",
+    "hanzi-writer-data-2.0.1.tgz": NPM + "/hanzi-writer-data/-/hanzi-writer-data-2.0.1.tgz",
+}
+
+DETAIL_SHARDS = 128
+PY_PART_LIMIT = 300_000          # bytes per pinyin index file
+EXAMPLES_PER_WORD = 3
+
+HAN = re.compile(r"[㐀-鿿豈-﫿\U00020000-\U0003ffff〇]")
+HAN_ONLY = re.compile(r"^(?:%s)+$" % HAN.pattern)
+
+# Most usual reading of common characters that have several readings. Used to
+# order readings and to guess the pinyin of example sentences.
+PREFERRED = dict(p.split(":") for p in (
+    "的:de5 了:le5 着:zhe5 地:de5 得:de5 长:chang2 行:xing2 还:hai2 都:dou1 要:yao4 为:wei4 和:he2 "
+    "吗:ma5 呢:ne5 啊:a5 吧:ba5 大:da4 没:mei2 看:kan4 好:hao3 只:zhi3 个:ge4 过:guo4 会:hui4 觉:jue2 "
+    "种:zhong3 重:zhong4 少:shao3 当:dang1 给:gei3 相:xiang1 把:ba3 与:yu3 干:gan4 应:ying1 教:jiao1 "
+    "发:fa1 难:nan2 间:jian1 中:zhong1 分:fen1 那:na4 哪:na3 说:shuo1 什:shen2 么:me5 这:zhe4 一:yi1 "
+    "不:bu4 乐:le4 便:bian4 数:shu4 什么:shen2me5 谁:shei2 着急:zhao2ji2 差:cha4 场:chang3 处:chu4 "
+    "更:geng4 将:jiang1 量:liang4 没有:mei2you3 难道:nan2dao4 似:si4 调:diao4 吐:tu3 系:xi4 血:xue4"
+).split())
+
+# Everyday expressions that are not entries of the HSK word list but should
+# still come first in the candidate bar (for example nh -> 你好).
+EVERYDAY = "你好 您好 早上好 晚上好 晚安 再见 谢谢 不客气 对不起 没关系 请问".split()
+
+
+# ---------------------------------------------------------------- helpers
+
+def log(msg):
+    print(msg, flush=True)
+
+
+def download(refresh):
+    RAW.mkdir(exist_ok=True)
+    for name, url in SOURCES.items():
+        path = RAW / name
+        if path.exists() and not refresh:
+            continue
+        log(f"download {name}")
+        req = urllib.request.Request(url, headers={"User-Agent": "hanzi-lookup-build"})
+        tmp = path.with_suffix(path.suffix + ".part")
+        with urllib.request.urlopen(req, timeout=300) as res, open(tmp, "wb") as out:
+            shutil.copyfileobj(res, out)
+        tmp.replace(path)
+
+
+def write_json(path, obj):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(obj, ensure_ascii=False, separators=(",", ":")),
+                    encoding="utf-8", newline="\n")
+
+
+def shard_of(word):
+    """Same function as shardOf() in app.js."""
+    h = 0
+    for ch in word:
+        h = (h * 31 + ord(ch)) % 1000003
+    return h % DETAIL_SHARDS
+
+
+TONE_MARKS = {"a": "āáǎà", "e": "ēéěè", "i": "īíǐì", "o": "ōóǒò", "u": "ūúǔù", "ü": "ǖǘǚǜ"}
+
+
+def mark_syllable(syl):
+    m = re.match(r"^([A-Za-zü:]+)([1-5])$", syl)
+    if not m:
+        return syl
+    body = m.group(1).replace("u:", "ü").replace("U:", "Ü")
+    tone = int(m.group(2))
+    if tone == 5:
+        return body
+    low = body.lower()
+    if "a" in low:
+        i = low.index("a")
+    elif "e" in low:
+        i = low.index("e")
+    elif "ou" in low:
+        i = low.index("o")
+    else:
+        vowels = [k for k, c in enumerate(low) if c in "iouü"]
+        if not vowels:
+            return body
+        i = vowels[-1]
+    mark = TONE_MARKS[low[i]][tone - 1]
+    if body[i].isupper():
+        mark = mark.upper()
+    return body[:i] + mark + body[i + 1:]
+
+
+def pretty(numbered):
+    return " ".join(mark_syllable(s) for s in numbered.split())
+
+
+def index_syllables(numbered):
+    """'Lu:4 se4' -> ['lv4', 'se4'] ; punctuation is dropped."""
+    out = []
+    for s in numbered.lower().replace("u:", "v").split():
+        if re.match(r"^[a-z]+[1-5]?$", s):
+            out.append(s)
+    return out
+
+
+def squash(numbered):
+    return "".join(index_syllables(numbered))
+
+
+# ---------------------------------------------------------------- sources
+
+CEDICT_LINE = re.compile(r"^(\S+) (\S+) \[([^\]]*)\] /(.*)/\s*$")
+
+
+def load_cedict():
+    """simplified -> list of {py, trad, defs, cl}"""
+    words = collections.defaultdict(list)
+    version = ""
+    with gzip.open(RAW / "cedict.txt.gz", "rt", encoding="utf-8") as fh:
+        for line in fh:
+            if line.startswith("#"):
+                if line.startswith("#! date="):
+                    version = line.strip().split("=", 1)[1]
+                continue
+            m = CEDICT_LINE.match(line)
+            if not m:
+                continue
+            trad, simp, py, body = m.groups()
+            if not HAN.search(simp):
+                continue
+            defs, cls = [], []
+            for d in body.split("/"):
+                if d.startswith("CL:"):
+                    for item in d[3:].split(","):
+                        cm = re.match(r"^([^\[|]+)(?:\|([^\[]+))?\[([^\]]+)\]", item)
+                        if cm:
+                            cls.append([cm.group(2) or cm.group(1), pretty(cm.group(3))])
+                else:
+                    # show readings inside definitions with tone marks
+                    defs.append(re.sub(r"\[([A-Za-z0-9: ,·]+)\]",
+                                       lambda x: "[" + pretty(x.group(1)) + "]", d))
+            words[simp].append({"py": py, "trad": trad, "defs": defs, "cl": cls})
+    return words, version
+
+
+def load_hsk():
+    """word -> (level 1..7, set of squashed readings). 7 means HSK 7-9."""
+    out = {}
+
+    def add(word, level, readings):
+        word = re.sub(r"[0-9…]", "", word)
+        if not word or not HAN_ONLY.match(word):
+            return
+        old = out.get(word)
+        if old:
+            out[word] = (min(old[0], level), old[1] | readings)
+        else:
+            out[word] = (level, set(readings))
+
+    with open(RAW / "hsk30.csv", encoding="utf-8-sig", newline="") as fh:
+        for row in csv.DictReader(fh):
+            level = int(row["Level"].split("-")[0])
+            if row["Variants"]:
+                items = [v for v in json.loads(row["Variants"]) if not v.get("Example")]
+            else:
+                items = [row]
+            for it in items:
+                readings = {squash(x) for x in re.findall(r"\[([^\]]+)\]", it.get("CEDICT") or "")}
+                add(it.get("Simplified", ""), level, readings)
+    return out
+
+
+def load_hsk_chars():
+    with open(RAW / "hsk30-chars.csv", encoding="utf-8-sig", newline="") as fh:
+        return {r["Hanzi"]: int(r["Level"].split("-")[0]) for r in csv.DictReader(fh)}
+
+
+def load_standard_level1():
+    """The 3,500 level-1 characters of 通用规范汉字表 (2013), from Unihan kTGH."""
+    chars = {}
+    with zipfile.ZipFile(RAW / "Unihan.zip") as z:
+        for name in z.namelist():
+            with z.open(name) as fh:
+                for line in fh:
+                    if b"\tkTGH\t" not in line:
+                        continue
+                    cp, _, value = line.decode("utf-8").rstrip().split("\t")
+                    for v in value.split():
+                        n = int(v.split(":")[1])
+                        if n <= 3500:
+                            chars[n] = chr(int(cp[2:], 16))
+    assert len(chars) == 3500, f"expected 3500 level-1 characters, got {len(chars)}"
+    return [chars[i] for i in range(1, 3501)]
+
+
+def read_tsv_bz2(name):
+    with bz2.open(RAW / name, "rt", encoding="utf-8") as fh:
+        for line in fh:
+            yield line.rstrip("\n").split("\t")
+
+
+# ---------------------------------------------------------------- strokes
+
+def build_strokes():
+    """Per-character stroke files in Hanzi Writer format, plus the library."""
+    out = DATA / "strokes"
+    out.mkdir(parents=True)
+    counts = {}
+    with tarfile.open(RAW / "hanzi-writer-data-2.0.1.tgz") as tf:
+        for member in tf:
+            name = member.name.split("/")[-1]
+            if member.name == "package/ARPHICPL.TXT":
+                (out / "ARPHICPL.TXT").write_bytes(tf.extractfile(member).read())
+            if not name.endswith(".json") or len(name) != 6:
+                continue
+            ch = name[0]
+            blob = tf.extractfile(member).read()
+            counts[ch] = len(json.loads(blob)["strokes"])
+            (out / f"{ord(ch):x}.json").write_bytes(blob)
+    VENDOR.mkdir(exist_ok=True)
+    with tarfile.open(RAW / "hanzi-writer-3.7.3.tgz") as tf:
+        for member, target in (("package/dist/hanzi-writer.min.js", "hanzi-writer.min.js"),
+                               ("package/LICENSE", "hanzi-writer-LICENSE.txt")):
+            blob = tf.extractfile(member).read()
+            if target.endswith(".js"):
+                blob = re.sub(rb"\n?//# sourceMappingURL=\S+\s*$", b"\n", blob)
+            (VENDOR / target).write_bytes(blob)
+    return counts
+
+
+def load_radicals():
+    out = {}
+    with open(RAW / "mmh-dictionary.txt", encoding="utf-8") as fh:
+        for line in fh:
+            row = json.loads(line)
+            if row.get("radical"):
+                out[row["character"]] = row["radical"]
+    return out
+
+
+# ---------------------------------------------------------------- segmentation
+
+class Segmenter:
+    def __init__(self, cedict):
+        self.to_simp = {}
+        for simp, entries in cedict.items():
+            for e in entries:
+                if e["trad"] != simp:
+                    self.to_simp.setdefault(e["trad"], simp)
+        self.words = set(cedict)
+        simp_chars = set("".join(cedict))
+        self.trad_only = {c for t in self.to_simp for c in t if c not in simp_chars}
+        self.freq = None
+
+    def lookup(self, piece):
+        if piece in self.words:
+            return piece
+        return self.to_simp.get(piece)
+
+    def cut(self, text):
+        """Return [(surface, simplified word or None)]."""
+        n = len(text)
+        best = [(0.0, None, None)] * (n + 1)
+        total = sum(self.freq.values()) + len(self.words) if self.freq else 0
+        for i in range(n - 1, -1, -1):
+            choice = None
+            for j in range(i + 1, min(n, i + 8) + 1):
+                piece = text[i:j]
+                word = self.lookup(piece)
+                if word is None and j > i + 1:
+                    continue
+                if self.freq is None:        # first pass: fewest words
+                    score = -1.0 if word else -2.0
+                else:                        # second pass: most probable
+                    score = math.log((self.freq.get(word, 0) + 0.5) / total) if word else -25.0
+                score += best[j][0]
+                if choice is None or score >= choice[0]:
+                    choice = (score, j, word)
+            best[i] = choice
+        out, i = [], 0
+        while i < n:
+            _, j, word = best[i]
+            out.append((text[i:j], word))
+            i = j
+        return out
+
+
+# ---------------------------------------------------------------- build
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--refresh", action="store_true", help="download sources again")
+    args = ap.parse_args()
+    download(args.refresh)
+
+    log("dictionary and word lists")
+    cedict, cedict_date = load_cedict()
+    hsk = load_hsk()
+    # 女孩儿 is listed with the 儿 suffix; give 女孩 the same level.
+    for w, (lv, _) in list(hsk.items()):
+        stem = w[:-1]
+        if w.endswith("儿") and len(stem) >= 2 and stem in cedict and stem not in hsk:
+            hsk[stem] = (lv, set())
+    # A few HSK items (车上, 能不能 …) are not CC-CEDICT headwords. Keep them
+    # searchable, with no English meaning.
+    def usual(ch):
+        if ch in PREFERRED:
+            return re.sub(r"([1-5])(?=.)", r" ", PREFERRED[ch])
+        es = cedict[ch]
+        return max(es, key=lambda e: (not e["py"][:1].isupper(), len(e["defs"])))["py"]
+
+    for w in sorted(hsk):
+        if w not in cedict and all(c in cedict for c in w):
+            cedict[w] = [{"py": " ".join(usual(c) for c in w), "trad": w, "defs": [], "cl": []}]
+    hsk_chars = load_hsk_chars()
+    standard = load_standard_level1()
+    radicals = load_radicals()
+    (ROOT / "licenses").mkdir(exist_ok=True)
+    shutil.copyfile(RAW / "hsk30-LICENSE", ROOT / "licenses" / "hsk30-MIT.txt")
+
+    if DATA.exists():
+        shutil.rmtree(DATA)
+    log("stroke files")
+    stroke_counts = build_strokes()
+
+    log("Tatoeba sentences and word frequency")
+    seg = Segmenter(cedict)
+    sentences = {row[0]: row[2] for row in read_tsv_bz2("cmn_sentences.tsv.bz2")}
+    runs = re.compile("(?:%s)+" % HAN.pattern)
+    first = collections.Counter()
+    for text in sentences.values():
+        for run in runs.findall(text):
+            first.update(w for _, w in seg.cut(run) if w)
+    seg.freq = first
+    word_freq, char_freq = collections.Counter(), collections.Counter()
+    tokens_of = {}
+    for sid, text in sentences.items():
+        toks = []
+        pos = 0
+        for m in runs.finditer(text):
+            if m.start() > pos:
+                toks.append((text[pos:m.start()], None))
+            toks.extend(seg.cut(m.group()))
+            pos = m.end()
+        if pos < len(text):
+            toks.append((text[pos:], None))
+        tokens_of[sid] = toks
+        for _, w in toks:
+            if w:
+                word_freq[w] += 1
+                char_freq.update(w)
+
+    # ---- readings -------------------------------------------------------
+    def reading_key(word, py):
+        """Sort key: most usual reading first."""
+        sq = squash(py)
+        es = [e for e in cedict[word] if e["py"] == py]
+        defs = [d for e in es for d in e["defs"]]
+        minor = all(re.match(r"^(surname |variant of|old variant of|used in |\(old\)|archaic)", d) for d in defs)
+        return (
+            PREFERRED.get(word) != sq,
+            word not in hsk or sq not in hsk[word][1],
+            py[:1].isupper(),
+            minor,
+            -len(defs),
+            py,
+        )
+
+    readings = {}
+    for word, entries in cedict.items():
+        pys = list(dict.fromkeys(e["py"] for e in entries))
+        readings[word] = sorted(pys, key=lambda p: reading_key(word, p))
+
+    def tier(word):
+        if word in EVERYDAY:
+            return 0.0
+        if word in hsk:
+            return float(hsk[word][0])
+        if len(word) == 1 and word in hsk_chars:
+            return hsk_chars[word] + 0.5
+        return 9.0
+
+    def freq(word):
+        # a single character also counts when it is used inside words
+        if len(word) == 1:
+            return word_freq[word] * 4 + char_freq[word]
+        return word_freq[word]
+
+    def rank_key(word):
+        return (tier(word), -freq(word), len(word), word)
+
+    ranked = sorted(cedict, key=rank_key)
+
+    # ---- example sentences ---------------------------------------------
+    log("example sentences")
+    links = {"th": {}, "en": {}}
+    for lang, code in (("th", "tha"), ("en", "eng")):
+        for row in read_tsv_bz2(f"cmn-{code}_links.tsv.bz2"):
+            links[lang].setdefault(row[0], []).append(row[1])
+    translations = {}
+    for lang, code in (("th", "tha"), ("en", "eng")):
+        wanted = {t for ids in links[lang].values() for t in ids}
+        translations[lang] = {r[0]: r[2] for r in read_tsv_bz2(f"{code}_sentences.tsv.bz2") if r[0] in wanted}
+
+    def translation(sid):
+        for lang in ("th", "en"):
+            for tid in sorted(links[lang].get(sid, []), key=int):
+                if tid in translations[lang]:
+                    return lang, translations[lang][tid], int(tid)
+        return None
+
+    usable = []
+    for sid, text in sentences.items():
+        n = len(HAN.findall(text))
+        if not 4 <= n <= 28 or re.search(r"[A-Za-z]{3,}", text):
+            continue
+        if any(c in seg.trad_only for c in text):
+            continue
+        tr = translation(sid)
+        if not tr:
+            continue
+        ends = text.rstrip().endswith(("。", "？", "！", ".", "?", "!", "”"))
+        usable.append(((not ends, n < 5, tr[0] != "th", n, int(sid)), sid, tr))
+    usable.sort()
+
+    examples = collections.defaultdict(list)
+    seen_text = collections.defaultdict(set)
+
+    def add_example(word, sid):
+        text = sentences[sid]
+        key = re.sub(r"\W", "", text)
+        if len(examples[word]) < EXAMPLES_PER_WORD and key not in seen_text[word]:
+            seen_text[word].add(key)
+            examples[word].append(sid)
+
+    for _, sid, _tr in usable:                      # whole words first
+        for _, w in tokens_of[sid]:
+            if w:
+                add_example(w, sid)
+    for _, sid, _tr in usable:                      # then characters inside words
+        for ch in dict.fromkeys(sentences[sid]):
+            if ch in cedict:
+                add_example(ch, sid)
+
+    def char_pinyin(sid):
+        """One pinyin string (or '') for every character of the sentence."""
+        out = []
+        for surface, word in tokens_of[sid]:
+            sylls = []
+            if word:
+                py = readings[word][0]
+                sylls = [s for s in py.split() if re.match(r"^[A-Za-z:]+[1-5]$", s)]
+            if word and len(sylls) == len(surface):
+                out.extend(mark_syllable(s.lower()) for s in sylls)
+            else:
+                for ch in surface:
+                    simp = ch if ch in readings else seg.to_simp.get(ch)
+                    out.append(pretty(readings[simp][0]).lower() if simp in readings else "")
+        return out
+
+    example_cache = {}
+    tr_of = {sid: tr for _, sid, tr in usable}
+
+    def example(sid):
+        if sid not in example_cache:
+            lang, text, tid = tr_of[sid]
+            example_cache[sid] = [sentences[sid], char_pinyin(sid), text, lang, int(sid), tid]
+        return example_cache[sid]
+
+    # ---- common words containing a character ----------------------------
+    containing = collections.defaultdict(list)
+    for word in ranked:
+        if 2 <= len(word) <= 4 and HAN_ONLY.match(word) and (word_freq[word] or word in hsk):
+            if all(py[:1].isupper() for py in readings[word]):
+                continue
+            for ch in dict.fromkeys(word):
+                if len(containing[ch]) < 60:
+                    containing[ch].append(word)
+    for ch, words in containing.items():
+        words.sort(key=lambda w: (-(math.log(word_freq[w] + 1) + max(0, 8 - tier(w)) * 0.6), w))
+        del words[12:]
+
+    # ---- Thai meanings ---------------------------------------------------
+    SRC.mkdir(exist_ok=True)
+    th_path = SRC / "th.json"
+    thai = json.loads(th_path.read_text(encoding="utf-8")) if th_path.exists() else {}
+
+    hsk14 = sorted((w for w, (lv, _) in hsk.items() if lv <= 4), key=rank_key)
+    todo = list(dict.fromkeys(hsk14 + standard))
+    for w in todo:
+        thai.setdefault(w, "")
+    th_path.write_text(json.dumps(thai, ensure_ascii=False, indent=0) + "\n", encoding="utf-8", newline="\n")
+
+    def trimmed_english(word):
+        parts = []
+        pys = readings.get(word, [])
+        for py in pys:
+            defs = [d for e in cedict[word] if e["py"] == py for d in e["defs"]]
+            if not defs:
+                parts.append((pretty(py), ""))
+                continue
+            main_defs = [d for d in defs if not re.match(r"^(surname |variant of|old variant of)", d)]
+            if not main_defs:
+                continue
+            text = "; ".join(main_defs[:3])
+            if len(text) > 100:
+                text = text[:100].rsplit(" ", 1)[0] + " …"
+            parts.append((pretty(py), text))
+        if not parts and pys:
+            py = pys[0]
+            parts = [(pretty(py), "; ".join(d for e in cedict[word] if e["py"] == py for d in e["defs"])[:100])]
+        return parts[:4]
+
+    todo_rows = ["word\tpinyin\tenglish\tkind\thsk"]
+    for w in todo:
+        parts = trimmed_english(w)
+        py = " / ".join(dict.fromkeys(p for p, _ in parts))
+        en = parts[0][1] if len(parts) == 1 else " | ".join(f"{p}: {t}" for p, t in parts)
+        level = str(hsk[w][0]) if w in hsk else ""
+        todo_rows.append("\t".join([w, py, en.replace("\t", " "), "char" if len(w) == 1 else "word",
+                                    "7-9" if level == "7" else level]))
+    (RAW / "th-todo.tsv").write_text("\n".join(todo_rows) + "\n", encoding="utf-8", newline="\n")
+
+    # ---- detail shards ---------------------------------------------------
+    log("detail shards")
+    records = {}
+
+    def record(key):
+        return records.setdefault(key, {})
+
+    for word in cedict:
+        rec = record(word)
+        rec["r"] = []
+        cls = []
+        for py in readings[word]:
+            es = [e for e in cedict[word] if e["py"] == py]
+            trads = list(dict.fromkeys(e["trad"] for e in es))
+            defs = list(dict.fromkeys(d for e in es for d in e["defs"]))
+            defs.sort(key=lambda d: bool(re.match(r"^(old )?variant of", d)))
+            rec["r"].append([pretty(py), trads, defs])
+            cls.extend(c for e in es for c in e["cl"])
+        if cls:
+            rec["cl"] = [list(c) for c in dict.fromkeys(tuple(c) for c in cls)]
+        if word in hsk:
+            rec["hsk"] = hsk[word][0]
+        if thai.get(word, "").strip():
+            rec["th"] = thai[word].strip()
+        if examples.get(word):
+            rec["ex"] = [example(s) for s in examples[word]]
+
+    # traditional form -> simplified entries
+    for word, entries in cedict.items():
+        for e in entries:
+            if e["trad"] != word:
+                rec = record(e["trad"])
+                forms = rec.setdefault("s", [])
+                if word not in forms:
+                    forms.append(word)
+    for rec in records.values():
+        if "s" in rec:
+            rec["s"].sort(key=rank_key)
+
+    for ch in set(radicals) | set(containing) | set(stroke_counts):
+        if len(ch) != 1:
+            continue
+        rec = record(ch)
+        if ch in radicals:
+            rec["rad"] = radicals[ch]
+        if containing.get(ch):
+            rec["cw"] = [[w, pretty(readings[w][0])] for w in containing[ch]]
+        if ch in stroke_counts:
+            rec["n"] = stroke_counts[ch]
+
+    shards = [dict() for _ in range(DETAIL_SHARDS)]
+    for key in sorted(records):
+        shards[shard_of(key)][key] = records[key]
+    for i, shard in enumerate(shards):
+        write_json(DATA / "d" / f"{i}.json", shard)
+
+    # ---- pinyin index ----------------------------------------------------
+    log("pinyin index")
+    by_letter = collections.defaultdict(list)
+    for pos, word in enumerate(ranked):
+        done = set()
+        for i, py in enumerate(readings[word]):
+            sylls = index_syllables(py)
+            if not sylls:
+                continue
+            text = " ".join(sylls)
+            if text in done:
+                continue
+            done.add(text)
+            # unusual readings of a word go behind the usual ones
+            usual = i == 0 or (word in hsk and squash(py) in hsk[word][1])
+            by_letter[text[0]].append(((0 if usual else 1, pos), f"{word} {text}"))
+    parts = {}
+    for letter, rows in sorted(by_letter.items()):
+        rows.sort()
+        chunk, size, n = [], 0, 0
+        for _, line in rows:
+            chunk.append(line)
+            size += len(line.encode("utf-8")) + 3
+            if size >= PY_PART_LIMIT:
+                write_json(DATA / "py" / f"{letter}-{n}.json", chunk)
+                chunk, size, n = [], 0, n + 1
+        if chunk:
+            write_json(DATA / "py" / f"{letter}-{n}.json", chunk)
+            n += 1
+        parts[letter] = n
+
+    # ---- version ---------------------------------------------------------
+    digest = hashlib.sha256()
+    for path in sorted(DATA.rglob("*")):
+        if path.is_file():
+            digest.update(path.relative_to(DATA).as_posix().encode())
+            digest.update(path.read_bytes())
+    version = digest.hexdigest()[:10]
+    write_json(DATA / "meta.json", {
+        "version": version, "shards": DETAIL_SHARDS, "py": parts, "cedict": cedict_date,
+        "counts": {"words": len(cedict), "strokeChars": len(stroke_counts), "thai": sum(1 for v in thai.values() if v.strip())},
+    })
+    (DATA / "version.js").write_text(f'self.DATA_VERSION = "{version}";\n', encoding="utf-8", newline="\n")
+
+    sizes = [p.stat().st_size for p in DATA.rglob("*.json")]
+    log(f"words {len(cedict)}, stroke characters {len(stroke_counts)}, th-todo rows {len(todo)}, "
+        f"words with examples {sum(1 for v in examples.values() if v)}")
+    log(f"data/ {sum(p.stat().st_size for p in DATA.rglob('*') if p.is_file()) / 1e6:.1f} MB, "
+        f"largest file {max(sizes) / 1024:.0f} KB")
+    log("Thai to-do list: raw/th-todo.tsv")
+
+
+if __name__ == "__main__":
+    main()
