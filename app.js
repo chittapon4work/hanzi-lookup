@@ -460,40 +460,55 @@ function sentence(ex) {
 }
 
 // One Thai string per word. A part ending in "(pinyin)" belongs to that reading,
-// the other parts to the first reading of the entry. Returns one text per reading shown.
+// the other parts to the first reading of the entry. Returns one text per reading shown,
+// or null when a part has no pinyin although the first reading is also named: then it
+// is unclear which reading the plain parts mean, and the line is shown whole.
 function splitThai(text, own, readings) {
   const known = own.map((r) => r[0].toLowerCase());
   const shown = readings.map((r) => r[0]);
   const out = shown.map(() => []);
+  let plain = false;
+  let namedFirst = false;
   for (let part of (text || "").split(";")) {
     part = part.trim();
     if (!part) continue;
-    let py = known[0] || (shown[0] || "").toLowerCase();
+    let names = [known[0] || (shown[0] || "").toLowerCase()];
     const tag = part.match(/\s*\(([^()]+)\)$/);
-    if (tag && known.includes(tag[1].toLowerCase())) {
-      py = tag[1].toLowerCase();
+    // "(háng)" or "(huò / huó)"; other brackets are part of the Thai text
+    const tagged = tag ? tag[1].split("/").map((t) => t.trim().toLowerCase()) : [];
+    if (tagged.length && tagged.every((t) => known.includes(t))) {
+      names = tagged;
       part = part.slice(0, tag.index);
+      namedFirst ||= names.includes(known[0]);
+    } else {
+      plain = true;
     }
-    let i = shown.indexOf(py);
-    if (i < 0) i = shown.findIndex((p) => p.toLowerCase() === py);
-    if (i >= 0 && part) out[i].push(part);
+    for (const py of names) {
+      let i = shown.indexOf(py);
+      if (i < 0) i = shown.findIndex((p) => p.toLowerCase() === py);
+      if (i >= 0 && part) out[i].push(part);
+    }
   }
+  if (plain && namedFirst) return null;
   return out.map((parts) => parts.join("; "));
 }
 
 function meanings(word, rec, readings) {
-  const thai = splitThai(rec && rec.th, (rec && rec.r) || [], readings);
-  const anyThai = thai.some(Boolean);
+  const split = splitThai(rec && rec.th, (rec && rec.r) || [], readings);
+  const whole = split ? null : rec.th;
+  const thai = split || [];
+  const anyThai = Boolean(whole) || thai.some(Boolean);
   const missing = "ยังไม่มีคำแปลไทย แสดงภาษาอังกฤษ (CC-CEDICT)";
   const label = (text) => el("p", { class: "label" }, text);
   return el("section", { class: "card" }, el("h2", {}, "ความหมาย"),
     anyThai ? null : label(missing),
+    whole ? [label("ไทย"), el("p", { class: "thai", lang: "th" }, whole)] : null,
     el("ol", { class: "readings" }, readings.map(([py, trads, defs], i) =>
       el("li", {},
         el("div", { class: "reading-head" }, el("span", { class: "reading-py" }, py),
           trads.some((t) => t !== word) ? zh("ตัวเต็ม " + trads.join(" / "), "trad", "zh-TW") : null),
         thai[i] ? [label("ไทย"), el("p", { class: "thai", lang: "th" }, thai[i]), label("English (CC-CEDICT)")]
-          : anyThai ? label(missing) : null,
+          : whole ? label("English (CC-CEDICT)") : anyThai ? label(missing) : null,
         defs.length ? el("ul", { lang: "en" }, defs.map((d) => el("li", {}, d)))
           : el("p", { class: "muted" }, "ไม่มีความหมายใน CC-CEDICT")))));
 }

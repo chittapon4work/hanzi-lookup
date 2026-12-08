@@ -56,7 +56,9 @@ overwrites existing values.
 
 The entry page shows Thai above the English CC-CEDICT meaning. Separate senses
 with `;`. End a sense with its pinyin in brackets, such as `แถว (háng)`, to show
-it under that reading; senses without one go under the first reading. Words
+it under that reading; senses without one go under the first reading. If some
+senses have no pinyin while the first reading is also named, the whole line is
+shown above the readings. Words
 without Thai show English only.
 
 ## Layout

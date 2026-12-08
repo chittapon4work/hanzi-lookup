@@ -64,6 +64,8 @@ const is = (name, got, want) => check(name, got === JSON.stringify(want), got);
 is("Thai by reading", split("เดิน; ได้ (ใช้ได้); แถว (háng)", ["xíng", "háng", "héng"]), ["เดิน; ได้ (ใช้ได้)", "แถว", ""]);
 is("Thai tag on first reading", split("ยาว (cháng); หัวหน้า (zhǎng)", ["cháng", "zhǎng"]), ["ยาว", "หัวหน้า"]);
 is("Thai for other reading not shown", split("ส่ง; ผม (fà)", ["fā", "fà"], ["fà"]), ["ผม"]);
+is("unclear Thai stays whole", split("ดอกบัว; แบกรับ (hè)", ["hè", "hé"]), null);
+is("one sense for two readings", split("และ; ผสม (huò / huó)", ["hé", "huò", "huó"]), ["และ", "ผสม", "ผสม"]);
 is("no Thai", split(undefined, ["hǎo"]), [""]);
 
 // every character with stroke data has its file and its count
