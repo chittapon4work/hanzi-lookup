@@ -317,9 +317,12 @@ function strokeSection(chars) {
   const section = el("section", { class: "card strokes" }, el("h2", {}, "ลำดับขีด"),
     chars.length > 1 ? tabs : null, stage, info, buttons, status);
   let current = 0;
+  let drawn = null; // character and size of the writer on screen
+  const fit = () => Math.max(220, Math.min(320, section.clientWidth - 32));
 
   async function show(ch) {
     const mine = ++current;
+    drawn = null;
     stopWriter();
     stage.replaceChildren();
     buttons.replaceChildren();
@@ -346,7 +349,8 @@ function strokeSection(chars) {
     }
     if (mine !== current || !section.isConnected) return;
 
-    const size = Math.max(220, Math.min(320, section.clientWidth - 32));
+    const size = fit();
+    drawn = { ch, size };
     const box = el("div", { class: "writer", lang: "zh-CN" });
     box.style.width = box.style.height = size + "px";
     box.append(gridSVG(size));
@@ -411,6 +415,12 @@ function strokeSection(chars) {
   };
   chars.forEach((ch, i) => tabs.append(
     el("button", { type: "button", role: "tab", onclick: () => select(i) }, zh(ch))));
+  // the writer has a fixed pixel size: draw it again when the card changes width
+  if (window.ResizeObserver) {
+    new ResizeObserver(() => {
+      if (drawn && section.isConnected && fit() !== drawn.size) show(drawn.ch);
+    }).observe(section);
+  }
   // keep every character of the opened word available offline
   chars.forEach((ch) => lookup(ch).then((r) => r && r.n && getJSON(strokeURL(ch))).catch(() => {}));
   return { section, start: () => select(0) };
