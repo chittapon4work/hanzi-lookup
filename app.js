@@ -255,7 +255,24 @@ function message(text) {
   main.replaceChildren(el("p", { class: "hint" }, text));
 }
 
+// true while the page being opened was chosen from the search box
+let fromSearch = false;
+let synced = "";
+
+// After a link, back or forward, the old query no longer fits the page.
+function syncSearchBox(word) {
+  if (word) input.value = synced = word;
+  else if (synced && input.value === synced) input.value = synced = "";
+  else return;
+  searchNo++;
+  candidates = [];
+  $("clear").hidden = !word;
+  setExpanded(false);
+  renderCandidates();
+}
+
 function open(word, replace) {
+  fromSearch = true;
   const hash = wordLink(word);
   if (location.hash === hash) return route();
   if (replace && location.hash.startsWith("#/w/")) {
@@ -401,13 +418,28 @@ function strokeSection(chars) {
 
 /* ---------- entry page ---------- */
 
+// Words of a sentence, so that a line never breaks inside one. Punctuation stays
+// with the word before it.
+function words(text) {
+  if (!window.Intl || !Intl.Segmenter) return Array.from(text);
+  const out = [];
+  for (const { segment } of new Intl.Segmenter("zh-CN", { granularity: "word" }).segment(text)) {
+    if (out.length && /^[。，、！？：；”’）》…,.!?:;)]+$/.test(segment)) out[out.length - 1] += segment;
+    else out.push(segment);
+  }
+  return out;
+}
+
 function sentence(ex) {
   const [text, pinyin, translated, lang, id] = ex;
   const line = el("p", { class: "ex-zh", lang: "zh-CN" });
   let i = 0;
-  for (const ch of text) {
-    const py = pinyin[i++] || "";
-    line.append(py ? el("ruby", {}, ch, el("rt", { lang: "zh-Latn" }, py)) : ch);
+  for (const word of words(text)) {
+    // every character gets a cell of the same width with its pinyin centred under it
+    line.append(el("span", { class: "w" }, Array.from(word).map((ch) => {
+      const py = pinyin[i++] || "";
+      return py ? el("span", { class: "syl" }, el("span", {}, ch), el("span", { class: "syl-py", lang: "zh-Latn" }, py)) : ch;
+    })));
   }
   return el("li", {}, line,
     el("p", { class: "ex-tr", lang }, translated),
@@ -554,11 +586,17 @@ function about() {
 
 function route() {
   const hash = location.hash;
+  const searched = fromSearch;
+  fromSearch = false;
   if (hash.startsWith("#/w/")) {
     let word = "";
     try { word = decodeURIComponent(hash.slice(4)); } catch (e) { /* bad link */ }
-    if (word) return showWord(word);
+    if (word) {
+      if (!searched) syncSearchBox(word);
+      return showWord(word);
+    }
   }
+  syncSearchBox("");
   routeNo++;
   stopWriter();
   document.title = "ค้นอักษรจีน · Hanzi lookup";
@@ -598,6 +636,7 @@ $("cands").addEventListener("click", (e) => {
   setExpanded(false);
   $("cands").classList.remove("grid");
   input.blur();
+  fromSearch = true;
   if (a.getAttribute("href") === location.hash) route();
 });
 
