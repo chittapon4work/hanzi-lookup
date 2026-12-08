@@ -135,6 +135,64 @@ for (const lang of ["en", "ru", "fr", "th"]) {
   if (lang === "ru" || lang === "fr") check(`行 ${lang}: translated sentences come first`, list[0].lang === lang, list.map((e) => e.lang));
 }
 
+// tone changes of 不 and 一 in word pinyin
+const said = async (word) => {
+  const rec = await app(`lookup(${JSON.stringify(word)})`);
+  if (!rec || !rec.r) return "(not in dictionary)";
+  return app(`sandhi(${JSON.stringify(word)}, ${JSON.stringify(rec.r[0][0].toLowerCase())})`);
+};
+for (const [word, want] of [["不客气", "bú kè qi"], ["不是", "bú shì"], ["不要", "bú yào"], ["不好", "bù hǎo"],
+  ["对不起", "duì bu qǐ"], ["一个", "yí ge"], ["一样", "yí yàng"], ["一起", "yì qǐ"], ["第一", "dì yī"], ["十一", "shí yī"], ["一月", "yī yuè"], ["统一", "tǒng yī"], ["唯一", "wéi yī"],
+  ["统一战线", "tǒng yī zhàn xiàn"], ["一一", "yī yī"], ["独一无二", "dú yī wú èr"], ["一模一样", "yì mú yí yàng"],
+  ["你好", "nǐ hǎo"], ["不", "bù"], ["一", "yī"]]) {
+  check(`tone: ${word}`, (await said(word)) === want, await said(word));
+}
+for (const [word, py, want] of [["一九九八", "yī jiǔ jiǔ bā", "yī jiǔ jiǔ bā"], ["第一次", "dì yī cì", "dì yī cì"],
+  ["不三不四", "bù sān bù sì", "bù sān bú sì"], ["一天", "yī tiān", "yì tiān"], ["一年", "yī nián", "yì nián"], ["一波未平，一波又起", "yī bō wèi píng , yī bō yòu qǐ", "yì bō wèi píng , yì bō yòu qǐ"]]) {
+  const got = app(`sandhi(${JSON.stringify(word)}, ${JSON.stringify(py)})`);
+  check(`tone: ${word}`, got === want, got);
+}
+check("candidates keep dictionary tones for search", (await top("bu4keqi")).includes("不客气"));
+
+// pinyin under the example sentences, as built
+const sentences = new Map();
+for (const f of fs.readdirSync(path.join(root, "data/d"))) {
+  for (const rec of Object.values(JSON.parse(read(`data/d/${f}`)))) {
+    for (const [text, py] of rec.ex || []) sentences.set(text, py);
+  }
+}
+// every place where `part` occurs must read `want` (a pattern); `skip` drops
+// places where the same characters are another construction
+const reads = (part, want, skip) => {
+  let seen = 0;
+  const wrong = [];
+  for (const [text, py] of sentences) {
+    const at = text.indexOf(part);
+    if (at < 0 || (skip && skip.test(text))) continue;
+    seen++;
+    const got = py.slice(Array.from(text.slice(0, at)).length).slice(0, Array.from(part).length).join(" ");
+    if (!new RegExp(`^(?:${want})$`).test(got)) wrong.push([text, got]);
+  }
+  check(`sentences: ${part} = ${want}`, seen > 0 && wrong.length === 0, [seen, wrong.slice(0, 3)]);
+};
+reads("第四行", "dì sì háng");
+reads("不是", "bú shì", /是不是|要不是|可不是/);
+reads("是不是", "shì bu shì");
+reads("不要", "bú yào", /不要求|要不要/);
+reads("不要求", "bù yāo qiú");
+reads("不好", "bù hǎo", /好不好|这不好笑/);
+reads("一个", "yí gè|yí ge", /[第同十唯零]一个/);
+reads("一天", "yì tiān", /[第同十唯]一天/);
+reads("同一天", "tóng yī tiān");
+reads("第一次", "dì yī cì");
+reads("唯一的", "wéi yī de");
+reads("另一个", "lìng yí gè");
+reads("十一月", "shí yī yuè");
+reads("两只猫", "liǎng zhī māo");
+reads("我得去医院", "wǒ děi qù yī yuàn");
+reads("我们一起来", "wǒ men yì qǐ lái");
+reads("银行", "yín háng");
+
 // scroll lock: the board takes touches only while practising
 const classes = new Set();
 ctx.board = { classList: { toggle: (c, on) => (on ? classes.add(c) : classes.delete(c)) } };

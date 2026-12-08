@@ -94,7 +94,12 @@ Tatoeba translation in that language first, the others with the English one.
 ## Known limits
 
 - Pinyin under example sentences is generated; characters with several
-  readings can be wrong, and tone changes are not shown.
+  readings can be wrong. A few common patterns are corrected by rule
+  (`fix_polyphones` in `tools/build.py`).
+- 不 and 一 are shown as they are said (bú kèqi, yí ge, yì tiān) in word
+  pinyin and example sentences; search and the meaning list keep dictionary
+  tones. Third-tone changes are not marked. 一 used as an ordinal without 第
+  (一楼) is not recognised.
 - Candidate order is HSK 3.0 level first, then how often the word occurs in
   Tatoeba sentences. A short list of everyday greetings is placed first
   (`EVERYDAY` in `tools/build.py`).

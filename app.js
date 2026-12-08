@@ -173,6 +173,55 @@ function markSyllable(s) {
   return i < 0 ? body : body.slice(0, i) + MARKS[body[i]][tone - 1] + body.slice(i + 1);
 }
 
+/* ---------- tone changes of 不 and 一 ---------- */
+
+// Only what is shown changes: the data and the search keep the dictionary tones.
+// The same rules are in tools/build.py for the example sentences.
+const NUMERALS = "〇零一二三四五六七八九";
+// words that end in 一, which keeps yī there also inside a longer entry
+const YI_FINAL = ("统一 統一 唯一 惟一 专一 專一 单一 單一 划一 劃一 独一 獨一 之一 同一 均一 纯一 純一 万一 萬一 " +
+  "星期一 周一 週一 礼拜一 禮拜一 初一").split(" ");
+
+function toneOf(syllable) {
+  const mark = syllable.normalize("NFD").match(/[\u0304\u0301\u030c\u0300]/);
+  return mark ? "\u0304\u0301\u030c\u0300".indexOf(mark[0]) + 1 : 5;
+}
+
+/* Does 一 at chars[i] keep its first tone (numbers, dates, ordinals, word end)? */
+function yiKeeps(chars, i) {
+  const prev = chars[i - 1] || "";
+  const next = chars[i + 1] || "";
+  const rest = chars.slice(i + 1, i + 3).join("");
+  const head = chars.slice(0, i + 1).join("");
+  if (!next || !HAN.test(next)) return true;
+  if (prev && (NUMERALS + "十第").includes(prev)) return true;
+  if ((NUMERALS + "十月号號").includes(next)) return true;
+  if ((prev === "月" && next === "日") || rest === "年级" || rest === "年級") return true;
+  // 三万一千 is a number, not the word 万一
+  return !"百千万萬亿億".includes(next) && YI_FINAL.some((w) => head.endsWith(w));
+}
+
+/* The pinyin of a word, one syllable per character, as it is said. */
+function sandhi(word, py) {
+  const chars = Array.from(word);
+  const sylls = py.split(" ");
+  // punctuation may or may not have a place of its own in the pinyin
+  const at = sylls.length === chars.length ? chars.map((c, i) => i)
+    : chars.map((c, i) => (HAN.test(c) ? i : -1)).filter((i) => i >= 0);
+  if (at.length !== sylls.length) return py;
+  const byChar = [];
+  at.forEach((i, k) => { byChar[i] = sylls[k]; });
+  return at.map((i, k) => {
+    const s = sylls[k];
+    const next = byChar[i + 1];
+    const tone = next && HAN.test(chars[i + 1]) ? toneOf(next) : 0;
+    if (chars[i] === "不" && /^bù$/i.test(s)) return tone === 4 ? s[0] + "ú" : s;
+    if (chars[i] !== "一" || !/^yī$/i.test(s) || !tone || yiKeeps(chars, i)) return s;
+    if (tone === 4 || "个個".includes(chars[i + 1])) return s[0] + "í";
+    return tone < 4 ? s[0] + "ì" : s;
+  }).join(" ");
+}
+
 /* Typed or pasted Chinese text: the whole text, words inside it, each character. */
 async function searchHanzi(text) {
   const chars = Array.from(text).filter((c) => HAN.test(c)).slice(0, 20);
@@ -209,7 +258,7 @@ function renderCandidates() {
   box.classList.toggle("grid", all);
   box.replaceChildren(...list.map((c) =>
     el("a", { class: "cand", href: wordLink(c.word) },
-      zh(c.word, "cand-zh"), el("span", { class: "cand-py" }, c.py))));
+      zh(c.word, "cand-zh"), el("span", { class: "cand-py" }, sandhi(c.word, c.py)))));
   box.scrollLeft = 0;
   box.scrollTop = 0;
   $("cands-row").hidden = !list.length;
@@ -608,7 +657,8 @@ async function showWord(word) {
 
   const head = el("section", { class: "head" },
     el("h1", {}, zh(word, Array.from(word).length > 4 ? "long" : "", lang)),
-    readings.length ? el("p", { class: "pinyin" }, [...new Set(readings.map((r) => r[0].toLowerCase()))].join(" / ")) : null,
+    readings.length ? el("p", { class: "pinyin" }, [...new Set(readings.map((r) => sandhi(word, r[0].toLowerCase())))].join(" / ")) : null,
+    word === "不" || word === "一" ? el("p", { class: "muted tone-note" }, t(word === "不" ? "noteBu" : "noteYi")) : null,
     rec && rec.hsk ? el("span", { class: "badge" }, "HSK " + (rec.hsk === 7 ? "7–9" : rec.hsk)) : null);
 
   const parts = [head];
@@ -644,7 +694,7 @@ async function showWord(word) {
         source.cl.map(([c, py], i) => [i ? "、" : "", el("a", { href: wordLink(c) }, zh(c)), ` (${py})`])) : null,
       source.cw ? [el("h3", {}, t("commonWords")),
         el("div", { class: "chips" }, source.cw.map(([w, py]) =>
-          el("a", { class: "chip", href: wordLink(w) }, zh(w), el("span", {}, py))))] : null));
+          el("a", { class: "chip", href: wordLink(w) }, zh(w), el("span", {}, sandhi(w, py)))))] : null));
   }
 
   const examples = examplesFor(source, LANG);

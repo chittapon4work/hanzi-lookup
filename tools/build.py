@@ -335,6 +335,89 @@ class Segmenter:
         return out
 
 
+# ---------------------------------------------------------------- sentence pinyin
+
+NUMERALS = "〇零一二三四五六七八九"
+COUNTS = NUMERALS + "十百千两几第"
+PRONOUNS = ("我", "你", "您", "他", "她", "它", "我们", "你们", "他们", "她们", "咱们", "大家")
+# words that end in 一, which keeps yī there also inside a longer word
+YI_FINAL = ("统一 唯一 惟一 专一 单一 划一 独一 之一 同一 均一 纯一 万一 星期一 周一 礼拜一 初一").split()
+
+
+def fix_polyphones(chars, tokens, out):
+    """Readings that depend on the neighbours, which word lookup cannot see.
+    tokens[i] is the (start, text) of the word that chars[i] belongs to."""
+    for i, ch in enumerate(chars):
+        if not out[i]:
+            continue
+        prev = chars[i - 1] if i else ""
+        nxt = chars[i + 1] if i + 1 < len(chars) else ""
+        before = chars[i - 2] if i > 1 else ""
+        alone = len(tokens[i][1]) == 1
+        # 我们一起来: cut as 一 + 起来, but it is 一起 + 来
+        if ch == "一" and chars[i + 1:i + 3] == ["起", "来"] and out[i + 1] == "qi":
+            out[i + 1:i + 3] = ["qǐ", "lái"]
+        # 第四行, 两行字: a line or row, also when CC-CEDICT has the word 一行
+        counted = prev and prev in COUNTS and (alone or tokens[i][1] == prev + ch)
+        if ch == "行" and counted and nxt not in ("不", "吗", "动"):
+            out[i] = "háng"
+        # 三只猫: the measure word, not "only"
+        elif ch == "只" and counted and prev != "第" and nxt not in tuple("是有能要会想好") + ("",):
+            out[i] = "zhī"
+        elif not alone:
+            continue
+        # 我得走了: "have to"
+        elif ch == "得" and i and tokens[i - 1][1] in PRONOUNS and nxt not in tuple("了到过的很") + ("",):
+            out[i] = "děi"
+        # 他长得很高: "look", but 时间长得很 stays
+        elif ch == "长" and nxt == "得" and i and tokens[i - 1][1] in PRONOUNS:
+            out[i] = "zhǎng"
+        # 睡了一觉
+        elif ch == "觉" and (prev in ("一", "个") and "睡" in (before, chars[i - 3] if i > 2 else "")):
+            out[i] = "jiào"
+        # 还书, 还钱: "give back"
+        elif ch == "还" and nxt in ("书", "钱"):
+            out[i] = "huán"
+
+
+def tone_of(syllable):
+    for tone in range(4):
+        if any(marks[tone] in syllable.lower() for marks in TONE_MARKS.values()):
+            return tone + 1
+    return 5
+
+
+def yi_keeps(chars, tokens, i):
+    """Does 一 keep its first tone (numbers, dates, ordinals, word end)?"""
+    prev = chars[i - 1] if i else ""
+    nxt = chars[i + 1] if i + 1 < len(chars) else ""
+    rest = "".join(chars[i + 1:i + 3])
+    start, word = tokens[i]
+    if prev and prev in NUMERALS + "十第":
+        return True
+    if not nxt or nxt in NUMERALS + "十月号" or rest == "年级" or (prev == "月" and nxt == "日"):
+        return True
+    # 另一个 is said yí ge although 另一 is a CC-CEDICT word
+    if len(word) > 1 and i == start + len(word) - 1 and word != "另一":
+        return True
+    # 三万一千 is a number, not the word 万一
+    return nxt not in "百千万亿" and any(word[:i - start + 1].endswith(w) for w in YI_FINAL)
+
+
+def tone_changes(chars, tokens, out):
+    """不 and 一 as they are said; same rules as sandhi() in app.js."""
+    dictionary = list(out)
+    for i, ch in enumerate(chars):
+        tone = tone_of(dictionary[i + 1]) if i + 1 < len(chars) and dictionary[i + 1] else 0
+        if ch == "不" and dictionary[i] == "bù" and tone == 4:
+            out[i] = "bú"
+        elif ch == "一" and dictionary[i] == "yī" and tone and not yi_keeps(chars, tokens, i):
+            if tone == 4 or chars[i + 1] == "个":
+                out[i] = "yí"
+            elif tone < 4:
+                out[i] = "yì"
+
+
 # ---------------------------------------------------------------- build
 
 def main():
@@ -502,8 +585,9 @@ def main():
 
     def char_pinyin(sid):
         """One pinyin string (or '') for every character of the sentence."""
-        out = []
+        out, tokens = [], []
         for surface, word in tokens_of[sid]:
+            tokens += [(len(tokens), surface)] * len(surface)
             sylls = []
             if word:
                 py = readings[word][0]
@@ -514,6 +598,9 @@ def main():
                 for ch in surface:
                     simp = ch if ch in readings else seg.to_simp.get(ch)
                     out.append(pretty(readings[simp][0]).lower() if simp in readings else "")
+        chars = [c for surface, _ in tokens_of[sid] for c in surface]
+        fix_polyphones(chars, tokens, out)
+        tone_changes(chars, tokens, out)
         return out
 
     pinyin_cache = {}
