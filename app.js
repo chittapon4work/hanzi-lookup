@@ -31,7 +31,9 @@ const cache = new Map();
 
 function getJSON(url) {
   if (!cache.has(url)) {
-    const p = fetch(url).then((r) => {
+    // the version keeps the browser from answering with a file of another release
+    const version = globalThis.DATA_VERSION;
+    const p = fetch(version ? `${url}?v=${version}` : url).then((r) => {
       if (!r.ok) throw new Error(r.status + " " + url);
       return r.json();
     });
@@ -701,5 +703,25 @@ window.addEventListener("hashchange", route);
 route();
 
 if ("serviceWorker" in navigator) {
-  window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(console.warn));
+  const sw = navigator.serviceWorker;
+  let controlled = Boolean(sw.controller);
+  let touched = false;
+  for (const type of ["pointerdown", "keydown"]) {
+    window.addEventListener(type, () => { touched = true; }, { once: true, capture: true });
+  }
+  // A new version took over: reload at once, or ask if the page is in use.
+  sw.addEventListener("controllerchange", () => {
+    if (!controlled) { controlled = true; return; } // first visit
+    if (!touched) return location.reload();
+    if (!$("update")) {
+      document.body.append(el("button", { type: "button", id: "update", onclick: () => location.reload() },
+        "มีรุ่นใหม่ แตะเพื่อโหลด"));
+    }
+  });
+  window.addEventListener("load", () => sw.register("sw.js", { updateViaCache: "none" }).then((reg) => {
+    // an app on the home screen can stay open for days
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") reg.update().catch(() => {});
+    });
+  }).catch(console.warn));
 }

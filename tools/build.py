@@ -14,6 +14,8 @@ import json
 import math
 import re
 import shutil
+import subprocess
+import sys
 import tarfile
 import urllib.request
 import zipfile
@@ -660,6 +662,7 @@ def main():
         "counts": {"words": len(cedict), "strokeChars": len(stroke_counts), "thai": sum(1 for v in thai.values() if v.strip())},
     })
     (DATA / "version.js").write_text(f'self.DATA_VERSION = "{version}";\n', encoding="utf-8", newline="\n")
+    subprocess.run([sys.executable, str(Path(__file__).with_name("stamp.py"))], check=True)
 
     sizes = [p.stat().st_size for p in DATA.rglob("*.json")]
     log(f"words {len(cedict)}, stroke characters {len(stroke_counts)}, th-todo rows {len(todo)}, "

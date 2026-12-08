@@ -1,53 +1,95 @@
-/* Offline support. Pages and code: network first. Data files: cache first,
-   one cache per data version (data/version.js is written by tools/build.py). */
-importScripts("data/version.js");
+/* Offline support without mixing versions.
+   - The page and its code are stored together, one cache per app version, and
+     always served from that cache. A new version installs beside it, takes
+     over, and the page reloads.
+   - Data files are stored per data version, and only accepted while the site
+     still serves that version.
+   tools/stamp.py writes the two version numbers. */
+const APP_VERSION = "1de349f2cb";
+const DATA_VERSION = "41f4b6470d";
 
-const SHELL = "hanzi-shell-v1";
-const DATA = "hanzi-data-" + self.DATA_VERSION;
-const FILES = [
-  "./", "index.html", "style.css", "app.js", "vendor/hanzi-writer.min.js",
-  "manifest.webmanifest", "icons/icon-192.png", "data/meta.json",
+const SHELL = "hanzi-app-" + APP_VERSION;
+const DATA = "hanzi-words-" + DATA_VERSION;
+const ASSETS = [
+  `style.css?v=${APP_VERSION}`, `app.js?v=${APP_VERSION}`,
+  `vendor/hanzi-writer.min.js?v=${APP_VERSION}`, `data/version.js?v=${DATA_VERSION}`,
+  "manifest.webmanifest", "icons/icon-192.png",
 ];
+const ROOT = new URL("./", self.location).pathname;
 
-self.addEventListener("install", (event) => {
-  event.waitUntil(caches.open(SHELL)
-    .then((c) => c.addAll(FILES.map((f) => new Request(f, { cache: "reload" }))))
-    .then(() => self.skipWaiting()));
-});
+async function install() {
+  const shell = await caches.open(SHELL);
+  const page = await fetch(`index.html?sw=${APP_VERSION}`, { cache: "reload" });
+  // while a new version is being published the server may still send the old page
+  if (!page.ok || !(await page.clone().text()).includes(`app.js?v=${APP_VERSION}"`)) {
+    throw new Error("new version is not complete yet");
+  }
+  await shell.put("index.html", page);
+  await shell.addAll(ASSETS.map((f) => new Request(f, { cache: "reload" })));
+  const data = await caches.open(DATA);
+  const meta = `data/meta.json?v=${DATA_VERSION}`;
+  if (!(await data.match(meta))) await data.put(meta, await fetchData(new Request(meta), true));
+  await self.skipWaiting();
+}
 
-self.addEventListener("activate", (event) => {
-  event.waitUntil(caches.keys()
-    .then((keys) => Promise.all(keys
-      .filter((k) => k.startsWith("hanzi-") && k !== SHELL && k !== DATA)
-      .map((k) => caches.delete(k))))
-    .then(() => self.clients.claim()));
-});
+async function activate() {
+  const keys = await caches.keys();
+  // pages of the first release cannot reload themselves
+  const firstRelease = keys.includes("hanzi-shell-v1");
+  await Promise.all(keys
+    .filter((k) => k.startsWith("hanzi-") && k !== SHELL && k !== DATA)
+    .map((k) => caches.delete(k)));
+  await self.clients.claim();
+  if (firstRelease) {
+    const pages = await self.clients.matchAll({ type: "window" });
+    // not awaited: the new page waits for this worker to finish activating
+    pages.forEach((p) => p.navigate(p.url).catch(() => {}));
+  }
+}
 
-async function cacheFirst(request) {
+self.addEventListener("install", (event) => event.waitUntil(install()));
+self.addEventListener("activate", (event) => event.waitUntil(activate()));
+
+// A data file from the network, only if the site still has our data version.
+async function fetchData(request, mustSucceed) {
+  const res = await fetch(request, { cache: "no-cache" });
+  if (res.ok) {
+    const meta = await (await fetch(`data/meta.json?now=${Date.now()}`, { cache: "no-store" })).json();
+    if (meta.version === DATA_VERSION) return res;
+    self.registration.update().catch(() => {});
+  } else if (!mustSucceed) {
+    return res;
+  }
+  if (mustSucceed) throw new Error("data version does not match");
+  return new Response("", { status: 409, statusText: "New version available" });
+}
+
+async function data(request, version) {
+  // a page of another version must reload, not read these files
+  if (version !== DATA_VERSION) return new Response("", { status: 409, statusText: "New version available" });
   const cache = await caches.open(DATA);
   const hit = await cache.match(request);
   if (hit) return hit;
-  const res = await fetch(request, { cache: "no-cache" });
+  const res = await fetchData(request, false);
   if (res.ok) cache.put(request, res.clone());
   return res;
 }
 
-async function networkFirst(request) {
+async function shell(request, key) {
   const cache = await caches.open(SHELL);
-  try {
-    const res = await fetch(request, { cache: "no-cache" });
-    if (res.ok) cache.put(request, res.clone());
-    return res;
-  } catch (err) {
-    const hit = await cache.match(request, { ignoreSearch: true });
-    if (hit) return hit;
-    throw err;
-  }
+  return (await cache.match(key)) || fetch(request);
 }
 
 self.addEventListener("fetch", (event) => {
-  const url = new URL(event.request.url);
-  if (event.request.method !== "GET" || url.origin !== self.location.origin) return;
-  const isData = /\/data\/(d|py|strokes)\/[^/]+\.json$/.test(url.pathname);
-  event.respondWith(isData ? cacheFirst(event.request) : networkFirst(event.request));
+  const { request } = event;
+  const url = new URL(request.url);
+  if (request.method !== "GET" || url.origin !== self.location.origin) return;
+  if (request.mode === "navigate") {
+    // other addresses, such as the licence files, go to the network as usual
+    if (url.pathname === ROOT || url.pathname === ROOT + "index.html") event.respondWith(shell(request, "index.html"));
+  } else if (/\/data\/((d|py|strokes)\/[^/]+|meta)\.json$/.test(url.pathname)) {
+    if (!url.searchParams.has("now")) event.respondWith(data(request, url.searchParams.get("v")));
+  } else {
+    event.respondWith(shell(request, request));
+  }
 });

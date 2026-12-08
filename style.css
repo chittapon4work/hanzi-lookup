@@ -98,6 +98,7 @@ button { font: inherit; color: var(--text); background: var(--card); border: 1px
 .buttons button { min-height: 48px; padding: 0 4px; flex: 1 1 0; max-width: 160px; white-space: nowrap; font-size: .95rem; }
 .buttons button.primary { background: var(--accent); border-color: var(--accent); color: var(--card); font-weight: 600; }
 
+#update { position: fixed; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); z-index: 10; max-width: 420px; margin: 0 auto; min-height: 48px; background: var(--accent); border-color: var(--accent); color: var(--card); font-weight: 600; }
 .thai { font-size: 1.25rem; margin: 0 0 8px; }
 .readings .label { margin: 6px 0 2px; }
 .readings { list-style: none; padding: 0; margin: 0; }

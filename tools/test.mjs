@@ -2,6 +2,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import vm from "node:vm";
+import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -16,6 +17,7 @@ const ctx = vm.createContext({
   navigator: {},
   setTimeout, clearTimeout,
   fetch: async (url) => {
+    url = url.split("?")[0];
     const file = path.join(root, url);
     if (!fs.existsSync(file)) return { ok: false, status: 404 };
     return { ok: true, json: async () => JSON.parse(fs.readFileSync(file, "utf8")) };
@@ -82,6 +84,9 @@ for (const dir of ["data/d", "data/py"]) {
   for (const f of fs.readdirSync(path.join(root, dir))) biggest = Math.max(biggest, fs.statSync(path.join(root, dir, f)).size);
 }
 check("shards under 400 KB", biggest < 400 * 1024, biggest);
+
+const stamp = spawnSync("python", [path.join(root, "tools/stamp.py"), "--check"], { encoding: "utf8" });
+check("version numbers up to date", stamp.status === 0, stamp.stderr || String(stamp.error));
 
 console.log(`${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

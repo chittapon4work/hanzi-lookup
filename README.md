@@ -32,6 +32,15 @@ under a sub-path such as `/hanzi-lookup/`.
 node tools/test.mjs
 ```
 
+## Versions and updates
+
+After changing `index.html`, `app.js`, `style.css` or `sw.js`, run
+`python tools/stamp.py` and commit the result (the build runs it by itself, and
+`node tools/test.mjs` fails if it was forgotten). It gives the code a new
+version number, so a returning visitor gets the new page, code and data
+together: the service worker installs them, then the page reloads once, or
+shows a "new version" button if it is already in use.
+
 ## Thai meanings
 
 Edit `data-src/th.json` (key: simplified word or character, value: Thai
