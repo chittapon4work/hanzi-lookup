@@ -34,6 +34,8 @@ function getJSON(url) {
     // the version keeps the browser from answering with a file of another release
     const version = globalThis.DATA_VERSION;
     const p = fetch(version ? `${url}?v=${version}` : url).then((r) => {
+      // the service worker's answer when the site no longer has this page's data
+      if (r.status === 409) return newVersion();
       if (!r.ok) throw new Error(r.status + " " + url);
       return r.json();
     });
@@ -41,6 +43,50 @@ function getJSON(url) {
     cache.set(url, p);
   }
   return cache.get(url);
+}
+
+/* ---------- moving to a new version ---------- */
+
+const KEPT = "update-q"; // what was typed, carried over the reload
+const RELOADED = "update-at";
+let replaced = false; // a new service worker has taken over this page
+let switching = null;
+
+function reloadForUpdate() {
+  try {
+    if (input.value !== synced) sessionStorage.setItem(KEPT, input.value);
+  } catch (e) { /* storage turned off */ }
+  location.reload();
+}
+
+/* Waits for the new service worker (a reload before that would bring the old
+   page back), then reloads. Never settles if it reloads, so no error shows. */
+function newVersion() {
+  switching ||= (async () => {
+    // once in 30 s at most, so a half-published site cannot cause a reload loop
+    if (Date.now() - Number(sessionStorage.getItem(RELOADED)) < 30000) throw new Error("still the old version");
+    const sw = navigator.serviceWorker;
+    const reg = await sw.getRegistration();
+    if (!replaced) {
+      await reg.update();
+      const next = reg.installing || reg.waiting || (reg.active !== sw.controller && reg.active);
+      if (next) {
+        await new Promise((done, fail) => {
+          const look = () => {
+            if (next.state === "activated") done();
+            else if (next.state === "redundant") fail(new Error("the new version did not install"));
+          };
+          next.addEventListener("statechange", look);
+          look();
+        });
+      } else if (!replaced) throw new Error("no new version yet");
+    }
+    sessionStorage.setItem(RELOADED, String(Date.now()));
+    reloadForUpdate();
+    return new Promise(() => {});
+  })();
+  switching.catch(() => { switching = null; });
+  return switching;
 }
 
 let metaPromise;
@@ -1077,6 +1123,14 @@ $("lang").addEventListener("change", (e) => setLanguage(e.target.value));
 window.addEventListener("hashchange", route);
 applyStrings();
 route();
+try {
+  const kept = sessionStorage.getItem(KEPT);
+  sessionStorage.removeItem(KEPT);
+  if (kept) {
+    input.value = kept;
+    runSearch(false);
+  }
+} catch (e) { /* storage turned off */ }
 
 if ("serviceWorker" in navigator) {
   const sw = navigator.serviceWorker;
@@ -1088,9 +1142,11 @@ if ("serviceWorker" in navigator) {
   // A new version took over: reload at once, or ask if the page is in use.
   sw.addEventListener("controllerchange", () => {
     if (!controlled) { controlled = true; return; } // first visit
-    if (!touched) return location.reload();
+    replaced = true;
+    if (switching) return; // newVersion() reloads
+    if (!touched) return reloadForUpdate();
     if (!$("update")) {
-      document.body.append(el("button", { type: "button", id: "update", onclick: () => location.reload() },
+      document.body.append(el("button", { type: "button", id: "update", onclick: reloadForUpdate },
         t("update")));
     }
   });

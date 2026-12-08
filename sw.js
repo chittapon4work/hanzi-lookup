@@ -1,18 +1,20 @@
 /* Offline support without mixing versions.
    - The page and its code are stored together, one cache per app version, and
      always served from that cache. A new version installs beside it, takes
-     over, and the page reloads.
+     over, and the page reloads. A page whose data is gone from the site gets
+     a 409 and moves to the new version by itself (newVersion() in app.js).
    - Data files are stored per data version, and only accepted while the site
      still serves that version.
    - The handwriting data is large and rarely changes: it is fetched only when
      the drawing pad is first opened, and kept in its own versioned cache.
    tools/stamp.py writes the version numbers. */
-const APP_VERSION = "b05273efd8";
+const APP_VERSION = "8739d0b546";
 const DATA_VERSION = "1cf136a337";
 
 const HW_VERSION = "287943446f";
 
-const SHELL = "hanzi-app-" + APP_VERSION;
+// "app2": its pages have newVersion(); those of "hanzi-app-" caches do not
+const SHELL = "hanzi-app2-" + APP_VERSION;
 const DATA = "hanzi-words-" + DATA_VERSION;
 const HW = "hanzi-hw-" + HW_VERSION;
 const ASSETS = [
@@ -40,13 +42,15 @@ async function install() {
 
 async function activate() {
   const keys = await caches.keys();
-  // pages of the first release cannot reload themselves
-  const firstRelease = keys.includes("hanzi-shell-v1");
+  // Pages of the first release cannot reload themselves. Older pages whose data
+  // version is replaced now would only show "could not load": reload them too.
+  const stuck = keys.includes("hanzi-shell-v1") ||
+    (keys.some((k) => k.startsWith("hanzi-app-")) && keys.some((k) => k.startsWith("hanzi-words-") && k !== DATA));
   await Promise.all(keys
     .filter((k) => k.startsWith("hanzi-") && k !== SHELL && k !== DATA && k !== HW)
     .map((k) => caches.delete(k)));
   await self.clients.claim();
-  if (firstRelease) {
+  if (stuck) {
     const pages = await self.clients.matchAll({ type: "window" });
     // not awaited: the new page waits for this worker to finish activating
     pages.forEach((p) => p.navigate(p.url).catch(() => {}));

@@ -374,6 +374,54 @@ check("handwriting data has its own cache", /k !== HW\)/.test(read("sw.js")) && 
   check("old handwriting data is removed", !stores.has("hanzi-hw-old"));
 }
 
+// a page whose data is gone from the site moves to the new version by itself
+{
+  const settle = () => new Promise((done) => setTimeout(done, 20));
+  const store = new Map();
+  let reloads = 0;
+  let changed;
+  const worker = { state: "installing", addEventListener: (type, f) => { changed = f; } };
+  const registration = { installing: null, waiting: null, active: null, update: async () => { registration.installing = worker; } };
+  ctx.sessionStorage = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, String(v)), removeItem: (k) => store.delete(k) };
+  ctx.navigator.serviceWorker = { controller: null, getRegistration: async () => registration };
+  ctx.location.reload = () => { reloads++; };
+  const realFetch = ctx.fetch;
+  ctx.fetch = async () => ({ ok: false, status: 409 });
+  app(`input.value = "woxiang"`);
+  let settled = false;
+  app(`getJSON("data/d/stale.json")`).then(() => { settled = true; }, () => { settled = true; });
+  await settle();
+  check("stale data: waits for the new worker", reloads === 0 && !settled);
+  worker.state = "activated";
+  changed();
+  await settle();
+  check("stale data: reloads, with no error", reloads === 1 && !settled, { reloads, settled });
+  check("stale data: keeps what was typed", store.get("update-q") === "woxiang", [...store]);
+  app("switching = null");
+  const again = await app(`getJSON("data/d/stale2.json")`).then(() => "ok", (e) => e.message);
+  check("stale data: no reload loop", reloads === 1 && again === "still the old version", again);
+  ctx.fetch = realFetch;
+}
+
+// pages from before newVersion() are reloaded only when their data is replaced
+for (const [caches_, want] of [
+  [["hanzi-app-x", "hanzi-words-old"], 1], [["hanzi-app-x", "DATA"], 0],
+  [["hanzi-app2-x", "hanzi-words-old"], 0], [["hanzi-shell-v1"], 1], [[], 0],
+]) {
+  const dataKey = "hanzi-words-" + read("sw.js").match(/DATA_VERSION = "(\w+)"/)[1];
+  const keys = caches_.map((k) => (k === "DATA" ? dataKey : k));
+  const on = {};
+  let navigated = 0;
+  vm.runInContext(read("sw.js"), vm.createContext({
+    URL,
+    caches: { keys: async () => keys, delete: async () => true },
+    self: { location: new URL("https://x.test/hanzi-lookup/sw.js"), addEventListener: (type, f) => { on[type] = f; },
+      clients: { claim: async () => {}, matchAll: async () => [{ url: "u", navigate: async () => { navigated++; } }] } },
+  }));
+  await new Promise((done) => on.activate({ waitUntil: (p) => p.then(done) }));
+  check(`activate with ${caches_.join(",") || "nothing"}: ${want} page reload`, navigated === want, navigated);
+}
+
 const stamp = spawnSync("python", [path.join(root, "tools/stamp.py"), "--check"], { encoding: "utf8" });
 check("version numbers up to date", stamp.status === 0, stamp.stderr || String(stamp.error));
 
