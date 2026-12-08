@@ -153,7 +153,8 @@ $("pad-cands").addEventListener("click", (e) => {
   clearTimeout(timer);
   // pinyin, or the name of the page that is open, is not part of the new word
   const keep = HAN.test(input.value) && input.value !== synced;
-  input.value = (keep ? input.value.trim() : "") + button.textContent;
+  const typed = splitTyped(input.value.trim()); // 我想qu: the drawn character replaces "qu"
+  input.value = (keep ? (typed ? typed[0] : input.value.trim()) : "") + button.textContent;
   clearPad();
   runSearch(false);
 });
@@ -161,7 +162,7 @@ $("pad-cands").addEventListener("click", (e) => {
 // leaving for a result or typing puts the pad away
 input.addEventListener("focus", () => setPad(false));
 $("form").addEventListener("submit", () => setPad(false));
-$("cands").addEventListener("click", (e) => { if (e.target.closest("a.cand")) setPad(false); });
+$("cands").addEventListener("click", (e) => { if (e.target.closest(".cand")) setPad(false); });
 $("home").addEventListener("click", () => setPad(false));
 $("about-link").addEventListener("click", () => setPad(false));
 

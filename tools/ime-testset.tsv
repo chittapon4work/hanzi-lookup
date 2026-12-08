@@ -1,0 +1,402 @@
+# Held-out sentences for tools/eval_ime.mjs. Text and pinyin from Tatoeba (CC BY 2.0 FR, https://tatoeba.org/eng/sentences/show/<id>).
+set	id	text	pinyin
+dev	10895474	战争对你有影响吗	zhan4 zheng1 dui4 ni3 you3 ying3 xiang3 ma5
+dev	1411609	把煤气关了	ba3 mei2 qi4 guan1 le5
+dev	333143	你的笔比我的好	ni3 de5 bi3 bi3 wo3 de5 hao3
+dev	13943710	蓝牙鼠标的电池没电了	lan2 ya2 shu3 biao1 de5 dian4 chi2 mei2 dian4 le5
+dev	8591292	鸡蛋是论打买的	ji1 dan4 shi4 lun4 da2 mai3 de5
+dev	6563547	她喜欢去图书馆	ta1 xi3 huan1 qu4 tu2 shu1 guan3
+dev	420054	目前我没在做什么事情	mu4 qian2 wo3 mei2 zai4 zuo4 shen2 me5 shi4 qing5
+dev	8936662	你应该用一下除臭剂	ni3 ying1 gai1 yong4 yi1 xia4 chu2 chou4 ji4
+dev	4815165	我从没听说过这件事	wo3 cong2 mei2 ting1 shuo1 guo5 zhe4 jian4 shi4
+dev	12253231	我开心得不得了	wo3 kai1 xin1 de5 bu4 de2 liao3
+dev	13918947	要念出魔咒才能施放魔法	yao4 nian4 chu1 mo2 zhou4 cai2 neng2 shi1 fang4 mo2 fa3
+dev	5091463	汤姆请玛丽允许他早走	tang1 mu3 qing3 ma3 li4 yun3 xu3 ta1 zao3 zou3
+dev	8878028	看完这封信请把它烧掉	kan4 wan2 zhe4 feng1 xin4 qing3 ba3 ta1 shao1 diao4
+dev	8709420	汤姆不喜欢人们在他孩子面前讲坏话	tang1 mu3 bu4 xi3 huan5 ren2 men5 zai4 ta1 hai2 zi5 mian4 qian2 jiang3 huai4 hua4
+dev	8632110	我知道这里会发生什么	wo3 zhi1 dao4 zhe4 li5 hui4 fa1 sheng1 shen2 me5
+dev	334380	城市由一支大军守卫	cheng2 shi4 you2 yi1 zhi1 da4 jun1 shou3 wei4
+dev	334043	他和他所有的同学相处融洽	ta1 he2 ta1 suo3 you3 de5 tong2 xue2 xiang1 chu3 rong2 qia4
+dev	12198870	这本书有趣吗	zhe4 ben3 shu1 you3 qu4 ma5
+dev	2440623	我们一定会积极配合您的要求满足您的期望	wo3 men5 yi1 ding4 hui4 ji1 ji2 pei4 he2 nin2 de5 yao1 qiu2 man3 zu2 nin2 de5 qi1 wang4
+dev	9423239	萨米穿着蓝裤子	sa4 mi3 chuan1 zhe5 lan2 ku4 zi5
+dev	493504	最近的大卖场在哪里	zui4 jin4 de5 da4 mai4 chang3 zai4 na3 li3
+dev	7768009	我在堕落	wo3 zai4 duo4 luo4
+dev	335095	他既会打网球又会打棒球	ta1 ji4 hui4 da3 wang3 qiu2 you4 hui4 da3 bang4 qiu2
+dev	334470	她喜欢音乐我也是	ta1 xi3 huan5 yin1 yue4 wo3 ye3 shi4
+dev	8936324	这个月我真的什么都没做就结束了	zhe4 ge5 yue4 wo3 zhen1 de5 shen2 me5 dou1 mei2 zuo4 jiu4 jie2 shu4 le5
+dev	6591459	汤姆把他钱埋的地方给忘掉了	tang1 mu3 ba3 ta1 qian2 mai2 de5 di4 fang5 gei3 wang4 diao4 le5
+dev	933960	你将会和我一起去购物吗	ni3 jiang1 hui4 he2 wo3 yi1 qi3 qu4 gou4 wu4 ma5
+dev	333974	由于少了木柴烟囱的火苗已经开始后继无力了	you2 yu2 shao3 le5 mu4 chai2 yan1 cong1 de5 huo3 miao2 yi3 jing1 kai1 shi3 hou4 ji4 wu2 li4 le5
+dev	1504004	有时候你那精疲力尽的面孔出现在我的眼前	you3 shi2 hou5 ni3 na4 jing1 pi2 li4 jin4 de5 mian4 kong3 chu1 xian4 zai4 wo3 de5 yan3 qian2
+dev	333073	我们整个夏天都和他们待在一起	wo3 men5 zheng3 ge4 xia4 tian1 dou1 he2 ta1 men5 dai1 zai4 yi1 qi3
+dev	1446809	我得找人商量一下	wo3 dei3 zhao3 ren2 shang1 liang5 yi1 xia4
+dev	8338235	你现在不能休息附近有怪物	ni3 xian4 zai4 bu4 neng2 xiu1 xi5 fu4 jin4 you3 guai4 wu5
+dev	3537840	河内是越南的首都	he2 nei4 shi4 yue4 nan2 de5 shou3 du1
+dev	869811	给我一点儿	gei3 wo3 yi1 dian3 r5
+dev	1862285	我觉得我们还在波兰	wo3 jue2 de5 wo3 men5 hai2 zai4 bo1 lan2
+dev	334928	耶稣是圣母玛利亚生的	ye1 su1 shi4 sheng4 mu3 ma3 li4 ya4 sheng1 de5
+dev	1426499	我不懂你什么意思	wo3 bu4 dong3 ni3 shen2 me5 yi4 si5
+dev	333113	我妹妹每周上两次钢琴课	wo3 mei4 mei5 mei3 zhou1 shang4 liang3 ci4 gang1 qin2 ke4
+dev	8761470	比起面包我更喜欢米饭	bi3 qi3 mian4 bao1 wo3 geng4 xi3 huan5 mi3 fan4
+dev	4971580	汤姆喝咖啡吗	tang1 mu3 he1 ka1 fei1 ma5
+dev	4885096	你讨厌我吗	ni3 tao3 yan4 wo3 ma5
+dev	332556	你可以想象在月球上行走吗	ni3 ke3 yi3 xiang3 xiang4 zai4 yue4 qiu2 shang4 xing2 zou3 ma5
+dev	5092545	没人问过	mei2 ren2 wen4 guo5
+dev	6799704	这个没人要	zhe4 ge5 mei2 ren2 yao4
+dev	8753734	你买猫粮了吗	ni3 mai3 mao1 liang2 le5 ma5
+dev	7056731	孩子们喜欢圣诞节	hai2 zi5 men5 xi3 huan1 sheng4 dan4 jie2
+dev	5556053	我知道我会赢	wo3 zhi1 dao4 wo3 hui4 ying2
+dev	9484597	请您跟我的同事谈谈	qing3 nin2 gen1 wo3 de5 tong2 shi4 tan2 tan2
+dev	796826	你的嗓音对我来说就像是美人鱼的歌	ni3 de5 sang3 yin1 dui4 wo3 lai2 shuo1 jiu4 xiang4 shi4 mei3 ren2 yu2 de5 ge1
+dev	8658803	汤姆买了一打甜甜圈	tang1 mu3 mai3 le5 yi1 da2 tian2 tian2 quan1
+dev	5097868	你有看见过汤姆生气的时候吗	ni3 you3 kan4 jian4 guo5 tang1 mu3 sheng1 qi4 de5 shi2 hou5 ma5
+dev	334150	一只猫老先生问	yi1 zhi1 mao1 lao3 xian1 sheng5 wen4
+dev	332832	你会代替我去派对吗	ni3 hui4 dai4 ti4 wo3 qu4 pai4 dui4 ma5
+dev	6292500	吸我𣬠𣬶	xi1 wo3 ji1 ba5
+dev	4977379	汤姆坐下了	tang1 mu5 zuo4 xia5 le5
+dev	2347863	花真的好香	hua1 zhen1 de5 hao3 xiang1
+dev	334616	他们肯定会相恋的	ta1 men5 ken3 ding4 hui4 xiang1 lian4 de5
+dev	1397402	他对我的话充耳不闻	ta1 dui4 wo3 de5 hua4 chong1 er3 bu4 wen2
+dev	8775792	要一起吃午餐吗	yao4 yi1 qi3 chi1 wu3 can1 ma5
+dev	5092464	戒掉赌博吧	jie4 diao4 du3 bo2 ba5
+dev	476181	我需要十号大小的鞋子	wo3 xu1 yao4 shi2 hao4 da4 xiao3 de5 xie2 zi5
+dev	8789329	玛丽穿着深蓝色的裙子	ma3 li4 chuan1 zhe5 shen1 lan2 se4 de5 qun2 zi5
+dev	4267324	阿司匹林是用什么做的	a1 si1 pi3 lin2 shi4 yong4 shen2 me5 zuo4 de5
+dev	1759595	富光杯的质量特别好	fu4 guang1 bei1 de5 zhi4 liang4 te4 bie2 hao3
+dev	9434977	我不够坚强	wo3 bu4 gou4 jian1 qiang2
+dev	8500012	玛丽说她以为必须先完成这件事才能回家	ma3 li4 shuo1 ta1 yi3 wei2 bi4 xu1 xian1 wan2 cheng2 zhe4 jian4 shi4 cai2 neng2 hui2 jia1
+dev	8589652	我不像你那么乐观	wo3 bu4 xiang4 ni3 na4 me5 le4 guan1
+dev	803835	我衷心感谢您	wo3 zhong1 xin1 gan3 xie4 nin2
+dev	8756340	汤姆先生不需要道歉的	tang1 mu3 xian1 sheng5 bu4 xu1 yao4 dao4 qian4 de5
+dev	9089093	天气异常寒冷	tian1 qi4 yi4 chang2 han2 leng3
+dev	10192464	我不知道汤姆是什么时候死的	wo3 bu4 zhi1 dao4 tang1 mu3 shi4 shen2 me5 shi2 hou5 si3 de5
+dev	9012168	奈良是一个宁静而美丽的城市	nai4 liang2 shi4 yi1 ge4 ning2 jing4 er2 mei3 li4 de5 cheng2 shi4
+dev	9797478	我想感谢他	wo3 xiang3 gan3 xie4 ta1
+dev	5550070	托马斯给玛丽饮料	tuo1 ma3 si1 gei3 ma3 li4 yin3 liao4
+dev	332780	我厌倦了我的工作	wo3 yan4 juan4 le5 wo3 de5 gong1 zuo4
+dev	13893784	我买了辆电车	wo3 mai3 le5 liang4 dian4 che1
+dev	788661	她没有还我钱	ta1 mei2 you3 huan2 wo3 qian2
+dev	659658	哪个是我的	na3 ge5 shi4 wo3 de5
+dev	743100	她七点起床	ta1 qi1 dian3 qi3 chuang2
+dev	4263779	我希望了解您的国家	wo3 xi1 wang4 liao3 jie3 nin2 de5 guo2 jia1
+dev	335172	京都的夏天很热	jing1 du1 de5 xia4 tian1 hen3 re4
+dev	15	我以前在山里	wo3 yi3 qian2 zai4 shan1 li3
+dev	465038	简懂日语	jian3 dong3 ri4 yu3
+dev	8696225	去打汤姆	qu4 da3 tang1 mu3
+dev	7012159	希腊是个古老的国家	xi1 la4 shi4 ge5 gu3 lao3 de5 guo2 jia1
+dev	334082	她喜欢为她的家人做饭	ta1 xi3 huan5 wei4 ta1 de5 jia1 ren2 zuo4 fan4
+dev	9433051	试试这样做吧	shi4 shi4 zhe4 yang4 zuo4 ba5
+dev	8637435	你想打排球吗	ni3 xiang3 da3 pai2 qiu2 ma5
+dev	332924	你乘飞机还是乘火车去	ni3 cheng2 fei1 ji1 hai2 shi4 cheng2 huo3 che1 qu4
+dev	4760142	你法语说得好吗	ni3 fa3 yu3 shuo1 de5 hao3 ma5
+dev	334661	我爸爸已经戒烟戒酒了	wo3 ba4 ba5 yi3 jing1 jie4 yan1 jie4 jiu3 le5
+dev	14016054	感觉没有什么精神	gan3 jue2 mei2 you3 shen2 me5 jing1 shen2
+dev	5142201	汤姆醉了	tang1 mu5 zui4 le5
+dev	6744761	我不太渴了	wo3 bu4 tai4 ke3 le5
+dev	420492	你是刷卡还是付现金	ni3 shi4 shua1 ka3 hai2 shi5 fu4 xian4 jin1
+dev	8866912	今天是周六明天是周日	jin1 tian1 shi4 zhou1 liu4 ming2 tian1 shi4 zhou1 ri4
+dev	1165967	你旁边是不是老坐着个中国人帮你打字啊	ni3 pang2 bian1 shi4 bu4 shi4 lao3 zuo4 zhe5 ge5 zhong1 guo2 ren2 bang1 ni3 da3 zi4 a1
+dev	407073	咱们现在走吧要不咱们要迟到了	zan2 men5 xian4 zai4 zou3 ba5 yao4 bu4 zan2 men5 yao4 chi2 dao4 le5
+dev	1778304	你和我一样高	ni3 he2 wo3 yi1 yang4 gao1
+dev	782165	请叫医生	qing3 jiao4 yi1 sheng1
+dev	8574659	用纸巾把平底锅擦干	yong4 zhi3 jin1 ba3 ping2 di3 guo1 ca1 gan1
+dev	8744756	你想吃鹰嘴豆吗	ni3 xiang3 chi1 ying1 zui3 dou4 ma5
+dev	11512569	她需要吃饭	ta1 xu1 yao4 chi1 fan4
+dev	332632	我听到这个消息很吃惊	wo3 ting1 dao4 zhe4 ge5 xiao1 xi5 hen3 chi1 jing1
+dev	9400927	汤姆认为不必这么做	tang1 mu3 ren4 wei2 bu4 bi4 zhe4 me5 zuo4
+dev	782317	今天没昨天冷	jin1 tian1 mei2 zuo2 tian1 leng3
+dev	2188411	我和他们意见一致	wo3 he2 ta1 men5 yi4 jian4 yi1 zhi4
+dev	7098839	那你是来还是不来啊	na4 ni3 shi4 lai2 hai2 shi4 bu4 lai2 a1
+dev	334551	说了所有我要说的话后我感觉很轻松	shuo1 le5 suo3 you3 wo3 yao4 shuo1 de5 hua4 hou4 wo3 gan3 jue2 hen3 qing1 song1
+dev	13904092	面多了加水水多了加面	mian4 duo1 le5 jia1 shui3 shui3 duo1 le5 jia1 mian4
+dev	1214450	据传总统下个月要辞职了	ju4 chuan2 zong3 tong3 xia4 ge4 yue4 yao4 ci2 zhi2 le5
+dev	5670764	他把眼镜落在我们这里了	ta1 ba3 yan3 jing4 la4 zai4 wo3 men5 zhe4 li5 le5
+dev	333510	我也听过一个类似的故事	wo3 ye3 ting1 guo5 yi1 ge4 lei4 si4 de5 gu4 shi5
+dev	8886661	我还记得我和你一起去野餐的时候	wo3 hai2 ji4 de5 wo3 he2 ni3 yi1 qi3 qu4 ye3 can1 de5 shi2 hou5
+dev	5092425	汤姆不见了	tang1 mu3 bu4 jian4 le5
+dev	4817331	汤姆大约三年前开始学法语	tang1 mu3 da4 yue1 san1 nian2 qian2 kai1 shi3 xue2 fa3 yu3
+dev	10742696	他急于要走	ta1 ji2 yu2 yao4 zou3
+dev	1397029	华盛顿的樱花现在开放	hua2 sheng4 dun4 de5 ying1 hua1 xian4 zai4 kai1 fang4
+dev	9453428	我打扰到你吗	wo3 da3 rao3 dao4 ni3 ma5
+dev	404456	毫无疑问	hao2 wu2 yi2 wen4
+dev	2915503	对现有代码做出任何修改前你需要考虑后果	dui4 xian4 you3 dai4 ma3 zuo4 chu1 ren4 he2 xiu1 gai3 qian2 ni3 xu1 yao4 kao3 lv4 hou4 guo3
+dev	1423371	他对古董很有鉴赏力	ta1 dui4 gu3 dong3 hen3 you3 jian4 shang3 li4
+dev	392233	不能根据服装来判断一个人	bu4 neng2 gen1 ju4 fu2 zhuang1 lai2 pan4 duan4 yi1 ge4 ren2
+dev	13931510	他们匆匆离去了	ta1 men5 cong1 cong1 li2 qu4 le5
+dev	13952583	我就说他早晚有一天会跟你分手吧	wo3 jiu4 shuo1 ta1 zao3 wan3 you3 yi4 tian1 hui4 gen1 ni3 fen1 shou3 ba5
+dev	5552572	那么多钢笔	na4 me5 duo1 gang1 bi3
+dev	334925	我在想你今天会不会来	wo3 zai4 xiang3 ni3 jin1 tian1 hui4 bu4 hui4 lai2
+dev	333403	我爸爸是哈佛大学毕业的	wo3 ba4 ba5 shi4 ha1 fo2 da4 xue2 bi4 ye4 de5
+dev	2052242	我有个坏消息	wo3 you3 ge5 huai4 xiao1 xi5
+dev	332827	除了雨天我都是骑车去上班的	chu2 le5 yu3 tian1 wo3 dou1 shi4 qi2 che1 qu4 shang4 ban1 de5
+dev	8511062	她问怎么做鱼	ta1 wen4 zen3 me5 zuo4 yu2
+dev	8574653	用纸巾把那口锅擦干	yong4 zhi3 jin1 ba3 na4 kou3 guo1 ca1 gan1
+dev	347090	她用数字的形式写了日期	ta1 yong4 shu4 zi4 de5 xing2 shi4 xie3 le5 ri4 qi1
+dev	4879141	这是汤姆的东西吗	zhe4 shi4 tang1 mu5 de5 dong1 xi5 ma5
+dev	771653	怎么拿了东西不付钱就走了	zen3 me5 na2 le5 dong1 xi5 bu4 fu4 qian2 jiu4 zou3 le5
+dev	8645583	我的车我上个月修好了后来又坏了	wo3 de5 che1 wo3 shang4 ge4 yue4 xiu1 hao3 le5 hou4 lai2 you4 huai4 le5
+dev	8924794	素颜太害羞了请不要盯着我看	su4 yan2 tai4 hai4 xiu1 le5 qing3 bu4 yao4 ding1 zhe5 wo3 kan4
+dev	332842	一些人通过阅读来放松	yi1 xie1 ren2 tong1 guo4 yue4 du2 lai2 fang4 song1
+dev	1422191	他的病是糟糕的天气导致的	ta1 de5 bing4 shi4 zao1 gao1 de5 tian1 qi4 dao3 zhi4 de5
+dev	8249455	我能抱你吗	wo3 neng2 bao4 ni3 ma5
+dev	8591278	房子里面的人我一个也不认得	fang2 zi5 li3 mian4 de5 ren2 wo3 yi1 ge4 ye3 bu4 ren4 de5
+dev	13943702	蓝牙已断开	lan2 ya2 yi3 duan4 kai1
+dev	8800715	汤姆从吉普车上下来了	tang1 mu3 cong2 ji2 pu3 che1 shang4 xia4 lai2 le5
+dev	2000400	迈克是组长	mai4 ke4 shi4 zu3 zhang3
+dev	1855104	她很擅长英语教学	ta1 hen3 shan4 chang2 ying1 yu3 jiao4 xue2
+dev	6307273	他不得不打扫了他的房间	ta1 bu4 de2 bu4 da3 sao3 le5 ta1 de5 fang2 jian1
+dev	8924824	她好像没认出我	ta1 hao3 xiang4 mei2 ren4 chu1 wo3
+dev	9931141	我把果酱撒到电源插座上短路了	wo3 ba3 guo3 jiang4 sa3 dao4 dian4 yuan2 cha1 zuo4 shang4 duan3 lu4 le5
+dev	9489468	我们时常发照片给对方	wo3 men5 shi2 chang2 fa1 zhao4 pian4 gei3 dui4 fang1
+dev	10788527	她出生在墨西哥	ta1 chu1 sheng1 zai4 mo4 xi1 ge1
+dev	333120	你读给我听的时候我就可以做缝纫了	ni3 du2 gei3 wo3 ting1 de5 shi2 hou5 wo3 jiu4 ke3 yi3 zuo4 feng2 ren4 le5
+dev	332805	我们的孩子喜欢狗但我更喜欢猫	wo3 men5 de5 hai2 zi5 xi3 huan5 gou3 dan4 wo3 geng4 xi3 huan5 mao1
+dev	2037236	一个图是二分图当且仅当它没有奇圈	yi1 ge4 tu2 shi4 er4 fen1 tu2 dang1 qie3 jin3 dang1 ta1 mei2 you3 ji1 quan1
+dev	791656	她向我求助	ta1 xiang4 wo3 qiu2 zhu4
+dev	4757245	汤姆今天不舒服所以没来上班	tang1 mu3 jin1 tian1 bu4 shu1 fu5 suo3 yi3 mei2 lai2 shang4 ban1
+dev	6822774	汤姆打算暑假每天打网球	tang1 mu3 da3 suan4 shu3 jia4 mei3 tian1 da3 wang3 qiu2
+dev	1407999	我忍不住取笑他的发型	wo3 ren3 bu5 zhu4 qu3 xiao4 ta1 de5 fa4 xing2
+dev	5096403	汤姆一个人回家了	tang1 mu3 yi1 ge4 ren2 hui2 jia1 le5
+dev	14016052	再这样下去我的精神会出问题的	zai4 zhe4 yang4 xia4 qu4 wo3 de5 jing1 shen2 hui4 chu1 wen4 ti2 de5
+dev	332542	在一天之内完成它几乎是不可能的	zai4 yi1 tian1 zhi1 nei4 wan2 cheng2 ta1 ji1 hu1 shi4 bu4 ke3 neng2 de5
+dev	11508880	我很难读懂这本书	wo3 hen3 nan2 du2 dong3 zhe4 ben3 shu1
+dev	9401505	十字路口出了车祸	shi2 zi4 lu4 kou3 chu1 le5 che1 huo4
+dev	5911654	我在聚会上见了史密斯	wo3 zai4 ju4 hui4 shang4 jian4 le5 shi3 mi4 si1
+dev	8736991	汤姆把钟拆开了	tang1 mu3 ba3 zhong1 chai1 kai1 le5
+dev	9007587	你用什么浏览器	ni3 yong4 shen2 me5 liu2 lan3 qi4
+dev	4879026	看见那只小老鼠了吗	kan4 jian4 na4 zhi1 xiao3 lao3 shu3 le5 ma5
+dev	8870263	我们的钱不够所以我只好把订单取消了	wo3 men5 de5 qian2 bu4 gou4 suo3 yi3 wo3 zhi3 hao3 ba3 ding4 dan1 qu3 xiao1 le5
+dev	8686686	我的软件全都是开源的	wo3 de5 ruan3 jian4 quan2 dou1 shi4 kai1 yuan2 de5
+dev	9409453	我有时会感到伤心	wo3 you3 shi2 hui4 gan3 dao4 shang1 xin1
+dev	4885110	这谁给你的	zhe4 shei2 gei3 ni3 de5
+dev	1426555	图片的背景是一座城堡	tu2 pian4 de5 bei4 jing3 shi4 yi1 zuo4 cheng2 bao3
+dev	5555194	我是据我所知最懒的人	wo3 shi4 ju4 wo3 suo3 zhi1 zui4 lan3 de5 ren2
+dev	1408047	策划很重要	ce4 hua4 hen3 zhong4 yao4
+dev	335059	我很好奇	wo3 hen3 hao4 qi2
+dev	1753068	麦当娜会唱歌	mai4 dang1 na4 hui4 chang4 ge1
+dev	335092	他是个网球球手	ta1 shi4 ge5 wang3 qiu2 qiu2 shou3
+dev	6774604	他赢了竞赛而获得了奖品	ta1 ying2 le5 jing4 sai4 er2 huo4 de2 le5 jiang3 pin3
+dev	899348	他人品质好	ta1 ren2 pin3 zhi4 hao3
+dev	1750544	质数是大于一且只能被本身和一整除的自然数	zhi4 shu4 shi4 da4 yu2 yi1 qie3 zhi3 neng2 bei4 ben3 shen1 he2 yi1 zheng3 chu2 de5 zi4 ran2 shu4
+dev	2047792	他们礼节性地相互打了个招呼	ta1 men5 li3 jie2 xing4 de5 xiang1 hu4 da3 le5 ge5 zhao1 hu5
+dev	1450406	他朝着狗扔了块石头	ta1 chao2 zhe5 gou3 reng1 le5 kuai4 shi2 tou5
+dev	10200134	茬子旁的田埂上虞美人在风中轻轻摇曳	cha2 zi5 pang2 de5 tian2 geng3 shang4 yu2 mei3 ren2 zai4 feng1 zhong1 qing1 qing1 yao2 ye4
+dev	1360023	他不知道为什么他的妻子要离开他	ta1 bu4 zhi1 dao4 wei4 shen2 me5 ta1 de5 qi1 zi5 yao4 li2 kai1 ta1
+dev	4885833	给我一杯水	gei3 wo3 yi1 bei1 shui3
+dev	8560545	汤姆刚改建了他的厨房	tang1 mu3 gang1 gai3 jian4 le5 ta1 de5 chu2 fang2
+dev	8831886	来自格雷的情书	lai2 zi4 ge2 lei2 de5 qing2 shu1
+dev	8558110	奇怪的是我从未意识到这一点	qi2 guai4 de5 shi4 wo3 cong2 wei4 yi4 shi5 dao4 zhe4 yi1 dian3
+dev	333292	援救人员为了找到孩子仔细搜索了那个区域	yuan2 jiu4 ren2 yuan2 wei4 le5 zhao3 dao4 hai2 zi5 zi3 xi4 sou1 suo3 le5 nei4 ge5 qu1 yu4
+dev	8742144	快看快看橙子树的树枝上有一只蓝色的寄居蟹	kuai4 kan4 kuai4 kan4 cheng2 zi5 shu4 de5 shu4 zhi1 shang4 you3 yi1 zhi1 lan2 se4 de5 ji4 ju1 xie4
+dev	472933	请提醒我寄信	qing3 ti2 xing3 wo3 ji4 xin4
+dev	5091195	我有一些法语说得好的朋友	wo3 you3 yi1 xie1 fa3 yu3 shuo1 de5 hao3 de5 peng2 you5
+dev	11556951	你为什么打我	ni3 wei4 shen2 me5 da3 wo3
+dev	1776498	这部手机和一些预装的应用一起出售	zhe4 bu4 shou3 ji1 he2 yi1 xie1 yu4 zhuang1 de5 ying4 yong4 yi1 qi3 chu1 shou4
+dev	5095050	那背后是什么意思	na4 bei4 hou4 shi4 shen2 me5 yi4 si5
+dev	5829627	她不喜欢唱悲伤的歌	ta1 bu4 xi3 huan5 chang4 bei1 shang1 de5 ge1
+dev	334547	好好睡了一觉以后我感觉好多了	hao3 hao3 shui4 le5 yi1 jiao4 yi3 hou4 wo3 gan3 jue2 hao3 duo1 le5
+dev	6828231	你到底为什么把你新建的房子卖了	ni3 dao4 di3 wei4 shen2 me5 ba3 ni3 xin1 jian4 de5 fang2 zi5 mai4 le5
+dev	346757	教育从家庭开始	jiao4 yu4 cong2 jia1 ting2 kai1 shi3
+dev	842687	她去了邮局寄包裹	ta1 qu4 le5 you2 ju2 ji4 bao1 guo3
+dev	792783	仙台地震的结果很恐怖	xian1 tai2 di4 zhen4 de5 jie2 guo3 hen3 kong3 bu4
+test	13997833	是非对错我已无心去分辨	shi4 fei1 dui4 cuo4 wo3 yi3 wu2 xin1 qu4 fen1 bian4
+test	332654	写下你名字的大写字母	xie3 xia4 ni3 ming2 zi5 de5 da4 xie3 zi4 mu3
+test	13913360	我明明看见一只猫钻进纸箱里了	wo3 ming2 ming2 kan4 jian4 yi1 zhi1 mao1 zuan1 jin4 zhi3 xiang1 li3 le5
+test	8854613	你为什么还在学校	ni3 wei4 shen2 me5 hai2 zai4 xue2 xiao4
+test	9400820	长颈鹿走在河边	chang2 jing3 lu4 zou3 zai4 he2 bian1
+test	333663	我已经吃饱了谢谢	wo3 yi3 jing1 chi1 bao3 le5 xie4 xie5
+test	13942512	稍微休息一下吧	shao1 wei1 xiu1 xi5 yi1 xia4 ba5
+test	332942	史密斯夫妇现在分居了	shi3 mi4 si1 fu1 fu4 xian4 zai4 fen1 ju1 le5
+test	2777869	她在喝苹果汁	ta1 zai4 he1 ping2 guo3 zhi1
+test	14042961	你真的理解了吗	ni3 zhen1 de5 li3 jie3 le5 ma5
+test	5550076	你要我们做的不可能完成	ni3 yao4 wo3 men5 zuo4 de5 bu4 ke3 neng2 wan2 cheng2
+test	7781801	波兰女人不想让贾斯汀比伯来波兰	bo1 lan2 nv3 ren2 bu4 xiang3 rang4 jia3 si1 ting1 bi3 ba4 lai2 bo1 lan2
+test	333833	我不觉得她像她妈妈	wo3 bu4 jue2 de5 ta1 xiang4 ta1 ma1 ma5
+test	6057691	是的我是何塞您是	shi4 de5 wo3 shi4 he2 sai1 nin2 shi4
+test	1749242	他的日常行为并不和他的原则相一致	ta1 de5 ri4 chang2 xing2 wei2 bing4 bu4 he2 ta1 de5 yuan2 ze2 xiang1 yi1 zhi4
+test	6744707	你不是加拿大人是吗	ni3 bu4 shi4 jia1 na2 da4 ren2 shi4 ma5
+test	8709232	我现在开始要做的事情是学习法语	wo3 xian4 zai4 kai1 shi3 yao4 zuo4 de5 shi4 qing5 shi4 xue2 xi2 fa3 yu3
+test	8656965	请好好考虑一下那件事情	qing3 hao3 hao3 kao3 lv4 yi1 xia4 na4 jian4 shi4 qing5
+test	335001	荷兰是个小国	he2 lan2 shi4 ge5 xiao3 guo2
+test	5091726	他们全都来了	ta1 men5 quan2 dou1 lai2 le5
+test	5091326	昨晚我和汤姆说话了	zuo2 wan3 wo3 he2 tang1 mu3 shuo1 hua4 le5
+test	8696279	汤姆的上司真的非常生气	tang1 mu3 de5 shang4 si5 zhen1 de5 fei1 chang2 sheng1 qi4
+test	4844988	你身体不舒服吗	ni3 shen1 ti3 bu4 shu1 fu5 ma5
+test	348477	明天上学不要迟到	ming2 tian1 shang4 xue2 bu4 yao4 chi2 dao4
+test	867597	重病得用重药医	zhong4 bing4 dei3 yong4 zhong4 yao4 yi1
+test	8955185	猪眼睛可以吃吗	zhu1 yan3 jing5 ke3 yi3 chi1 ma5
+test	333295	做运动有利于健康	zuo4 yun4 dong4 you3 li4 yu2 jian4 kang1
+test	334154	他最多能拿到第三名	ta1 zui4 duo1 neng2 na2 dao4 di4 san1 ming2
+test	4881597	那边现在是几点	na4 bian1 xian4 zai4 shi4 ji3 dian3
+test	333577	她休假期间花了一大笔钱	ta1 xiu1 jia4 qi1 jian1 hua1 le5 yi1 da4 bi3 qian2
+test	333299	他无法辨别真伪	ta1 wu2 fa3 bian4 bie2 zhen1 wei3
+test	8777601	我正在用手机打电话	wo3 zheng4 zai4 yong4 shou3 ji1 da3 dian4 hua4
+test	8656958	那就是她说的东西	na4 jiu4 shi4 ta1 shuo1 de5 dong1 xi5
+test	8879826	他们年龄相仿	ta1 men5 nian2 ling2 xiang1 fang3
+test	13994827	我爸爸买了个相机作为我的生日礼物	wo3 ba4 ba5 mai3 le5 ge4 xiang4 ji1 zuo4 wei2 wo3 de5 sheng1 ri4 li3 wu4
+test	333529	让我们别来我们就更想来了	rang4 wo3 men5 bie2 lai2 wo3 men5 jiu4 geng4 xiang3 lai2 le5
+test	2357589	那个在弹钢琴的女孩是我的妹妹	na4 ge5 zai4 tan2 gang1 qin2 de5 nv3 hai2 shi4 wo3 de5 mei4 mei5
+test	480581	他有很多钱	ta1 you3 hen3 duo1 qian2
+test	435375	还剩一点水	hai2 sheng4 yi1 dian3 shui3
+test	332862	他被选为市长	ta1 bei4 xuan3 wei2 shi4 zhang3
+test	1228434	我把信递给他	wo3 ba3 xin4 di4 gei3 ta1
+test	9415227	你的名字怎么圈了	ni3 de5 ming2 zi5 zen3 me5 quan1 le5
+test	1358629	玛丽明天会来帮我们	ma3 li4 ming2 tian1 hui4 lai2 bang1 wo3 men5
+test	774462	有一个人住在福冈其他人住在新泻	you3 yi1 ge4 ren2 zhu4 zai4 fu2 gang1 qi2 ta1 ren2 zhu4 zai4 xin1 xie4
+test	353678	我的姐妹总是把房间整理得很干净	wo3 de5 jie3 mei4 zong3 shi4 ba3 fang2 jian1 zheng3 li3 de5 hen3 gan1 jing4
+test	334642	我们应该做到最好	wo3 men5 ying1 gai1 zuo4 dao4 zui4 hao3
+test	13953450	这个专辑里只有这首歌火了	zhe4 ge5 zhuan1 ji2 li3 zhi3 you3 zhe4 shou3 ge1 huo3 le5
+test	2513895	从海洋吹来的风感觉湿漉漉的	cong2 hai3 yang2 chui1 lai2 de5 feng1 gan3 jue2 shi1 lu4 lu4 de5
+test	2568973	我们每两个礼拜一次去剧场	wo3 men5 mei3 liang3 ge4 li3 bai4 yi1 ci4 qu4 ju4 chang3
+test	1883647	我哥在大公司上班	wo3 ge1 zai4 da4 gong1 si1 shang4 ban1
+test	9507005	你可以看我的	ni3 ke3 yi3 kan4 wo3 de5
+test	5555090	她忍住了眼泪	ta1 ren3 zhu4 le5 yan3 lei4
+test	12282201	他酒驾被逮着了	ta1 jiu3 jia4 bei4 dei3 zhe5 le5
+test	7768290	我们两个人从德国来	wo3 men5 liang3 ge4 ren2 cong2 de2 guo2 lai2
+test	8739392	汤姆来自澳大利亚玛丽来自新西兰	tang1 mu3 lai2 zi4 ao4 da4 li4 ya4 ma3 li4 lai2 zi4 xin1 xi1 lan2
+test	335051	我讨厌化学	wo3 tao3 yan4 hua4 xue2
+test	8756336	我经常用那本词典找单词	wo3 jing1 chang2 yong4 na4 ben3 ci2 dian3 zhao3 dan1 ci2
+test	427601	人是唯一会使用火的动物	ren2 shi4 wei2 yi1 hui4 shi3 yong4 huo3 de5 dong4 wu4
+test	8761467	有很多事情要做你需要我帮忙吗	you3 hen3 duo1 shi4 qing5 yao4 zuo4 ni3 xu1 yao4 wo3 bang1 mang2 ma5
+test	8591277	那个钟每天都快了五分钟	na4 ge5 zhong1 mei3 tian1 dou1 kuai4 le5 wu3 fen1 zhong1
+test	8738757	她穿着白色的衣服	ta1 chuan1 zhe5 bai2 se4 de5 yi1 fu5
+test	334258	火警警报响了	huo3 jing3 jing3 bao4 xiang3 le5
+test	6799716	我一喝了酒就立刻变得通红	wo3 yi1 he1 le5 jiu3 jiu4 li4 ke4 bian4 dei3 tong1 hong2
+test	4903269	这只表多少钱	zhe4 zhi1 biao3 duo1 shao5 qian2
+test	1765698	这本书很易读	zhe4 ben3 shu1 hen3 yi4 du2
+test	333101	他是营销部的负责人	ta1 shi4 ying2 xiao1 bu4 de5 fu4 ze2 ren2
+test	14038300	真羡慕你	zhen1 xian4 mu4 ni3
+test	4887553	这是要卖的东西吗	zhe4 shi4 yao4 mai4 de5 dong1 xi5 ma5
+test	8806669	有什么言情小说推荐吗	you3 shen2 me5 yan2 qing2 xiao3 shuo1 tui1 jian4 ma5
+test	1328162	根据我听到的消息他去美国学习生物学了	gen1 ju4 wo3 ting1 dao4 de5 xiao1 xi5 ta1 qu4 mei3 guo2 xue2 xi2 sheng1 wu4 xue2 le5
+test	382426	我喜欢猫	wo3 xi3 huan5 mao1
+test	332440	这和我那本是同一本书	zhe4 he2 wo3 nei4 ben3 shi4 tong2 yi1 ben3 shu1
+test	13936746	公司里工资最高的人只用干最少的活	gong1 si1 li3 gong1 zi1 zui4 gao1 de5 ren2 zhi3 yong4 gan4 zui4 shao3 de5 huo2
+test	7772071	我一无所知	wo3 yi1 wu2 suo3 zhi1
+test	13997753	你说的没错	ni3 shuo1 de5 mei2 cuo4
+test	8936387	我会在七八点回家	wo3 hui4 zai4 qi1 ba1 dian3 hui2 jia1
+test	13912888	纸箱是空的	zhi3 xiang1 shi4 kong1 de5
+test	13903351	你应该让你的儿子独立了	ni3 ying1 gai1 rang4 ni3 de5 er2 zi5 du2 li4 le5
+test	332565	这本书对你来说读起来太难了	zhe4 ben3 shu1 dui4 ni3 lai2 shuo1 du2 qi3 lai5 tai4 nan2 le5
+test	333532	他年轻的时候穷困潦倒	ta1 nian2 qing1 de5 shi2 hou5 qiong2 kun4 liao3 dao3
+test	8798294	那本词典分为两卷	na4 ben3 ci2 dian3 fen1 wei2 liang3 juan4
+test	5096869	要我帮忙吗	yao4 wo3 bang1 mang2 ma5
+test	5094727	今晚有什么计划吗	jin1 wan3 you3 shen2 me5 ji4 hua4 ma5
+test	11514881	你在学校	ni3 zai4 xue2 xiao4
+test	334685	我一天也离不开这本字典	wo3 yi1 tian1 ye3 li2 bu5 kai1 zhe4 ben3 zi4 dian3
+test	797074	安全是最重要的事情	an1 quan2 shi4 zui4 zhong4 yao4 de5 shi4 qing5
+test	8553162	把错误的单词划掉	ba3 cuo4 wu4 de5 dan1 ci2 hua4 diao4
+test	13931522	如果你把它弄坏了我会从你的工资里扣	ru2 guo3 ni3 ba3 ta1 nong4 huai4 le5 wo3 hui4 cong2 ni3 de5 gong1 zi1 li3 kou4
+test	4813413	艺术不同于哲学它最忌讳抽象	yi4 shu4 bu4 tong2 yu2 zhe2 xue2 ta1 zui4 ji4 hui4 chou1 xiang4
+test	333507	你必须从失败中吸取教训	ni3 bi4 xu1 cong2 shi1 bai4 zhong1 xi1 qu3 jiao4 xun5
+test	5550015	这建筑物右边是学校	zhe4 jian4 zhu4 wu4 you4 bian1 shi4 xue2 xiao4
+test	1182085	我真的很佩服你的汉语水平	wo3 zhen1 de5 hen3 pei4 fu2 ni3 de5 han4 yu3 shui3 ping2
+test	1786002	金钱改变了他的生活	jin1 qian2 gai3 bian4 le5 ta1 de5 sheng1 huo2
+test	332467	啊我认识这个男人	a1 wo3 ren4 shi5 zhe4 ge5 nan2 ren2
+test	334632	有志者事竟成	you3 zhi4 zhe3 shi4 jing4 cheng2
+test	334537	这个消息制造了很多混乱	zhe4 ge5 xiao1 xi5 zhi4 zao4 le5 hen3 duo1 hun4 luan4
+test	8832014	这个夏天我胖了两公斤	zhe4 ge5 xia4 tian1 wo3 pang4 le5 liang3 gong1 jin1
+test	844685	今天我是开车上班的	jin1 tian1 wo3 shi4 kai1 che1 shang4 ban1 de5
+test	4881578	你在找什么呢	ni3 zai4 zhao3 shen2 me5 ne5
+test	9401506	萨米动弹不得	sa4 mi3 dong4 tan5 bu5 de2
+test	8463675	当时我什么都不能做	dang1 shi2 wo3 shen2 me5 dou1 bu4 neng2 zuo4
+test	332579	听到她成功的消息他很高兴	ting1 dao4 ta1 cheng2 gong1 de5 xiao1 xi5 ta1 hen3 gao1 xing4
+test	10742655	谁会禁止这样的事情呢	shei2 hui4 jin4 zhi3 zhe4 yang4 de5 shi4 qing5 ne5
+test	9400952	你一定要确保汤姆和玛丽不再重蹈覆辙了	ni3 yi1 ding4 yao4 que4 bao3 tang1 mu3 he2 ma3 li4 bu4 zai4 chong2 dao3 fu4 zhe2 le5
+test	13970682	画一个圆形	hua4 yi2 ge4 yuan2 xing2
+test	13952581	我们都听不懂对方的话只能用手比划	wo3 men5 dou1 ting1 bu5 dong3 dui4 fang1 de5 hua4 zhi3 neng2 yong4 shou3 bi3 hua5
+test	7772587	你昨天上午打网球了吗	ni3 zuo2 tian1 shang4 wu3 da3 wang3 qiu2 le5 ma5
+test	2032167	我不喜欢科学	wo3 bu4 xi3 huan5 ke1 xue2
+test	5556044	我很抱歉我没有打电话	wo3 hen3 bao4 qian4 wo3 mei2 you3 da3 dian4 hua4
+test	8697594	恭喜新年新年里请多多关照	gong1 xi3 xin1 nian2 xin1 nian2 li3 qing3 duo1 duo1 guan1 zhao4
+test	336248	一连串的爆炸使实验室成为废墟	yi4 lian2 chuan4 de5 bao4 zha4 shi3 shi2 yan4 shi4 cheng2 wei2 fei4 xu1
+test	13901007	只要有人向汤姆求助他都会帮忙	zhi3 yao4 you3 ren2 xiang4 tang1 mu3 qiu2 zhu4 ta1 dou1 hui4 bang1 mang2
+test	9415377	我不能自己做	wo3 bu4 neng2 zi4 ji3 zuo4
+test	13957585	咖啡馆的三明治怎么样	ka1 fei1 guan3 de5 san1 ming2 zhi4 zen3 me5 yang4
+test	340485	她会说法语	ta1 hui4 shuo1 fa3 yu3
+test	13997754	我说错了吗	wo3 shuo1 cuo4 le5 ma5
+test	2422275	他对那件事发表了看法	ta1 dui4 na4 jian4 shi4 fa1 biao3 le5 kan4 fa3
+test	332481	我无法想象另一个星球上的生物	wo3 wu2 fa3 xiang3 xiang4 ling4 yi1 ge4 xing1 qiu2 shang4 de5 sheng1 wu4
+test	334742	地球的外形和橙子相似	di4 qiu2 de5 wai4 xing2 he2 cheng2 zi5 xiang1 si4
+test	334037	大家都玩爱情游戏	da4 jia1 dou1 wan2 ai4 qing2 you2 xi4
+test	340647	下个星期见	xia4 ge5 xing1 qi1 jian4
+test	5670780	我得说这事	wo3 dei3 shuo1 zhe4 shi4
+test	8806670	我有八个哥哥	wo3 you3 ba1 ge4 ge1 ge5
+test	335054	我不该退出的	wo3 bu4 gai1 tui4 chu1 de5
+test	8936353	等到他回来吧	deng3 dao4 ta1 hui2 lai5 ba5
+test	8698963	我对运动感兴趣	wo3 dui4 yun4 dong4 gan3 xing4 qu4
+test	1783781	汤姆帮玛丽移动家具	tang1 mu3 bang1 ma3 li4 yi2 dong4 jia1 ju4
+test	335833	以前这里住着个可怕的怪物	yi3 qian2 zhe4 li5 zhu4 zhe5 ge5 ke3 pa4 de5 guai4 wu5
+test	13943717	电脑虽然是二手的但是九九新的	dian4 nao3 sui1 ran2 shi4 er4 shou3 de5 dan4 shi4 jiu2 jiu3 xin1 de5
+test	4673802	我不喜欢喝酒	wo3 bu4 xi3 huan5 he1 jiu3
+test	334607	邻居看见信箱不是空的	lin2 ju1 kan4 jian4 xin4 xiang1 bu4 shi4 kong1 de5
+test	1417593	一开始我以为我病了	yi1 kai1 shi3 wo3 yi3 wei2 wo3 bing4 le5
+test	9415376	我想买十二个甜甜圈	wo3 xiang3 mai3 shi2 er4 ge4 tian2 tian2 quan1
+test	5091238	那就是我的感受	na4 jiu4 shi4 wo3 de5 gan3 shou4
+test	9415185	我在外面等	wo3 zai4 wai4 mian4 deng3
+test	8423588	我在图书馆念书	wo3 zai4 tu2 shu1 guan3 nian4 shu1
+test	454525	我把这本书从头到尾读了一遍	wo3 ba3 zhe4 ben3 shu1 cong2 tou2 dao4 wei3 du2 le5 yi1 bian4
+test	332944	她不会乘飞机因为害怕坠机	ta1 bu4 hui4 cheng2 fei1 ji1 yin1 wei4 hai4 pa4 zhui4 ji1
+test	332544	老师给我们布置了家庭作业	lao3 shi1 gei3 wo3 men5 bu4 zhi4 le5 jia1 ting2 zuo4 ye4
+test	347284	我希望到死为止都是一个有不足的人	wo3 xi1 wang4 dao4 si3 wei2 zhi3 dou1 shi4 yi1 ge4 you3 bu4 zu2 de5 ren2
+test	8689145	我不确定我做得到	wo3 bu4 que4 ding4 wo3 zuo4 de5 dao4
+test	360560	这把伞是谁的	zhe4 ba3 san3 shi4 shei2 de5
+test	345369	肯和弟弟长得很像	ken3 he2 di4 di5 zhang3 dei3 hen3 xiang4
+test	8936389	这片森林里能看到野兔	zhe4 pian4 sen1 lin2 li3 neng2 kan4 dao4 ye3 tu4
+test	392283	有借有还	you3 jie4 you3 huan2
+test	335030	他现在出去了	ta1 xian4 zai4 chu1 qu4 le5
+test	333429	我尽快需要	wo3 jin3 kuai4 xu1 yao4
+test	333662	如果他再努力一点就可能已经成功了	ru2 guo3 ta1 zai4 nu3 li4 yi1 dian3 jiu4 ke3 neng2 yi3 jing1 cheng2 gong1 le5
+test	1415898	我得去工作了	wo3 dei3 qu4 gong1 zuo4 le5
+test	7781512	您会使用计算机吗	nin2 hui4 shi3 yong4 ji4 suan4 ji1 ma5
+test	2031265	她的个性很强	ta1 de5 ge4 xing4 hen3 qiang2
+test	7771957	车臣人倾向独立	che1 chen2 ren2 qing1 xiang4 du2 li4
+test	334167	看到多年来事物如何改变是很有趣的	kan4 dao4 duo1 nian2 lai2 shi4 wu4 ru2 he2 gai3 bian4 shi4 hen3 you3 qu4 de5
+test	333281	他从英国来	ta1 cong2 ying1 guo2 lai2
+test	5092260	多少年过去了	duo1 shao5 nian2 guo4 qu4 le5
+test	347150	他昨天逝世了	ta1 zuo2 tian1 shi4 shi4 le5
+test	13997835	我们的方向错了	wo3 men5 de5 fang1 xiang4 cuo4 le5
+test	8975262	汤姆说他打算让门开着	tang1 mu3 shuo1 ta1 da3 suan4 rang4 men2 kai1 zhe5
+test	5092079	他是我的如意郎君	ta1 shi4 wo3 de5 ru2 yi4 lang2 jun1
+test	1251189	我们密切地关注这家工厂几个星期了	wo3 men5 mi4 qie4 de5 guan1 zhu4 zhe4 jia1 gong1 chang3 ji3 ge5 xing1 qi1 le5
+test	10171211	牧师在教堂里	mu4 shi1 zai4 jiao4 tang2 li3
+test	13957566	你想吃什么随便	ni3 xiang3 chi1 shen2 me5 sui2 bian4
+test	333463	那个写的文章让你很感兴趣的记者是我的邻居	nei4 ge5 xie3 de5 wen2 zhang1 rang4 ni3 hen3 gan3 xing4 qu4 de5 ji4 zhe3 shi4 wo3 de5 lin2 ju1
+test	9400980	我不想打扰汤姆和玛丽读书	wo3 bu4 xiang3 da3 rao3 tang1 mu3 he2 ma3 li4 du2 shu1
+test	4887663	信号灯变绿了哟	xin4 hao4 deng1 bian4 lv4 le5 yo5
+test	13879478	我们在所有地方都找过他但哪里都找不着他	wo3 men5 zai4 suo3 you3 di4 fang5 dou1 zhao3 guo5 ta1 dan4 na3 li3 dou1 zhao3 bu5 zhao2 ta1
+test	5092007	你感觉不舒服吗	ni3 gan3 jue2 bu4 shu1 fu5 ma5
+test	5550232	我妈妈给我量体温	wo3 ma1 ma5 gei3 wo3 liang4 ti3 wen1
+test	333657	这消息让她很高兴	zhe4 xiao1 xi5 rang4 ta1 hen3 gao1 xing4
+test	5094126	汤姆的支票被退票了	tang1 mu3 de5 zhi1 piao4 bei4 tui4 piao4 le5
+test	8326221	我不知道你的书在哪里	wo3 bu4 zhi1 dao4 ni3 de5 shu1 zai4 na3 li3
+test	8800302	这种植物原产于加拿大	zhe4 zhong3 zhi2 wu4 yuan2 chan3 yu2 jia1 na2 da4
+test	5575198	我还在看	wo3 hai2 zai4 kan4
+test	8577512	我的头像漂亮吗	wo3 de5 tou2 xiang4 piao4 liang5 ma5
+test	4763886	把它吃掉	ba3 ta1 chi1 diao4
+test	5099407	汤姆交际广	tang1 mu5 jiao1 ji4 guang3
+test	334198	我想和一个像她那样的女孩结婚	wo3 xiang3 he2 yi1 ge4 xiang4 ta1 nei4 yang4 de5 nv3 hai2 jie2 hun1
+test	332948	今晚你可以在他家联络到他	jin1 wan3 ni3 ke3 yi3 zai4 ta1 jia1 lian2 luo4 dao4 ta1
+test	380558	他们一边嗑瓜子一边打牌	ta1 men5 yi1 bian1 ke4 gua1 zi3 yi1 bian1 da3 pai2
+test	9540496	他看起来很可疑	ta1 kan4 qi3 lai5 hen3 ke3 yi2
+test	4757702	他消失了不留一丝踪迹	ta1 xiao1 shi1 le5 bu4 liu2 yi1 si1 zong1 ji4
+test	6828257	你到底想暗示什么	ni3 dao4 di3 xiang3 an4 shi4 shen2 me5
+test	334848	我建议你永远不要入不敷出	wo3 jian4 yi4 ni3 yong3 yuan3 bu4 yao4 ru4 bu4 fu1 chu1
+test	8800731	池塘上有座桥	chi2 tang2 shang4 you3 zuo4 qiao2
+test	9415407	他跟哥哥一模一样	ta1 gen1 ge1 ge5 yi1 mu2 yi1 yang4
+test	332786	我不知道也不想知道	wo3 bu4 zhi1 dao4 ye3 bu4 xiang3 zhi1 dao4
+test	8798310	那里也有个公园	na4 li5 ye3 you3 ge5 gong1 yuan2
+test	333791	他很快就会回来	ta1 hen3 kuai4 jiu4 hui4 hui2 lai5
+test	334425	请问鸡蛋在哪里	qing3 wen4 ji1 dan4 zai4 na3 li3
+test	334561	我爸爸参加了料理竞赛并得了第一名	wo3 ba4 ba5 can1 jia1 le5 liao4 li3 jing4 sai4 bing4 de2 le5 di4 yi1 ming2
+test	4263828	您在日本生活多久了	nin2 zai4 ri4 ben3 sheng1 huo2 duo1 jiu3 le5
+test	8739469	为了不错过火车他匆匆赶往了车站	wei4 le5 bu4 cuo4 guo4 huo3 che1 ta1 cong1 cong1 gan3 wang3 le5 che1 zhan4
+test	476629	你该把你的值钱物品保存在一个安全的地方	ni3 gai1 ba3 ni3 de5 zhi2 qian2 wu4 pin3 bao3 cun2 zai4 yi1 ge4 an1 quan2 de5 di4 fang5
+test	5942068	我见一只猫追着狗跑	wo3 jian4 yi1 zhi1 mao1 zhui1 zhe5 gou3 pao3
+test	8696333	他感觉到了责任重大	ta1 gan3 jue2 dao4 le5 ze2 ren4 zhong4 da4
+test	8935889	汤姆看起来非常开心	tang1 mu3 kan4 qi3 lai5 fei1 chang2 kai1 xin1
+test	332614	这是我见过最美的景色了	zhe4 shi4 wo3 jian4 guo5 zui4 mei3 de5 jing3 se4 le5
+test	9573085	我还是个新手	wo3 hai2 shi4 ge5 xin1 shou3
+test	5856756	他们告诉我这是你的错	ta1 men5 gao4 su5 wo3 zhe4 shi4 ni3 de5 cuo4
+test	346118	我想用支票付款	wo3 xiang3 yong4 zhi1 piao4 fu4 kuan3

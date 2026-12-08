@@ -105,6 +105,31 @@ def write_json(path, obj):
                     encoding="utf-8", newline="\n")
 
 
+def data_version():
+    """Digest of the data files (meta.json and version.js are left out)."""
+    digest = hashlib.sha256()
+    for path in sorted(DATA.rglob("*")):
+        rel = path.relative_to(DATA).as_posix()
+        if path.is_file() and rel not in ("meta.json", "version.js"):
+            digest.update(rel.encode())
+            digest.update(path.read_bytes())
+    return digest.hexdigest()[:10]
+
+
+def write_version(meta):
+    """Write meta.json and version.js with a fresh data version, then stamp the code."""
+    meta["version"] = data_version()
+    write_json(DATA / "meta.json", meta)
+    (DATA / "version.js").write_text(f'self.DATA_VERSION = "{meta["version"]}";\n', encoding="utf-8", newline="\n")
+    subprocess.run([sys.executable, str(Path(__file__).with_name("stamp.py"))], check=True)
+    return meta["version"]
+
+
+def stamp_version():
+    """Used by build_lm.py after it rewrote data/ime/."""
+    return write_version(json.loads((DATA / "meta.json").read_text(encoding="utf-8")))
+
+
 def shard_of(word):
     """Same function as shardOf() in app.js."""
     h = 0
@@ -529,7 +554,13 @@ def main():
     shutil.copyfile(RAW / "hsk30-LICENSE", ROOT / "licenses" / "hsk30-MIT.txt")
 
     if DATA.exists():
-        shutil.rmtree(DATA)
+        for child in DATA.iterdir():
+            if child.name == "ime":          # sentence model, made by build_lm.py
+                continue
+            if child.is_dir():
+                shutil.rmtree(child)
+            else:
+                child.unlink()
     log("stroke files")
     stroke_counts = build_strokes()
 
@@ -864,19 +895,11 @@ def main():
         parts[letter] = n
 
     # ---- version ---------------------------------------------------------
-    digest = hashlib.sha256()
-    for path in sorted(DATA.rglob("*")):
-        if path.is_file():
-            digest.update(path.relative_to(DATA).as_posix().encode())
-            digest.update(path.read_bytes())
-    version = digest.hexdigest()[:10]
-    write_json(DATA / "meta.json", {
-        "version": version, "shards": DETAIL_SHARDS, "py": parts, "cedict": cedict_date,
+    write_version({
+        "version": None, "shards": DETAIL_SHARDS, "py": parts, "cedict": cedict_date,
         "counts": {"words": len(cedict), "strokeChars": len(stroke_counts), **{lang: sum(1 for v in own[lang].values() if v.strip()) for lang in MEANING_LANGS},
                    "cfdict": sum(1 for r in records.values() if "frd" in r or "frx" in r)},
     })
-    (DATA / "version.js").write_text(f'self.DATA_VERSION = "{version}";\n', encoding="utf-8", newline="\n")
-    subprocess.run([sys.executable, str(Path(__file__).with_name("stamp.py"))], check=True)
 
     sizes = [p.stat().st_size for p in DATA.rglob("*.json")]
     log(f"words {len(cedict)}, stroke characters {len(stroke_counts)}, th-todo rows {len(todo)}, "

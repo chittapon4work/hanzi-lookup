@@ -18,6 +18,18 @@ It downloads the sources into `raw/` (not in git, about 83 MB) and writes
 `raw/th-todo.tsv`. Use `--refresh` to download newer sources. `data/` is
 committed so that GitHub Pages needs no build step.
 
+The sentence model in `data/ime/` has its own build, run after the one above
+(it also needs `numpy`):
+
+```
+python tools/build_lm.py
+```
+
+It downloads its text sources into `raw/ime/` (about 540 MB with the work
+files), cuts them into words and writes `data/ime/`. `--from-counts` reuses the
+word counts of the last run, to try other settings (`--bigrams`, `--w-<corpus>`)
+in about a minute. `--out <dir>` writes a test model elsewhere.
+
 ## Run locally
 
 ```
@@ -76,6 +88,31 @@ Russian differs in one point: a tag also covers the untagged senses before it,
 back to the previous tag. A tag that differs from a dictionary reading only in
 tone, such as `(bo)`, stays visible under the reading spelled the same.
 
+## Typing whole sentences
+
+Pinyin typed without spaces is turned into a sentence (`woxiangqushitang` →
+我想去食堂), as phone keyboards for Chinese do. `ime.js` does it in the browser:
+
+- it splits the letters into every possible run of syllables (also `xi'an`
+  against `xian`, initials only, and an unfinished last syllable);
+- it finds the most likely words with a word bigram model (Viterbi search over
+  all CC-CEDICT words that fit);
+- the first candidate is the whole sentence, which opens `#/s/<words>`: the
+  sentence with pinyin, then each word and each character as a link to its
+  entry. The other candidates are words for the start of the input; picking
+  one puts it into the box and keeps the rest as pinyin.
+
+Input that is one dictionary word (`nihao`, `nh`, `ma3`) keeps the usual word
+list. The model loads only when pinyin is typed (1.7 MB gzipped, cached by the
+service worker). Picked sentences and words are remembered on the device only
+(`localStorage` key `ime-user-v1`) and are preferred next time.
+
+Accuracy on 200 Tatoeba sentences that are not used for training:
+
+```
+node tools/eval_ime.mjs test
+```
+
 ## Example sentences
 
 At build time up to 3 sentences are chosen per word and language, those with a
@@ -86,7 +123,10 @@ Tatoeba translation in that language first, the others with the English one.
 | Path | Content |
 | --- | --- |
 | `index.html`, `app.js`, `i18n.js`, `style.css`, `sw.js` | the app |
+| `ime.js` | sentence input: splitting pinyin, model, search, learning |
 | `data/py/<letter>-<n>.json` | pinyin index, loaded by first letter |
+| `data/ime/*.json` | sentence model: words with readings, characters, bigrams |
+| `tools/ime-testset.tsv` | held-out sentences for `tools/eval_ime.mjs` |
 | `data/d/<n>.json` | entries: readings, meanings, examples |
 | `data/strokes/<codepoint>.json` | one Hanzi Writer file per character |
 | `tools/` | build, test and icon scripts |
@@ -120,6 +160,10 @@ build writes the words that CFDICT lacks to `raw/fr-todo.tsv`.
   Tatoeba sentences. A short list of everyday greetings is placed first
   (`EVERYDAY` in `tools/build.py`).
 - Stroke order follows mainland China practice, also for traditional forms.
+- Sentence input gets about 6 in 10 held-out sentences fully right and about
+  92% of characters. It cannot tell 他, 她 and 它 apart from pinyin and often
+  picks 他; long names and rare words may come out as other words with the
+  same sound. It knows only words in CC-CEDICT.
 
 ## Licences
 
@@ -127,4 +171,6 @@ The published site as a whole is distributed under GPL-3.0
 (`licenses/HanziLookupJS-GPL-3.0.txt`), because handwriting search uses
 HanziLookupJS, which is GPL-3.0. The project's own source files remain MIT
 (`LICENSE`). Data: several licences, see `DATA-LICENSES.md`. The dictionary
-data files are CC BY-SA 4.0.
+data files are CC BY-SA 4.0. The sentence model also counts words in Tatoeba,
+Common Voice and Leipzig Corpora Collection texts, cut with the jieba word list,
+and takes reading weights from Unicode Unihan.
