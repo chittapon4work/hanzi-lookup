@@ -56,6 +56,14 @@ check("謝 has a reading", (await app(`lookup("謝").then((r) => readingsOf("謝
 check("謝 search", (await app(`searchHanzi("謝")`))[0].word === "謝");
 check("sentence paste", (await app(`searchHanzi("我喜欢你。")`)).some((c) => c.word === "喜欢"));
 
+// Thai senses go under the reading named in brackets
+const split = (text, own, shown = own) => app(`JSON.stringify(splitThai(${JSON.stringify(text)}, ${JSON.stringify(own.map((p) => [p]))}, ${JSON.stringify(shown.map((p) => [p]))}))`);
+const is = (name, got, want) => check(name, got === JSON.stringify(want), got);
+is("Thai by reading", split("เดิน; ได้ (ใช้ได้); แถว (háng)", ["xíng", "háng", "héng"]), ["เดิน; ได้ (ใช้ได้)", "แถว", ""]);
+is("Thai tag on first reading", split("ยาว (cháng); หัวหน้า (zhǎng)", ["cháng", "zhǎng"]), ["ยาว", "หัวหน้า"]);
+is("Thai for other reading not shown", split("ส่ง; ผม (fà)", ["fā", "fà"], ["fà"]), ["ผม"]);
+is("no Thai", split(undefined, ["hǎo"]), [""]);
+
 // every character with stroke data has its file and its count
 const meta = JSON.parse(read("data/meta.json"));
 const strokeFiles = fs.readdirSync(path.join(root, "data/strokes")).filter((f) => f.endsWith(".json"));

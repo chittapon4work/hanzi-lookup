@@ -99,6 +99,7 @@ button { font: inherit; color: var(--text); background: var(--card); border: 1px
 .buttons button.primary { background: var(--accent); border-color: var(--accent); color: var(--card); font-weight: 600; }
 
 .thai { font-size: 1.25rem; margin: 0 0 8px; }
+.readings .label { margin: 6px 0 2px; }
 .readings { list-style: none; padding: 0; margin: 0; }
 .readings > li + li { border-top: 1px solid var(--line); margin-top: 10px; padding-top: 10px; }
 .reading-head { display: flex; flex-wrap: wrap; gap: 10px; align-items: baseline; }

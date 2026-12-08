@@ -447,17 +447,43 @@ function sentence(ex) {
       el("a", { href: `https://tatoeba.org/sentences/show/${id}`, target: "_blank", rel: "noopener" }, `Tatoeba #${id}`)));
 }
 
+// One Thai string per word. A part ending in "(pinyin)" belongs to that reading,
+// the other parts to the first reading of the entry. Returns one text per reading shown.
+function splitThai(text, own, readings) {
+  const known = own.map((r) => r[0].toLowerCase());
+  const shown = readings.map((r) => r[0]);
+  const out = shown.map(() => []);
+  for (let part of (text || "").split(";")) {
+    part = part.trim();
+    if (!part) continue;
+    let py = known[0] || (shown[0] || "").toLowerCase();
+    const tag = part.match(/\s*\(([^()]+)\)$/);
+    if (tag && known.includes(tag[1].toLowerCase())) {
+      py = tag[1].toLowerCase();
+      part = part.slice(0, tag.index);
+    }
+    let i = shown.indexOf(py);
+    if (i < 0) i = shown.findIndex((p) => p.toLowerCase() === py);
+    if (i >= 0 && part) out[i].push(part);
+  }
+  return out.map((parts) => parts.join("; "));
+}
+
 function meanings(word, rec, readings) {
-  const english = el("ol", { class: "readings" }, readings.map(([py, trads, defs]) =>
-    el("li", {},
-      el("div", { class: "reading-head" }, el("span", { class: "reading-py" }, py),
-        trads.some((t) => t !== word) ? zh("ตัวเต็ม " + trads.join(" / "), "trad", "zh-TW") : null),
-      defs.length ? el("ul", { lang: "en" }, defs.map((d) => el("li", {}, d)))
-        : el("p", { class: "muted" }, "ไม่มีความหมายใน CC-CEDICT"))));
-  const thai = rec && rec.th;
+  const thai = splitThai(rec && rec.th, (rec && rec.r) || [], readings);
+  const anyThai = thai.some(Boolean);
+  const missing = "ยังไม่มีคำแปลไทย แสดงภาษาอังกฤษ (CC-CEDICT)";
+  const label = (text) => el("p", { class: "label" }, text);
   return el("section", { class: "card" }, el("h2", {}, "ความหมาย"),
-    thai ? el("p", { class: "thai" }, thai) : el("p", { class: "label" }, "ยังไม่มีคำแปลไทย แสดงภาษาอังกฤษ (CC-CEDICT)"),
-    thai ? el("details", {}, el("summary", {}, "ภาษาอังกฤษ (CC-CEDICT)"), english) : english);
+    anyThai ? null : label(missing),
+    el("ol", { class: "readings" }, readings.map(([py, trads, defs], i) =>
+      el("li", {},
+        el("div", { class: "reading-head" }, el("span", { class: "reading-py" }, py),
+          trads.some((t) => t !== word) ? zh("ตัวเต็ม " + trads.join(" / "), "trad", "zh-TW") : null),
+        thai[i] ? [label("ไทย"), el("p", { class: "thai", lang: "th" }, thai[i]), label("English (CC-CEDICT)")]
+          : anyThai ? label(missing) : null,
+        defs.length ? el("ul", { lang: "en" }, defs.map((d) => el("li", {}, d)))
+          : el("p", { class: "muted" }, "ไม่มีความหมายใน CC-CEDICT")))));
 }
 
 let routeNo = 0;

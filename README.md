@@ -35,9 +35,20 @@ node tools/test.mjs
 ## Thai meanings
 
 Edit `data-src/th.json` (key: simplified word or character, value: Thai
-meaning), then run `python tools/build.py` again and commit `data/`. Empty
-values show the English CC-CEDICT meaning instead. Existing values are never
-overwritten by the build.
+meaning), or merge a TSV file with the columns `word` and `thai`:
+
+```
+python tools/merge_th.py path/to/th-filled.tsv
+```
+
+Then run `python tools/build.py` again and commit `data-src/th.json` and
+`data/`. The merge can be repeated with a newer file, and the build never
+overwrites existing values.
+
+The entry page shows Thai above the English CC-CEDICT meaning. Separate senses
+with `;`. End a sense with its pinyin in brackets, such as `แถว (háng)`, to show
+it under that reading; senses without one go under the first reading. Words
+without Thai show English only.
 
 ## Layout
 
