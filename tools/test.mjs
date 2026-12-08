@@ -119,6 +119,8 @@ is("CFDICT is only for French", plan(cf, "ru"), { own: ["", ""], whole: null, an
   const trad = await app(`lookup("謝謝")`);
   check("謝謝: French comes through the simplified entry", (await app(`lookup("谢谢")`)).frd && trad.s.includes("谢谢"));
   const meta = JSON.parse(read("data/meta.json"));
+  const own = await app(`lookup("车上")`);
+  check("车上: own French where CFDICT has none", own.fr?.startsWith("dans le véhicule") && !own.frd && meta.counts.fr === 44, [own.fr, meta.counts]);
   check("CFDICT covers more than the word list", meta.counts.cfdict > 30000, meta.counts);
 }
 is("English chosen: no other language", plan(two, "en"), { own: ["", ""], whole: null, any: false });
@@ -205,6 +207,8 @@ reads("另一个", "lìng yí gè");
 reads("十一月", "shí yī yuè");
 reads("两只猫", "liǎng zhī māo");
 reads("我得去医院", "wǒ děi qù yī yuàn");
+reads("那些牛只吃郁金香", "nà xiē niú zhǐ chī yù jīn xiāng");
+reads("理解你得处境", "lǐ jiě nǐ de chǔ jìng");
 reads("我们一起来", "wǒ men yì qǐ lái");
 reads("银行", "yín háng");
 

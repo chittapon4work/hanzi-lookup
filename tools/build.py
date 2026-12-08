@@ -409,6 +409,9 @@ def fix_polyphones(chars, tokens, out):
         # 我们一起来: cut as 一 + 起来, but it is 一起 + 来
         if ch == "一" and chars[i + 1:i + 3] == ["起", "来"] and out[i + 1] == "qi":
             out[i + 1:i + 3] = ["qǐ", "lái"]
+        # 那些牛只吃草: 牛 + 只 "only", although 牛只 "cattle" is a word
+        if ch == "只" and tokens[i][1] == "牛只" and nxt in ("吃", "喝"):
+            out[i] = "zhǐ"
         # 第四行, 两行字: a line or row, also when CC-CEDICT has the word 一行
         counted = prev and prev in COUNTS and (alone or tokens[i][1] == prev + ch)
         if ch == "行" and counted and nxt not in ("不", "吗", "动"):
@@ -419,7 +422,9 @@ def fix_polyphones(chars, tokens, out):
         elif not alone:
             continue
         # 我得走了: "have to"
-        elif ch == "得" and i and tokens[i - 1][1] in PRONOUNS and nxt not in tuple("了到过的很") + ("",):
+        # (not 你得处境, a common typo for 你的处境; 你得处理 is still "have to")
+        elif (ch == "得" and i and tokens[i - 1][1] in PRONOUNS and nxt not in tuple("了到过的很") + ("",)
+              and chars[i + 1:i + 3] != ["处", "境"]):
             out[i] = "děi"
         # 他长得很高: "look", but 时间长得很 stays
         elif ch == "长" and nxt == "得" and i and tokens[i - 1][1] in PRONOUNS:
