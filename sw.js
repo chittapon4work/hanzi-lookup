@@ -5,13 +5,13 @@
    - Data files are stored per data version, and only accepted while the site
      still serves that version.
    tools/stamp.py writes the two version numbers. */
-const APP_VERSION = "7a4c6989c9";
-const DATA_VERSION = "0b0ecc9cf7";
+const APP_VERSION = "ad585f825d";
+const DATA_VERSION = "dbd336e555";
 
 const SHELL = "hanzi-app-" + APP_VERSION;
 const DATA = "hanzi-words-" + DATA_VERSION;
 const ASSETS = [
-  `style.css?v=${APP_VERSION}`, `app.js?v=${APP_VERSION}`,
+  `style.css?v=${APP_VERSION}`, `i18n.js?v=${APP_VERSION}`, `app.js?v=${APP_VERSION}`,
   `vendor/hanzi-writer.min.js?v=${APP_VERSION}`, `data/version.js?v=${DATA_VERSION}`,
   "manifest.webmanifest", "icons/icon-192.png",
 ];

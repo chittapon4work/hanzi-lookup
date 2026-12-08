@@ -32,9 +32,11 @@ header {
 }
 /* on a phone the header scrolls away so the entry gets the whole screen */
 @media (max-width: 600px) { header { position: static; } }
-.bar { display: flex; justify-content: space-between; align-items: center; min-height: 44px; }
+.bar { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 44px; }
+.bar nav { display: flex; align-items: center; gap: 10px; flex: 0 0 auto; }
+#lang { height: 36px; font: inherit; font-size: .9rem; color: var(--text); background: var(--card); border: 1px solid var(--line); border-radius: 8px; }
 .bar a { display: inline-flex; align-items: center; min-height: 44px; text-decoration: none; }
-.brand { font-weight: 700; font-size: 1.1rem; }
+.brand { font-weight: 700; font-size: 1.05rem; min-width: 0; line-height: 1.25; }
 .about { font-size: .9rem; }
 #form { position: relative; }
 #q {
@@ -86,7 +88,10 @@ main { padding-top: 12px; padding-bottom: calc(40px + env(safe-area-inset-bottom
 .tabs button { width: 48px; height: 48px; font-size: 1.5rem; padding: 0; }
 .tabs button[aria-selected="true"] { border-color: var(--accent); background: var(--accent-soft); }
 .stage { display: flex; justify-content: center; }
-.writer { position: relative; border: 1px solid var(--line); border-radius: 8px; touch-action: none; user-select: none; }
+.writer { position: relative; border: 1px solid var(--line); border-radius: 8px; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+/* only practice takes touches away from page scrolling */
+.writer:not(.practicing) svg { pointer-events: none; }
+.writer.practicing { touch-action: none; border-color: var(--accent); }
 .writer svg { position: absolute; inset: 0; display: block; }
 .guides line { stroke: var(--line); stroke-width: .5; stroke-dasharray: 2 2; }
 .nodata { padding: 20px; color: var(--muted); }
@@ -99,7 +104,8 @@ button { font: inherit; color: var(--text); background: var(--card); border: 1px
 .buttons button.primary { background: var(--accent); border-color: var(--accent); color: var(--card); font-weight: 600; }
 
 #update { position: fixed; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); z-index: 10; max-width: 420px; margin: 0 auto; min-height: 48px; background: var(--accent); border-color: var(--accent); color: var(--card); font-weight: 600; }
-.thai { font-size: 1.25rem; margin: 0 0 8px; }
+.own { font-size: 1.15rem; margin: 0 0 8px; }
+.own:lang(th) { font-size: 1.25rem; }
 .readings .label { margin: 6px 0 2px; }
 .readings { list-style: none; padding: 0; margin: 0; }
 .readings > li + li { border-top: 1px solid var(--line); margin-top: 10px; padding-top: 10px; }

@@ -8,13 +8,18 @@ import { fileURLToPath } from "node:url";
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const read = (f) => fs.readFileSync(path.join(root, f), "utf8");
 
-const stub = () => ({ addEventListener() {}, setAttribute() {}, getAttribute: () => "false", replaceChildren() {}, append() {}, classList: { toggle() {}, add() {}, remove() {} } });
+const stub = () => ({ value: "", addEventListener() {}, setAttribute() {}, getAttribute: () => "false", replaceChildren() {}, append() {}, classList: { toggle() {}, add() {}, remove() {} } });
 const ctx = vm.createContext({
   console,
   document: { getElementById: stub, createElement: stub, createElementNS: stub, title: "" },
   location: { hash: "#/", pathname: "/", search: "" },
   window: { addEventListener() {}, scrollTo() {} },
-  navigator: {},
+  navigator: { language: "th-TH" },
+  localStorage: {
+    saved: {},
+    getItem(k) { return this.saved[k] ?? null; },
+    setItem(k, v) { this.saved[k] = String(v); },
+  },
   setTimeout, clearTimeout,
   fetch: async (url) => {
     url = url.split("?")[0];
@@ -23,6 +28,7 @@ const ctx = vm.createContext({
     return { ok: true, json: async () => JSON.parse(fs.readFileSync(file, "utf8")) };
   },
 });
+vm.runInContext(read("i18n.js"), ctx);
 vm.runInContext(read("app.js"), ctx);
 const app = (code) => vm.runInContext(code, ctx);
 
@@ -59,7 +65,7 @@ check("謝 search", (await app(`searchHanzi("謝")`))[0].word === "謝");
 check("sentence paste", (await app(`searchHanzi("我喜欢你。")`)).some((c) => c.word === "喜欢"));
 
 // Thai senses go under the reading named in brackets
-const split = (text, own, shown = own) => app(`JSON.stringify(splitThai(${JSON.stringify(text)}, ${JSON.stringify(own.map((p) => [p]))}, ${JSON.stringify(shown.map((p) => [p]))}))`);
+const split = (text, own, shown = own) => app(`JSON.stringify(splitSenses(${JSON.stringify(text)}, ${JSON.stringify(own.map((p) => [p]))}, ${JSON.stringify(shown.map((p) => [p]))}))`);
 const is = (name, got, want) => check(name, got === JSON.stringify(want), got);
 is("Thai by reading", split("เดิน; ได้ (ใช้ได้); แถว (háng)", ["xíng", "háng", "héng"]), ["เดิน; ได้ (ใช้ได้)", "แถว", ""]);
 is("Thai tag on first reading", split("ยาว (cháng); หัวหน้า (zhǎng)", ["cháng", "zhǎng"]), ["ยาว", "หัวหน้า"]);
@@ -67,6 +73,65 @@ is("Thai for other reading not shown", split("ส่ง; ผม (fà)", ["fā", 
 is("unclear Thai stays whole", split("ดอกบัว; แบกรับ (hè)", ["hè", "hé"]), null);
 is("one sense for two readings", split("และ; ผสม (huò / huó)", ["hé", "huò", "huó"]), ["และ", "ผสม", "ผสม"]);
 is("no Thai", split(undefined, ["hǎo"]), [""]);
+
+// language switch
+const pick = (saved, device) => app(`pickLang(${JSON.stringify(saved)}, ${JSON.stringify(device)})`);
+for (const [saved, device, want] of [[null, "th-TH", "th"], [null, "ru", "ru"], [null, "fr-CA", "fr"], [null, "de-DE", "en"],
+  [null, "zh-CN", "en"], [null, undefined, "en"], ["fr", "th-TH", "fr"], ["xx", "ru-RU", "ru"], ["toString", "fr", "fr"]]) {
+  check(`language: saved ${saved}, device ${device}`, pick(saved, device) === want, pick(saved, device));
+}
+check("first visit follows the device", app("LANG") === "th", app("LANG"));
+app(`chooseLang("ru")`);
+check("choice is remembered", app(`localStorage.getItem("hanzi-lang")`) === "ru" && app("savedLang()") === "ru");
+check("texts follow the choice", app(`t("meaning")`) === "Значение" && app(`t("strokeOf", { i: 2, n: 6 })`) === "Черта 2 из 6");
+app(`setLanguage("fr")`);
+check("switching changes the texts", app("LANG") === "fr" && app(`t("meaning")`) === "Sens");
+
+const tables = app("STRINGS");
+const keys = Object.keys(tables.en).sort().join();
+const marks = (s) => (s.match(/\{\w+\}/g) || []).sort().join();
+for (const lang of ["th", "ru", "fr"]) {
+  check(`${lang}: same keys as en`, Object.keys(tables[lang]).sort().join() === keys);
+  const bad = Object.keys(tables.en).filter((k) => !tables[lang][k] || marks(tables[lang][k]) !== marks(tables.en[k]));
+  check(`${lang}: no empty text, same {placeholders}`, bad.length === 0, bad);
+}
+const used = [...read("app.js").matchAll(/\bt\("(\w+)"/g)].map((m) => m[1]);
+check("every text used by app.js exists", used.length > 30 && used.every((k) => k in tables.en), used.filter((k) => !(k in tables.en)));
+const thaiOutside = read("app.js").match(/[\u0e00-\u0e7f]+|[\u0400-\u04ff]+/g);
+check("no Thai or Russian text left in app.js outside i18n.js", !thaiOutside?.some((w) => w !== "แถว"), thaiOutside);
+
+// meanings: chosen language first, English when missing
+const plan = (rec, lang) => app(`JSON.stringify(meaningPlan(${JSON.stringify(rec)}, ${JSON.stringify(rec.r)}, "${lang}"))`);
+const two = { r: [["xíng"], ["háng"]], th: "เดิน; แถว (háng)", ru: "идти" };
+is("meaning in Thai", plan(two, "th"), { own: ["เดิน", "แถว"], whole: null, any: true });
+is("Russian for one reading only", plan(two, "ru"), { own: ["идти", ""], whole: null, any: true });
+is("no French: English only", plan(two, "fr"), { own: ["", ""], whole: null, any: false });
+is("English chosen: no other language", plan(two, "en"), { own: ["", ""], whole: null, any: false });
+
+// example sentences: per language, English when there is no translation
+const sample = { ex: [["甲。", [], { en: ["a", 1] }, 11], ["乙。", [], { ru: ["б", 2], en: ["b", 3] }, 12]], xl: { ru: [1, 0], en: [0, 1] } };
+const shown = (lang) => app(`JSON.stringify(examplesFor(${JSON.stringify(sample)}, "${lang}").map((e) => [e.id, e.lang]))`);
+is("Russian sentences, then English", shown("ru"), [[12, "ru"], [11, "en"]]);
+is("English sentences", shown("en"), [[11, "en"], [12, "en"]]);
+is("no sentences", shown("th"), []);
+const realXing = await app(`lookup("行")`);
+for (const lang of ["en", "ru", "fr", "th"]) {
+  const list = app(`examplesFor(${JSON.stringify(realXing)}, "${lang}")`);
+  check(`行 ${lang}: 1 to 3 sentences with text`, list.length >= 1 && list.length <= 3 && list.every((e) => e.translated && (e.lang === lang || e.lang === "en")), list.length);
+  if (lang === "ru" || lang === "fr") check(`行 ${lang}: translated sentences come first`, list[0].lang === lang, list.map((e) => e.lang));
+}
+
+// scroll lock: the board takes touches only while practising
+const classes = new Set();
+ctx.board = { classList: { toggle: (c, on) => (on ? classes.add(c) : classes.delete(c)) } };
+app("setScrollLock(board, true)");
+check("practice locks the board", classes.has("practicing"));
+app("setScrollLock(board, false)");
+check("end of practice unlocks it", !classes.has("practicing"));
+const css = read("style.css").replace(/\/\*[\s\S]*?\*\//g, "");
+const touchRules = [...css.matchAll(/([^{}]+)\{[^{}]*touch-action:\s*none[^{}]*\}/g)].map((m) => m[1].trim());
+check("only the practising board blocks touch scrolling", touchRules.join() === ".writer.practicing", touchRules);
+check("idle board gets no touches", /\.writer:not\(\.practicing\) svg \{ pointer-events: none; \}/.test(css));
 
 // every character with stroke data has its file and its count
 const meta = JSON.parse(read("data/meta.json"));

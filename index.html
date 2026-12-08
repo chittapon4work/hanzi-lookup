@@ -1,40 +1,49 @@
 <!doctype html>
-<html lang="th">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>ค้นอักษรจีน · Hanzi lookup</title>
-<meta name="description" content="ค้นอักษรและคำภาษาจีนด้วยพินอิน ดูลำดับขีดและฝึกเขียน">
+<title>Hanzi lookup</title>
+<meta name="description" id="description" content="Look up Chinese characters and words by pinyin, watch the stroke order and practise writing.">
 <meta name="theme-color" content="#b3261e">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="อักษรจีน">
+<meta name="apple-mobile-web-app-title" id="app-title" content="Hanzi">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=7a4c6989c9">
+<link rel="stylesheet" href="style.css?v=ad585f825d">
 </head>
 <body>
 <header>
   <div class="wrap">
     <div class="bar">
-      <a class="brand" href="#/" id="home">ค้นอักษรจีน</a>
-      <a class="about" href="#/about">แหล่งข้อมูล</a>
+      <a class="brand" href="#/" id="home">Hanzi lookup</a>
+      <nav>
+        <select id="lang" aria-label="Language">
+          <option value="th" lang="th">ไทย</option>
+          <option value="en" lang="en">English</option>
+          <option value="ru" lang="ru">Русский</option>
+          <option value="fr" lang="fr">Français</option>
+        </select>
+        <a class="about" href="#/about" id="about-link">Sources</a>
+      </nav>
     </div>
     <form id="form" role="search" autocomplete="off">
       <input id="q" type="text" inputmode="text" autocapitalize="off" autocorrect="off" spellcheck="false"
-             enterkeyhint="search" aria-label="พินอินหรืออักษรจีน" placeholder="พินอิน หรือวางอักษรจีน">
-      <button type="button" id="clear" aria-label="ล้าง" hidden>✕</button>
+             enterkeyhint="search" aria-label="Pinyin or Chinese characters" placeholder="Pinyin, or paste Chinese">
+      <button type="button" id="clear" aria-label="Clear" hidden>✕</button>
     </form>
     <div id="cands-row" hidden>
-      <div id="cands" aria-label="ตัวเลือก"></div>
-      <button type="button" id="more" aria-expanded="false">ทั้งหมด</button>
+      <div id="cands" aria-label="Candidates"></div>
+      <button type="button" id="more" aria-expanded="false">All</button>
     </div>
   </div>
 </header>
 <main id="main" class="wrap"></main>
-<noscript><p class="wrap">ต้องเปิด JavaScript จึงจะใช้งานได้</p></noscript>
-<script src="vendor/hanzi-writer.min.js?v=7a4c6989c9"></script>
-<script src="data/version.js?v=0b0ecc9cf7"></script>
-<script src="app.js?v=7a4c6989c9"></script>
+<noscript><p class="wrap">Please turn on JavaScript. · <span lang="th">ต้องเปิด JavaScript จึงจะใช้งานได้</span> · <span lang="ru">Включите JavaScript.</span> · <span lang="fr">Activez JavaScript.</span></p></noscript>
+<script src="vendor/hanzi-writer.min.js?v=ad585f825d"></script>
+<script src="data/version.js?v=dbd336e555"></script>
+<script src="i18n.js?v=ad585f825d"></script>
+<script src="app.js?v=ad585f825d"></script>
 </body>
 </html>

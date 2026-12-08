@@ -218,7 +218,7 @@ function renderCandidates() {
 
 function setExpanded(on) {
   $("more").setAttribute("aria-expanded", String(on));
-  $("more").textContent = on ? "ย่อ" : "ทั้งหมด";
+  $("more").textContent = t(on ? "less" : "all");
 }
 
 async function runSearch(openHanzi) {
@@ -231,7 +231,7 @@ async function runSearch(openHanzi) {
   if (!isHan && !q) {
     candidates = [];
     renderCandidates();
-    if (raw) message("พิมพ์พินอินด้วยตัวอักษร a–z หรือวางอักษรจีน");
+    if (raw) message(t("typeLatin"));
     else if (!location.hash.startsWith("#/w/")) route();
     return;
   }
@@ -240,13 +240,13 @@ async function runSearch(openHanzi) {
     if (no !== searchNo) return;
     candidates = found;
     renderCandidates();
-    if (!found.length) message(`ไม่พบคำที่ตรงกับ “${raw}”`);
+    if (!found.length) message(t("noMatch", { q: raw }));
     else if (isHan && openHanzi) open(found[0].word, true);
     else if (!location.hash.startsWith("#/w/")) {
-      message("แตะตัวเลือกด้านบน หรือกด Enter เพื่อเปิดคำแรก");
+      message(t("tapCandidate"));
     }
   } catch (err) {
-    if (no === searchNo) message("โหลดข้อมูลไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองใหม่ (คำที่ยังไม่เคยเปิดจะใช้แบบออฟไลน์ไม่ได้)");
+    if (no === searchNo) message(t("loadFail"));
     console.warn(err);
   }
 }
@@ -295,6 +295,12 @@ function stopWriter() {
   }
 }
 
+/* The board takes touches only while practising; otherwise a swipe on it
+   scrolls the page (see .writer in style.css). */
+function setScrollLock(box, on) {
+  box.classList.toggle("practicing", on);
+}
+
 function gridSVG(size) {
   const ns = "http://www.w3.org/2000/svg";
   const svg = document.createElementNS(ns, "svg");
@@ -316,7 +322,7 @@ function strokeSection(chars) {
   const info = el("p", { class: "stroke-info" });
   const status = el("p", { class: "stroke-status", "aria-live": "polite" });
   const buttons = el("div", { class: "buttons" });
-  const section = el("section", { class: "card strokes" }, el("h2", {}, "ลำดับขีด"),
+  const section = el("section", { class: "card strokes" }, el("h2", {}, t("strokeOrder")),
     chars.length > 1 ? tabs : null, stage, info, buttons, status);
   let current = 0;
   let drawn = null; // character and size of the writer on screen
@@ -333,12 +339,12 @@ function strokeSection(chars) {
     const rec = await lookup(ch);
     if (mine !== current || !section.isConnected) return;
     const facts = [];
-    if (rec && rec.n) facts.push(`จำนวนขีด ${rec.n}`);
-    if (rec && rec.rad) facts.push(`หมวดนำ ${rec.rad}`);
+    if (rec && rec.n) facts.push(t("strokeCount", { n: rec.n }));
+    if (rec && rec.rad) facts.push(t("radical", { r: rec.rad }));
     info.textContent = facts.join(" · ");
     const missing = () => {
       stage.replaceChildren(el("p", { class: "nodata" }, zh(ch, "nodata-char"),
-        el("br"), "ไม่มีข้อมูลลำดับขีดของอักษรนี้"));
+        el("br"), t("noStrokes")));
       buttons.replaceChildren();
     };
     if (!rec || !rec.n) return missing();
@@ -346,7 +352,7 @@ function strokeSection(chars) {
     try {
       data = await getJSON(strokeURL(ch));
     } catch (e) {
-      if (mine === current) status.textContent = "โหลดลำดับขีดไม่ได้ ตรวจอินเทอร์เน็ตแล้วแตะอักษรอีกครั้ง";
+      if (mine === current) status.textContent = t("strokeLoadFail");
       return;
     }
     if (mine !== current || !section.isConnected) return;
@@ -372,7 +378,13 @@ function strokeSection(chars) {
     const w = writer;
     let step = 0;
 
-    const reset = () => { w.cancelQuiz(); w.pauseAnimation(); step = 0; };
+    let practiceButton = null;
+    const practising = (on) => {
+      setScrollLock(box, on);
+      practiceButton.textContent = t(on ? "stopPractice" : "practice");
+      practiceButton.setAttribute("aria-pressed", String(on));
+    };
+    const reset = () => { w.cancelQuiz(); w.pauseAnimation(); step = 0; practising(false); };
     const play = () => {
       reset();
       w.resumeAnimation();
@@ -382,32 +394,42 @@ function strokeSection(chars) {
     };
     const one = async () => {
       w.cancelQuiz();
+      practising(false);
       w.resumeAnimation();
       if (step === 0 || step >= rec.n) {
         step = 0;
         await w.hideCharacter({ duration: 0 });
       }
       const i = step++;
-      status.textContent = `ขีดที่ ${i + 1} จาก ${rec.n}`;
+      status.textContent = t("strokeOf", { i: i + 1, n: rec.n });
       w.animateStroke(i);
     };
     const practice = () => {
+      if (box.classList.contains("practicing")) { // second tap: stop
+        play();
+        return;
+      }
       reset();
+      practising(true);
       w.resumeAnimation();
-      status.textContent = `เขียนขีดที่ 1 จาก ${rec.n} ด้วยนิ้วหรือเมาส์ (ผิด 2 ครั้งจะมีคำใบ้)`;
+      status.textContent = t("practiceStart", { n: rec.n });
       w.quiz({
         showHintAfterMisses: 2,
         onCorrectStroke: (s) => {
-          if (s.strokesRemaining) status.textContent = `ถูกต้อง เหลือ ${s.strokesRemaining} ขีด`;
+          if (s.strokesRemaining) status.textContent = t("practiceRight", { n: s.strokesRemaining });
         },
-        onMistake: (s) => { status.textContent = `ยังไม่ถูก ลองขีดที่ ${s.strokeNum + 1} อีกครั้ง`; },
-        onComplete: (s) => { status.textContent = `เขียนครบแล้ว ✓ ผิดทั้งหมด ${s.totalMistakes} ครั้ง`; },
+        onMistake: (s) => { status.textContent = t("practiceWrong", { i: s.strokeNum + 1 }); },
+        onComplete: (s) => {
+          practising(false);
+          status.textContent = t("practiceDone", { n: s.totalMistakes });
+        },
       });
     };
+    practiceButton = el("button", { type: "button", "aria-pressed": "false", onclick: practice }, t("practice"));
     buttons.replaceChildren(
-      el("button", { type: "button", class: "primary", onclick: play }, "▶ ดูการเขียน"),
-      el("button", { type: "button", onclick: one }, "ทีละขีด"),
-      el("button", { type: "button", onclick: practice }, "✎ ฝึกเขียน"));
+      el("button", { type: "button", class: "primary", onclick: play }, t("play")),
+      el("button", { type: "button", onclick: one }, t("step")),
+      practiceButton);
     w.animateCharacter();
   }
 
@@ -442,8 +464,17 @@ function words(text) {
   return out;
 }
 
-function sentence(ex) {
-  const [text, pinyin, translated, lang, id] = ex;
+/* The sentences chosen at build time for a language (up to 3), each with its
+   translation in that language, or else in English. */
+function examplesFor(rec, lang) {
+  return (((rec && rec.xl) || {})[lang] || []).map((i) => {
+    const [text, pinyin, translations, id] = rec.ex[i];
+    const used = translations[lang] ? lang : "en";
+    return { text, pinyin, id, lang: used, translated: translations[used][0] };
+  });
+}
+
+function sentence({ text, pinyin, id, lang, translated }) {
   const line = el("p", { class: "ex-zh", lang: "zh-CN" });
   let i = 0;
   for (const word of words(text)) {
@@ -455,15 +486,16 @@ function sentence(ex) {
   }
   return el("li", {}, line,
     el("p", { class: "ex-tr", lang }, translated),
-    el("p", { class: "ex-src" }, lang === "th" ? "คำแปลไทย · " : "คำแปลอังกฤษ · ",
+    el("p", { class: "ex-src" }, t(lang === LANG ? "translation" : "translationFallback") + " · ",
       el("a", { href: `https://tatoeba.org/sentences/show/${id}`, target: "_blank", rel: "noopener" }, `Tatoeba #${id}`)));
 }
 
-// One Thai string per word. A part ending in "(pinyin)" belongs to that reading,
+// Thai, Russian and French meanings: one string per word and language.
+// A part ending in "(pinyin)" belongs to that reading,
 // the other parts to the first reading of the entry. Returns one text per reading shown,
 // or null when a part has no pinyin although the first reading is also named: then it
 // is unclear which reading the plain parts mean, and the line is shown whole.
-function splitThai(text, own, readings) {
+function splitSenses(text, own, readings) {
   const known = own.map((r) => r[0].toLowerCase());
   const shown = readings.map((r) => r[0]);
   const out = shown.map(() => []);
@@ -474,7 +506,7 @@ function splitThai(text, own, readings) {
     if (!part) continue;
     let names = [known[0] || (shown[0] || "").toLowerCase()];
     const tag = part.match(/\s*\(([^()]+)\)$/);
-    // "(háng)" or "(huò / huó)"; other brackets are part of the Thai text
+    // "(háng)" or "(huò / huó)"; other brackets are part of the meaning
     const tagged = tag ? tag[1].split("/").map((t) => t.trim().toLowerCase()) : [];
     if (tagged.length && tagged.every((t) => known.includes(t))) {
       names = tagged;
@@ -493,24 +525,35 @@ function splitThai(text, own, readings) {
   return out.map((parts) => parts.join("; "));
 }
 
+/* What to show of a record in one language: `own` holds that language's text per
+   reading, `whole` a line that cannot be split. English has neither, because the
+   CC-CEDICT list is always shown. */
+function meaningPlan(rec, readings, lang) {
+  const text = lang === "en" ? "" : (rec && rec[lang]) || "";
+  const split = splitSenses(text, (rec && rec.r) || [], readings);
+  const own = split || readings.map(() => "");
+  const whole = split ? null : text;
+  return { own, whole, any: Boolean(whole) || own.some(Boolean) };
+}
+
 function meanings(word, rec, readings) {
-  const split = splitThai(rec && rec.th, (rec && rec.r) || [], readings);
-  const whole = split ? null : rec.th;
-  const thai = split || [];
-  const anyThai = Boolean(whole) || thai.some(Boolean);
-  const missing = "ยังไม่มีคำแปลไทย แสดงภาษาอังกฤษ (CC-CEDICT)";
+  const { own, whole, any } = meaningPlan(rec, readings, LANG);
+  const english = LANG === "en";
   const label = (text) => el("p", { class: "label" }, text);
-  return el("section", { class: "card" }, el("h2", {}, "ความหมาย"),
-    anyThai ? null : label(missing),
-    whole ? [label("ไทย"), el("p", { class: "thai", lang: "th" }, whole)] : null,
+  const ownText = (text) => [label(LANG_NAMES[LANG]), el("p", { class: "own", lang: LANG }, text)];
+  const cedict = () => label("English (CC-CEDICT)");
+  return el("section", { class: "card meanings" }, el("h2", {}, t("meaning")),
+    english ? cedict() : any ? null : label(t("noMeaning")),
+    whole ? ownText(whole) : null,
     el("ol", { class: "readings" }, readings.map(([py, trads, defs], i) =>
       el("li", {},
         el("div", { class: "reading-head" }, el("span", { class: "reading-py" }, py),
-          trads.some((t) => t !== word) ? zh("ตัวเต็ม " + trads.join(" / "), "trad", "zh-TW") : null),
-        thai[i] ? [label("ไทย"), el("p", { class: "thai", lang: "th" }, thai[i]), label("English (CC-CEDICT)")]
-          : whole ? label("English (CC-CEDICT)") : anyThai ? label(missing) : null,
+          trads.some((x) => x !== word) ? el("span", { class: "trad" }, t("traditional", { forms: "" }),
+            zh(trads.join(" / "), "", "zh-TW")) : null),
+        own[i] ? [ownText(own[i]), cedict()]
+          : whole ? cedict() : !english && any ? label(t("noMeaning")) : null,
         defs.length ? el("ul", { lang: "en" }, defs.map((d) => el("li", {}, d)))
-          : el("p", { class: "muted" }, "ไม่มีความหมายใน CC-CEDICT")))));
+          : el("p", { class: "muted" }, t("noEnglish"))))));
 }
 
 let routeNo = 0;
@@ -525,7 +568,7 @@ async function showWord(word) {
     simp = rec && rec.s && rec.s.find((s) => s !== word);
     simpRec = simp ? await lookup(simp) : null;
   } catch (e) {
-    if (no === routeNo) main.replaceChildren(el("p", { class: "hint" }, "โหลดคำนี้ไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองใหม่"));
+    if (no === routeNo) main.replaceChildren(el("p", { class: "hint" }, t("wordLoadFail")));
     return;
   }
   if (no !== routeNo) return;
@@ -533,7 +576,7 @@ async function showWord(word) {
   const tradOnly = Boolean(rec && rec.s && !(rec.r && rec.r.length));
   const lang = tradOnly ? "zh-TW" : "zh-CN";
   const chars = Array.from(word).filter((c) => HAN.test(c));
-  // examples, usage and Thai of a traditional form come from the simplified entry
+  // examples, usage and meanings of a traditional form come from the simplified entry
   const source = tradOnly && simpRec ? simpRec : rec || {};
 
   const head = el("section", { class: "head" },
@@ -543,14 +586,14 @@ async function showWord(word) {
 
   const parts = [head];
   if (tradOnly) {
-    parts.push(el("p", { class: "notice" }, zh(word, "", "zh-TW"), " เป็นอักษรตัวเต็มของ ",
+    parts.push(el("p", { class: "notice" }, zh(word, "", "zh-TW"), ` ${t("isTraditionalOf")} `,
       rec.s.map((s, i) => [i ? " / " : "", el("a", { href: wordLink(s) }, zh(s))])));
   } else if (simp) {
-    parts.push(el("p", { class: "notice" }, zh(word), " ใช้เป็นตัวเต็มของ ",
-      rec.s.map((s, i) => [i ? " / " : "", el("a", { href: wordLink(s) }, zh(s))]), " ด้วย"));
+    parts.push(el("p", { class: "notice" }, zh(word), ` ${t("alsoTraditionalOf")} `,
+      rec.s.map((s, i) => [i ? " / " : "", el("a", { href: wordLink(s) }, zh(s))])));
   }
   if (!readings.length) {
-    parts.push(el("p", { class: "notice" }, "ไม่พบคำนี้ในพจนานุกรม"));
+    parts.push(el("p", { class: "notice" }, t("notFound")));
   }
 
   const strokes = chars.length ? strokeSection(chars) : null;
@@ -565,26 +608,27 @@ async function showWord(word) {
         el("span", {}, rs.length ? rs.map((x) => x[0].toLowerCase()).filter((x, i, a) => a.indexOf(x) === i).join(" / ") : ""));
     }));
     if (no !== routeNo) return;
-    parts.push(el("section", { class: "card" }, el("h2", {}, "อักษรในคำนี้"), el("div", { class: "chips" }, rows)));
+    parts.push(el("section", { class: "card" }, el("h2", {}, t("charsInWord")), el("div", { class: "chips" }, rows)));
   }
 
   if (source.cl || source.cw) {
-    parts.push(el("section", { class: "card" }, el("h2", {}, "การใช้"),
-      source.cl ? el("p", { class: "cl" }, "ลักษณนาม: ",
+    parts.push(el("section", { class: "card" }, el("h2", {}, t("usage")),
+      source.cl ? el("p", { class: "cl" }, t("measureWords") + " ",
         source.cl.map(([c, py], i) => [i ? "、" : "", el("a", { href: wordLink(c) }, zh(c)), ` (${py})`])) : null,
-      source.cw ? [el("h3", {}, "คำที่พบบ่อยซึ่งมีอักษรนี้"),
+      source.cw ? [el("h3", {}, t("commonWords")),
         el("div", { class: "chips" }, source.cw.map(([w, py]) =>
           el("a", { class: "chip", href: wordLink(w) }, zh(w), el("span", {}, py))))] : null));
   }
 
-  if (source.ex) {
-    parts.push(el("section", { class: "card" }, el("h2", {}, "ประโยคตัวอย่าง"),
-      el("ul", { class: "examples" }, source.ex.map(sentence)),
-      el("p", { class: "muted" }, "พินอินในประโยคสร้างอัตโนมัติ อักษรที่อ่านได้หลายเสียงอาจผิด และไม่ได้แสดงการเปลี่ยนวรรณยุกต์")));
+  const examples = examplesFor(source, LANG);
+  if (examples.length) {
+    parts.push(el("section", { class: "card" }, el("h2", {}, t("examples")),
+      el("ul", { class: "examples" }, examples.map(sentence)),
+      el("p", { class: "muted" }, t("pinyinNote"))));
   }
 
   main.replaceChildren(...parts);
-  document.title = word + " · ค้นอักษรจีน";
+  document.title = word + " · " + t("appName");
   if (strokes) strokes.start();
   window.scrollTo(0, 0);
 }
@@ -594,47 +638,46 @@ async function showWord(word) {
 function home() {
   const sample = (q) => el("button", { type: "button", class: "sample", onclick: () => { input.value = q; runSearch(true); } }, q);
   main.replaceChildren(el("section", { class: "card" },
-    el("h2", {}, "วิธีค้น"),
+    el("h2", {}, t("howTo")),
     el("ul", { class: "help" },
-      el("li", {}, "พิมพ์พินอิน: ", sample("ni"), sample("nihao")),
-      el("li", {}, "พิมพ์เฉพาะพยัญชนะต้น: ", sample("nh")),
-      el("li", {}, "ใส่เลขวรรณยุกต์ 1–5 เพื่อกรอง: ", sample("ma3")),
-      el("li", {}, "พิมพ์ v แทน ü: ", sample("lv")),
-      el("li", {}, "หรือวางอักษรจีน: ", sample("行")))));
+      el("li", {}, t("helpPinyin") + " ", sample("ni"), sample("nihao")),
+      el("li", {}, t("helpInitials") + " ", sample("nh")),
+      el("li", {}, t("helpTone") + " ", sample("ma3")),
+      el("li", {}, t("helpUmlaut") + " ", sample("lv")),
+      el("li", {}, t("helpHanzi") + " ", sample("行")))));
 }
 
 function about() {
   const link = (href, text) => el("a", { href, target: "_blank", rel: "noopener" }, text);
   const item = (title, ...body) => el("li", {}, el("strong", {}, title), el("br"), ...body);
   main.replaceChildren(el("section", { class: "card credits" },
-    el("h2", {}, "แหล่งข้อมูลและสัญญาอนุญาต"),
+    el("h2", {}, t("credits")),
     el("ul", {},
-      item("ลำดับขีด: Make Me a Hanzi / hanzi-writer-data",
+      item(t("crStrokes") + ": Make Me a Hanzi / hanzi-writer-data",
         link("https://github.com/skishore/makemeahanzi", "Make Me a Hanzi"), ", ",
-        link("https://github.com/chanind/hanzi-writer-data", "hanzi-writer-data"),
-        " ได้มาจากฟอนต์ของ Arphic Technology · ",
+        link("https://github.com/chanind/hanzi-writer-data", "hanzi-writer-data"), " · ",
         link("data/strokes/ARPHICPL.TXT", "Arphic Public License"),
-        " · ลำดับขีดยึดตามแบบจีนแผ่นดินใหญ่"),
-      item("หมวดนำ: Make Me a Hanzi dictionary.txt",
-        "จากข้อมูล Unihan และ CJKlib · ", link("https://www.gnu.org/licenses/lgpl-3.0.html", "LGPL")),
-      item("ภาพเคลื่อนไหวและการฝึกเขียน: Hanzi Writer",
+        ` · ${t("crStrokesNote")} · ${t("crStrokesStandard")}`),
+      item(t("crRadicals") + ": Make Me a Hanzi dictionary.txt",
+        t("crRadicalsNote") + " · ", link("https://www.gnu.org/licenses/lgpl-3.0.html", "LGPL")),
+      item(t("crAnimation") + ": Hanzi Writer",
         link("https://github.com/chanind/hanzi-writer", "chanind/hanzi-writer"), " © David Chanin · ",
         link("vendor/hanzi-writer-LICENSE.txt", "MIT")),
-      item("ความหมายภาษาอังกฤษและพินอิน: CC-CEDICT",
+      item(t("crDictionary") + ": CC-CEDICT",
         link("https://www.mdbg.net/chinese/dictionary?page=cc-cedict", "CC-CEDICT (MDBG)"), " · ",
         link("https://creativecommons.org/licenses/by-sa/4.0/", "CC BY-SA 4.0"),
-        " · ไฟล์ข้อมูลพจนานุกรมที่ดัดแปลงในเว็บนี้เผยแพร่ต่อภายใต้ CC BY-SA 4.0"),
-      item("ประโยคตัวอย่าง: Tatoeba",
-        link("https://tatoeba.org", "tatoeba.org"), " และผู้ร่วมเขียน (ดูชื่อได้จากลิงก์ของแต่ละประโยค) · ",
+        " · " + t("crDictionaryNote")),
+      item(t("crExamples") + ": Tatoeba",
+        link("https://tatoeba.org", "tatoeba.org"), ` · ${t("crExamplesNote")} · `,
         link("https://creativecommons.org/licenses/by/2.0/fr/", "CC BY 2.0 FR")),
-      item("รายการคำ HSK 3.0 (2021)",
+      item(t("crHsk"),
         link("https://github.com/ivankra/hsk30", "ivankra/hsk30"), " © 2023 ivankra · ",
         link("licenses/hsk30-MIT.txt", "MIT")),
-      item("อักษรใช้บ่อย 3,500 ตัว (通用规范汉字表 ชั้นที่ 1)",
-        "จากช่อง kTGH ของ ", link("https://www.unicode.org/charts/unihan.html", "Unicode Unihan"), " · ",
+      item(t("crCommon"),
+        t("crCommonNote") + " · ", link("https://www.unicode.org/charts/unihan.html", "Unicode Unihan"), " · ",
         link("https://www.unicode.org/license.txt", "Unicode License")),
-      item("โค้ดของเว็บนี้", link("LICENSE", "MIT"))),
-    el("p", { class: "muted" }, "คำแปลไทยเป็นของโครงการนี้ เผยแพร่ภายใต้ CC BY-SA 4.0 เช่นเดียวกับข้อมูลพจนานุกรม")));
+      item(t("crCode"), link("LICENSE", "MIT"))),
+    el("p", { class: "muted" }, t("crOwn"))));
 }
 
 function route() {
@@ -652,9 +695,37 @@ function route() {
   syncSearchBox("");
   routeNo++;
   stopWriter();
-  document.title = "ค้นอักษรจีน · Hanzi lookup";
+  document.title = t("pageTitle");
   if (hash === "#/about") about();
   else home();
+}
+
+/* ---------- language ---------- */
+
+// the texts that are in index.html
+function applyStrings() {
+  if (document.documentElement) document.documentElement.lang = LANG;
+  const set = (id, name, value) => { const node = $(id); if (node) node.setAttribute(name, value); };
+  $("home").textContent = t("appName");
+  $("about-link").textContent = t("navAbout");
+  set("lang", "aria-label", t("language"));
+  set("q", "aria-label", t("searchLabel"));
+  set("q", "placeholder", t("placeholder"));
+  set("clear", "aria-label", t("clear"));
+  set("cands", "aria-label", t("candidates"));
+  set("description", "content", t("description"));
+  set("app-title", "content", t("shortName"));
+  setExpanded($("more").getAttribute("aria-expanded") === "true");
+  if ($("update")) $("update").textContent = t("update");
+}
+
+function setLanguage(lang) {
+  chooseLang(lang);
+  applyStrings();
+  // draw the current view again, keeping what is in the search box
+  if (!location.hash.startsWith("#/w/") && location.hash !== "#/about" && input.value.trim()) return runSearch(false);
+  fromSearch = true;
+  return route();
 }
 
 /* ---------- wiring ---------- */
@@ -714,7 +785,11 @@ $("home").addEventListener("click", () => {
   renderCandidates();
 });
 
+$("lang").value = LANG;
+$("lang").addEventListener("change", (e) => setLanguage(e.target.value));
+
 window.addEventListener("hashchange", route);
+applyStrings();
 route();
 
 if ("serviceWorker" in navigator) {
@@ -730,7 +805,7 @@ if ("serviceWorker" in navigator) {
     if (!touched) return location.reload();
     if (!$("update")) {
       document.body.append(el("button", { type: "button", id: "update", onclick: () => location.reload() },
-        "มีรุ่นใหม่ แตะเพื่อโหลด"));
+        t("update")));
     }
   });
   window.addEventListener("load", () => sw.register("sw.js", { updateViaCache: "none" }).then((reg) => {

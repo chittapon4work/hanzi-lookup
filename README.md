@@ -2,7 +2,8 @@
 
 A static web app to look up how to write Chinese characters: pinyin input with
 candidates, stroke-order animation and writing practice, readings, meanings and
-example sentences. Thai user interface. No server, no framework.
+example sentences. Interface in Thai, English, Russian and French. No server,
+no framework.
 
 ## Build from scratch
 
@@ -12,8 +13,8 @@ Needs Python 3.10 or newer, standard library only. One command:
 python tools/build.py
 ```
 
-It downloads the sources into `raw/` (not in git, about 57 MB) and writes
-`data/`, `vendor/`, `licenses/`, new keys in `data-src/th.json` and
+It downloads the sources into `raw/` (not in git, about 83 MB) and writes
+`data/`, `vendor/`, `licenses/`, new keys in `data-src/*.json` and
 `raw/th-todo.tsv`. Use `--refresh` to download newer sources. `data/` is
 committed so that GitHub Pages needs no build step.
 
@@ -34,38 +35,53 @@ node tools/test.mjs
 
 ## Versions and updates
 
-After changing `index.html`, `app.js`, `style.css` or `sw.js`, run
+After changing `index.html`, `i18n.js`, `app.js`, `style.css` or `sw.js`, run
 `python tools/stamp.py` and commit the result (the build runs it by itself, and
 `node tools/test.mjs` fails if it was forgotten). It gives the code a new
 version number, so a returning visitor gets the new page, code and data
 together: the service worker installs them, then the page reloads once, or
 shows a "new version" button if it is already in use.
 
-## Thai meanings
+## Languages
 
-Edit `data-src/th.json` (key: simplified word or character, value: Thai
-meaning), or merge a TSV file with the columns `word` and `thai`:
+The header switches between Thai, English, Russian and French. It changes the
+interface and the meaning language, and is remembered on the device; a first
+visit follows the device language (th, ru, fr, otherwise English). All interface
+texts are in `i18n.js`, one table per language with the same keys.
+
+## Thai, Russian and French meanings
+
+Edit `data-src/th.json`, `ru.json` or `fr.json` (key: simplified word or
+character, value: meaning), or merge a TSV file with the columns `word` and the
+language code:
 
 ```
-python tools/merge_th.py path/to/th-filled.tsv
+python tools/merge_lang.py th path/to/th-filled.tsv
+python tools/merge_lang.py ru path/to/ru-filled.tsv
 ```
 
-Then run `python tools/build.py` again and commit `data-src/th.json` and
-`data/`. The merge can be repeated with a newer file, and the build never
-overwrites existing values.
+Then run `python tools/build.py` again and commit `data-src/` and `data/`. The
+merge can be repeated with a newer file, and the build never overwrites existing
+values.
 
-The entry page shows Thai above the English CC-CEDICT meaning. Separate senses
-with `;`. End a sense with its pinyin in brackets, such as `แถว (háng)`, to show
-it under that reading; senses without one go under the first reading. If some
-senses have no pinyin while the first reading is also named, the whole line is
-shown above the readings. Words
-without Thai show English only.
+The entry page shows the chosen language above the English CC-CEDICT meaning
+(English alone when English is chosen). Separate senses with `;`. End a sense
+with its pinyin in brackets, such as `แถว (háng)`, to show it under that reading;
+senses without one go under the first reading. If some senses have no pinyin
+while the first reading is also named, the whole line is shown above the
+readings. Words without a meaning in the chosen language show English with a
+note.
+
+## Example sentences
+
+At build time up to 3 sentences are chosen per word and language, those with a
+Tatoeba translation in that language first, the others with the English one.
 
 ## Layout
 
 | Path | Content |
 | --- | --- |
-| `index.html`, `app.js`, `style.css`, `sw.js` | the app |
+| `index.html`, `app.js`, `i18n.js`, `style.css`, `sw.js` | the app |
 | `data/py/<letter>-<n>.json` | pinyin index, loaded by first letter |
 | `data/d/<n>.json` | entries: readings, meanings, examples |
 | `data/strokes/<codepoint>.json` | one Hanzi Writer file per character |

@@ -42,13 +42,21 @@ SOURCES = {
     "cmn-eng_links.tsv.bz2": TATOEBA + "/cmn/cmn-eng_links.tsv.bz2",
     "tha_sentences.tsv.bz2": TATOEBA + "/tha/tha_sentences.tsv.bz2",
     "eng_sentences.tsv.bz2": TATOEBA + "/eng/eng_sentences.tsv.bz2",
+    "cmn-rus_links.tsv.bz2": TATOEBA + "/cmn/cmn-rus_links.tsv.bz2",
+    "cmn-fra_links.tsv.bz2": TATOEBA + "/cmn/cmn-fra_links.tsv.bz2",
+    "rus_sentences.tsv.bz2": TATOEBA + "/rus/rus_sentences.tsv.bz2",
+    "fra_sentences.tsv.bz2": TATOEBA + "/fra/fra_sentences.tsv.bz2",
     "hanzi-writer-3.7.3.tgz": NPM + "/hanzi-writer/-/hanzi-writer-3.7.3.tgz",
     "hanzi-writer-data-2.0.1.tgz": NPM + "/hanzi-writer-data/-/hanzi-writer-data-2.0.1.tgz",
 }
 
 DETAIL_SHARDS = 128
 PY_PART_LIMIT = 300_000          # bytes per pinyin index file
-EXAMPLES_PER_WORD = 3
+EXAMPLES_PER_WORD = 3            # for each interface language
+# interface language -> Tatoeba code
+TATOEBA_LANGS = {"th": "tha", "en": "eng", "ru": "rus", "fr": "fra"}
+# languages with their own meanings in data-src/<lang>.json (English is CC-CEDICT)
+MEANING_LANGS = ("th", "ru", "fr")
 
 HAN = re.compile(r"[㐀-鿿豈-﫿\U00020000-\U0003ffff〇]")
 HAN_ONLY = re.compile(r"^(?:%s)+$" % HAN.pattern)
@@ -435,54 +443,62 @@ def main():
 
     # ---- example sentences ---------------------------------------------
     log("example sentences")
-    links = {"th": {}, "en": {}}
-    for lang, code in (("th", "tha"), ("en", "eng")):
+    translations = {}                # lang -> {cmn sentence id: (text, translation id)}
+    for lang, code in TATOEBA_LANGS.items():
+        links = {}
         for row in read_tsv_bz2(f"cmn-{code}_links.tsv.bz2"):
-            links[lang].setdefault(row[0], []).append(row[1])
-    translations = {}
-    for lang, code in (("th", "tha"), ("en", "eng")):
-        wanted = {t for ids in links[lang].values() for t in ids}
-        translations[lang] = {r[0]: r[2] for r in read_tsv_bz2(f"{code}_sentences.tsv.bz2") if r[0] in wanted}
+            links.setdefault(row[0], []).append(row[1])
+        wanted = {t for ids in links.values() for t in ids}
+        texts = {r[0]: r[2] for r in read_tsv_bz2(f"{code}_sentences.tsv.bz2") if r[0] in wanted}
+        translations[lang] = {}
+        for sid, ids in links.items():
+            for tid in sorted(ids, key=int):
+                if tid in texts:
+                    translations[lang][sid] = (texts[tid], int(tid))
+                    break
 
-    def translation(sid):
-        for lang in ("th", "en"):
-            for tid in sorted(links[lang].get(sid, []), key=int):
-                if tid in translations[lang]:
-                    return lang, translations[lang][tid], int(tid)
-        return None
-
-    usable = []
+    usable = []                      # (quality key, sentence id)
     for sid, text in sentences.items():
         n = len(HAN.findall(text))
         if not 4 <= n <= 28 or re.search(r"[A-Za-z]{3,}", text):
             continue
         if any(c in seg.trad_only for c in text):
             continue
-        tr = translation(sid)
-        if not tr:
+        if not any(sid in translations[lang] for lang in TATOEBA_LANGS):
             continue
         ends = text.rstrip().endswith(("。", "？", "！", ".", "?", "!", "”"))
-        usable.append(((not ends, n < 5, tr[0] != "th", n, int(sid)), sid, tr))
+        usable.append(((not ends, n < 5, n, int(sid)), sid))
     usable.sort()
 
-    examples = collections.defaultdict(list)
-    seen_text = collections.defaultdict(set)
+    def pick_examples(lang):
+        """Up to 3 sentences per word, those translated into `lang` first, the
+        rest with an English translation."""
+        own, english = translations[lang], translations["en"]
+        order = [sid for _, sid in usable if sid in own]
+        order += [sid for _, sid in usable if sid not in own and sid in english]
+        chosen = collections.defaultdict(list)
+        seen_text = collections.defaultdict(set)
 
-    def add_example(word, sid):
-        text = sentences[sid]
-        key = re.sub(r"\W", "", text)
-        if len(examples[word]) < EXAMPLES_PER_WORD and key not in seen_text[word]:
-            seen_text[word].add(key)
-            examples[word].append(sid)
+        def add(word, sid):
+            key = re.sub(r"\W", "", sentences[sid])
+            if len(chosen[word]) < EXAMPLES_PER_WORD and key not in seen_text[word]:
+                seen_text[word].add(key)
+                chosen[word].append(sid)
 
-    for _, sid, _tr in usable:                      # whole words first
-        for _, w in tokens_of[sid]:
-            if w:
-                add_example(w, sid)
-    for _, sid, _tr in usable:                      # then characters inside words
-        for ch in dict.fromkeys(sentences[sid]):
-            if ch in cedict:
-                add_example(ch, sid)
+        # in each group: whole words first, then characters inside words
+        split = sum(1 for sid in order if sid in own)
+        for group in (order[:split], order[split:]):
+            for sid in group:
+                for _, w in tokens_of[sid]:
+                    if w:
+                        add(w, sid)
+            for sid in group:
+                for ch in dict.fromkeys(sentences[sid]):
+                    if ch in cedict:
+                        add(ch, sid)
+        return chosen
+
+    examples = {lang: pick_examples(lang) for lang in TATOEBA_LANGS}
 
     def char_pinyin(sid):
         """One pinyin string (or '') for every character of the sentence."""
@@ -500,14 +516,26 @@ def main():
                     out.append(pretty(readings[simp][0]).lower() if simp in readings else "")
         return out
 
-    example_cache = {}
-    tr_of = {sid: tr for _, sid, tr in usable}
+    pinyin_cache = {}
 
-    def example(sid):
-        if sid not in example_cache:
-            lang, text, tid = tr_of[sid]
-            example_cache[sid] = [sentences[sid], char_pinyin(sid), text, lang, int(sid), tid]
-        return example_cache[sid]
+    def word_examples(word):
+        """The sentences of a word and, per language, which of them to show.
+        A sentence carries only the translations that some language shows."""
+        order, shown, by_sid = [], {}, {}
+        for lang in TATOEBA_LANGS:
+            for sid in examples[lang].get(word, []):
+                if sid not in by_sid:
+                    by_sid[sid] = {}
+                    order.append(sid)
+                used = lang if sid in translations[lang] else "en"
+                by_sid[sid][used] = list(translations[used][sid])
+                shown.setdefault(lang, []).append(order.index(sid))
+        out = []
+        for sid in order:
+            if sid not in pinyin_cache:
+                pinyin_cache[sid] = char_pinyin(sid)
+            out.append([sentences[sid], pinyin_cache[sid], by_sid[sid], int(sid)])
+        return out, shown
 
     # ---- common words containing a character ----------------------------
     containing = collections.defaultdict(list)
@@ -522,16 +550,18 @@ def main():
         words.sort(key=lambda w: (-(math.log(word_freq[w] + 1) + max(0, 8 - tier(w)) * 0.6), w))
         del words[12:]
 
-    # ---- Thai meanings ---------------------------------------------------
+    # ---- Thai, Russian and French meanings --------------------------------
     SRC.mkdir(exist_ok=True)
-    th_path = SRC / "th.json"
-    thai = json.loads(th_path.read_text(encoding="utf-8")) if th_path.exists() else {}
-
     hsk14 = sorted((w for w, (lv, _) in hsk.items() if lv <= 4), key=rank_key)
     todo = list(dict.fromkeys(hsk14 + standard))
-    for w in todo:
-        thai.setdefault(w, "")
-    th_path.write_text(json.dumps(thai, ensure_ascii=False, indent=0) + "\n", encoding="utf-8", newline="\n")
+    own = {}
+    for lang in MEANING_LANGS:
+        path = SRC / f"{lang}.json"
+        values = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+        for w in todo:
+            values.setdefault(w, "")
+        path.write_text(json.dumps(values, ensure_ascii=False, indent=0) + "\n", encoding="utf-8", newline="\n")
+        own[lang] = values
 
     def trimmed_english(word):
         parts = []
@@ -585,10 +615,13 @@ def main():
             rec["cl"] = [list(c) for c in dict.fromkeys(tuple(c) for c in cls)]
         if word in hsk:
             rec["hsk"] = hsk[word][0]
-        if thai.get(word, "").strip():
-            rec["th"] = thai[word].strip()
-        if examples.get(word):
-            rec["ex"] = [example(s) for s in examples[word]]
+        for lang in MEANING_LANGS:
+            if own[lang].get(word, "").strip():
+                rec[lang] = own[lang][word].strip()
+        sentences_of_word, shown = word_examples(word)
+        if sentences_of_word:
+            rec["ex"] = sentences_of_word
+            rec["xl"] = shown
 
     # traditional form -> simplified entries
     for word, entries in cedict.items():
@@ -659,14 +692,14 @@ def main():
     version = digest.hexdigest()[:10]
     write_json(DATA / "meta.json", {
         "version": version, "shards": DETAIL_SHARDS, "py": parts, "cedict": cedict_date,
-        "counts": {"words": len(cedict), "strokeChars": len(stroke_counts), "thai": sum(1 for v in thai.values() if v.strip())},
+        "counts": {"words": len(cedict), "strokeChars": len(stroke_counts), **{lang: sum(1 for v in own[lang].values() if v.strip()) for lang in MEANING_LANGS}},
     })
     (DATA / "version.js").write_text(f'self.DATA_VERSION = "{version}";\n', encoding="utf-8", newline="\n")
     subprocess.run([sys.executable, str(Path(__file__).with_name("stamp.py"))], check=True)
 
     sizes = [p.stat().st_size for p in DATA.rglob("*.json")]
     log(f"words {len(cedict)}, stroke characters {len(stroke_counts)}, th-todo rows {len(todo)}, "
-        f"words with examples {sum(1 for v in examples.values() if v)}")
+        f"words with examples {sum(1 for r in records.values() if 'ex' in r)}")
     log(f"data/ {sum(p.stat().st_size for p in DATA.rglob('*') if p.is_file()) / 1e6:.1f} MB, "
         f"largest file {max(sizes) / 1024:.0f} KB")
     log("Thai to-do list: raw/th-todo.tsv")
