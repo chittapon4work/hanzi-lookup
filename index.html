@@ -11,7 +11,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=da323220f6">
+<link rel="stylesheet" href="style.css?v=e77b530972">
 </head>
 <body>
 <header>
@@ -32,7 +32,18 @@
       <input id="q" type="text" inputmode="text" autocapitalize="off" autocorrect="off" spellcheck="false"
              enterkeyhint="search" aria-label="Pinyin or Chinese characters" placeholder="Pinyin, or paste Chinese">
       <button type="button" id="clear" aria-label="Clear" hidden>✕</button>
+      <button type="button" id="draw" aria-label="Draw a character" aria-expanded="false" aria-controls="pad">✍</button>
     </form>
+    <div id="pad" hidden>
+      <p id="pad-status" class="muted" role="status"></p>
+      <div id="pad-cands" aria-label="Matching characters"></div>
+      <canvas id="pad-canvas" width="768" height="768"></canvas>
+      <div class="buttons">
+        <button type="button" id="pad-undo">Undo</button>
+        <button type="button" id="pad-clear">Clear</button>
+        <button type="button" id="pad-close">Close</button>
+      </div>
+    </div>
     <div id="cands-row" hidden>
       <div id="cands" aria-label="Candidates"></div>
       <button type="button" id="more" aria-expanded="false">All</button>
@@ -41,9 +52,11 @@
 </header>
 <main id="main" class="wrap"></main>
 <noscript><p class="wrap">Please turn on JavaScript. · <span lang="th">ต้องเปิด JavaScript จึงจะใช้งานได้</span> · <span lang="ru">Включите JavaScript.</span> · <span lang="fr">Activez JavaScript.</span></p></noscript>
-<script src="vendor/hanzi-writer.min.js?v=da323220f6"></script>
+<script src="vendor/hanzi-writer.min.js?v=e77b530972"></script>
 <script src="data/version.js?v=2f23e3b504"></script>
-<script src="i18n.js?v=da323220f6"></script>
-<script src="app.js?v=da323220f6"></script>
+<script src="vendor/hanzilookup.js?v=e77b530972"></script>
+<script src="i18n.js?v=e77b530972"></script>
+<script src="app.js?v=e77b530972"></script>
+<script src="handwriting.js?v=e77b530972"></script>
 </body>
 </html>

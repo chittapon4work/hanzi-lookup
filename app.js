@@ -777,6 +777,13 @@ function about() {
       item(t("crAnimation") + ": Hanzi Writer",
         link("https://github.com/chanind/hanzi-writer", "chanind/hanzi-writer"), " © David Chanin · ",
         link("vendor/hanzi-writer-LICENSE.txt", "MIT")),
+      item(t("crHandwriting") + ": HanziLookupJS",
+        link("https://github.com/gugray/HanziLookupJS", "gugray/HanziLookupJS"), " © Gabor L Ugray · ",
+        link("licenses/HanziLookupJS-GPL-3.0.txt", "GPL-3.0"), " · ",
+        link("vendor/hanzilookup.js", "hanzilookup.js")),
+      item(t("crHandwritingData") + ": mmah.json (HanziLookupJS)",
+        link("https://github.com/skishore/makemeahanzi", "Make Me a Hanzi"), " · ",
+        link("licenses/mmah-ARPHICPL.txt", "Arphic Public License"), " · " + t("crStrokesNote")),
       item(t("crDictionary") + ": CC-CEDICT",
         link("https://www.mdbg.net/chinese/dictionary?page=cc-cedict", "CC-CEDICT (MDBG)"), " · ",
         link("https://creativecommons.org/licenses/by-sa/4.0/", "CC BY-SA 4.0"),
@@ -795,7 +802,9 @@ function about() {
       item(t("crCommon"),
         t("crCommonNote") + " · ", link("https://www.unicode.org/charts/unihan.html", "Unicode Unihan"), " · ",
         link("https://www.unicode.org/license.txt", "Unicode License")),
-      item(t("crCode"), link("LICENSE", "MIT"))),
+      item(t("crCode"), link("LICENSE", "MIT"), " · " + t("crSiteLicence") + " · ",
+        link("licenses/HanziLookupJS-GPL-3.0.txt", "GPL-3.0"), " · ",
+        link("https://github.com/chittapon4work/hanzi-lookup", "GitHub"))),
     el("p", { class: "muted" }, t("crOwn")),
     el("p", { class: "muted" }, t("crRussian"))));
 }
@@ -837,6 +846,7 @@ function applyStrings() {
   set("app-title", "content", t("shortName"));
   setExpanded($("more").getAttribute("aria-expanded") === "true");
   if ($("update")) $("update").textContent = t("update");
+  if (globalThis.padStrings) padStrings();
 }
 
 function setLanguage(lang) {
@@ -894,7 +904,7 @@ $("clear").addEventListener("click", () => {
   location.hash = "#/";
   runSearch();
   route();
-  input.focus();
+  if ($("draw").getAttribute("aria-expanded") !== "true") input.focus();
 });
 
 $("home").addEventListener("click", () => {

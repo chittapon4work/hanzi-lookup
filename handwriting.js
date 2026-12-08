@@ -1,0 +1,168 @@
+"use strict";
+
+/* Draw a character to search for it. The matching is done by HanziLookupJS
+   (vendor/hanzilookup.js, GPL-3.0); its data is loaded when the pad first opens. */
+
+// written by tools/stamp.py
+const HW_VERSION = "287943446f";
+const HW_LIMIT = 10;
+const HW_SIZE = 256; // the coordinates that the matcher expects
+
+const pad = $("pad");
+const canvas = $("pad-canvas");
+const ink = canvas.getContext("2d");
+let strokes = [];
+let stroke = null;
+let matcher = null;
+let loading = false;
+let status = "";
+
+function padStrings() {
+  $("draw").setAttribute("aria-label", t("draw"));
+  $("draw").setAttribute("title", t("draw"));
+  $("pad-cands").setAttribute("aria-label", t("drawChoices"));
+  canvas.setAttribute("aria-label", t("drawHint"));
+  $("pad-undo").textContent = t("undo");
+  $("pad-clear").textContent = t("clear");
+  $("pad-close").textContent = t("close");
+  showStatus(status);
+}
+
+// the line above the pad when there is no candidate to show
+function showStatus(key) {
+  status = key;
+  $("pad-status").textContent = key ? t(key) : "";
+  $("pad-status").hidden = !key;
+}
+
+function loadMatcher() {
+  if (matcher || loading) return;
+  loading = true;
+  showStatus("drawLoading");
+  const done = (ok) => {
+    loading = false;
+    if (ok) matcher = new HanziLookup.Matcher("mmah");
+    else return showStatus("drawFail");
+    recognise();
+  };
+  try {
+    HanziLookup.init("mmah", `vendor/mmah.json?v=${HW_VERSION}`, done);
+  } catch (err) {
+    console.warn(err);
+    done(false);
+  }
+}
+
+function matches(drawn) {
+  let out = [];
+  matcher.match(new HanziLookup.AnalyzedCharacter(drawn), HW_LIMIT, (found) => { out = found.map((m) => m.character); });
+  return out;
+}
+
+function recognise() {
+  if (!matcher) return;
+  const found = strokes.length ? matches(strokes) : [];
+  $("pad-cands").replaceChildren(...found.map((ch) =>
+    el("button", { type: "button", class: "pad-cand zh", lang: "zh-CN" }, ch)));
+  $("pad-cands").scrollLeft = 0;
+  showStatus(found.length ? "" : strokes.length ? "drawNone" : "drawHint");
+}
+
+function paint() {
+  const scale = canvas.width / HW_SIZE;
+  ink.setTransform(scale, 0, 0, scale, 0, 0);
+  ink.clearRect(0, 0, HW_SIZE, HW_SIZE);
+  ink.strokeStyle = getComputedStyle(canvas).color;
+  ink.lineWidth = 5;
+  ink.lineCap = ink.lineJoin = "round";
+  for (const points of stroke ? [...strokes, stroke] : strokes) {
+    ink.beginPath();
+    ink.moveTo(points[0][0], points[0][1]);
+    for (const [x, y] of points.length > 1 ? points.slice(1) : points) ink.lineTo(x, y);
+    ink.stroke();
+  }
+  $("pad-undo").disabled = $("pad-clear").disabled = !strokes.length;
+}
+
+function clearPad() {
+  strokes = [];
+  stroke = null;
+  paint();
+  recognise();
+}
+
+function setPad(open) {
+  if (open === !pad.hidden) return;
+  pad.hidden = !open;
+  $("draw").setAttribute("aria-expanded", String(open));
+  if (!open) return;
+  input.blur(); // keeps the phone keyboard away
+  clearPad();
+  loadMatcher();
+}
+
+function point(e) {
+  const box = canvas.getBoundingClientRect();
+  const at = (v) => Math.round(Math.max(0, Math.min(HW_SIZE - 1, v)));
+  return [at((e.clientX - box.left - canvas.clientLeft) * HW_SIZE / canvas.clientWidth),
+    at((e.clientY - box.top - canvas.clientTop) * HW_SIZE / canvas.clientHeight)];
+}
+
+canvas.addEventListener("pointerdown", (e) => {
+  if (!e.isPrimary || e.button) return;
+  e.preventDefault();
+  try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* not a live pointer */ }
+  stroke = [point(e)];
+  paint();
+});
+
+canvas.addEventListener("pointermove", (e) => {
+  if (!stroke || !e.isPrimary) return;
+  const p = point(e);
+  const last = stroke[stroke.length - 1];
+  if (p[0] === last[0] && p[1] === last[1]) return;
+  stroke.push(p);
+  paint();
+});
+
+function endStroke(e) {
+  if (!stroke || !e.isPrimary) return;
+  // the matcher needs two points; a tap is a short dot
+  if (stroke.length === 1) stroke.push([stroke[0][0] + 2, stroke[0][1] + 2]);
+  strokes.push(stroke);
+  stroke = null;
+  paint();
+  recognise();
+}
+canvas.addEventListener("pointerup", endStroke);
+canvas.addEventListener("pointercancel", endStroke);
+
+$("pad-undo").addEventListener("click", () => {
+  strokes.pop();
+  paint();
+  recognise();
+});
+$("pad-clear").addEventListener("click", clearPad);
+$("pad-close").addEventListener("click", () => setPad(false));
+$("draw").addEventListener("click", () => setPad(pad.hidden));
+
+// A chosen character goes into the search box; the pad is ready for the next one.
+$("pad-cands").addEventListener("click", (e) => {
+  const button = e.target.closest("button.pad-cand");
+  if (!button) return;
+  clearTimeout(timer);
+  // pinyin, or the name of the page that is open, is not part of the new word
+  const keep = HAN.test(input.value) && input.value !== synced;
+  input.value = (keep ? input.value.trim() : "") + button.textContent;
+  clearPad();
+  runSearch(false);
+});
+
+// leaving for a result or typing puts the pad away
+input.addEventListener("focus", () => setPad(false));
+$("form").addEventListener("submit", () => setPad(false));
+$("cands").addEventListener("click", (e) => { if (e.target.closest("a.cand")) setPad(false); });
+$("home").addEventListener("click", () => setPad(false));
+$("about-link").addEventListener("click", () => setPad(false));
+
+padStrings();

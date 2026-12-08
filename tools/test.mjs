@@ -242,7 +242,7 @@ app("setScrollLock(board, false)");
 check("end of practice unlocks it", !classes.has("practicing"));
 const css = read("style.css").replace(/\/\*[\s\S]*?\*\//g, "");
 const touchRules = [...css.matchAll(/([^{}]+)\{[^{}]*touch-action:\s*none[^{}]*\}/g)].map((m) => m[1].trim());
-check("only the practising board blocks touch scrolling", touchRules.join() === ".writer.practicing", touchRules);
+check("only the practising board and the drawing pad block touch scrolling", touchRules.sort().join() === "#pad-canvas,.writer.practicing", touchRules);
 check("idle board gets no touches", /\.writer:not\(\.practicing\) svg \{ pointer-events: none; \}/.test(css));
 
 // every character with stroke data has its file and its count
@@ -263,6 +263,53 @@ for (const dir of ["data/d", "data/py"]) {
   for (const f of fs.readdirSync(path.join(root, dir))) biggest = Math.max(biggest, fs.statSync(path.join(root, dir, f)).size);
 }
 check("shards under 400 KB", biggest < 400 * 1024, biggest);
+
+// handwriting: strokes in the 256x256 box, written in the usual order
+vm.runInContext(read("vendor/hanzilookup.js"), ctx);
+ctx.mmah = JSON.parse(read("vendor/mmah.json"));
+app(`HanziLookup.data.mmah = mmah; mmah.substrokes = HanziLookup.decodeCompact(mmah.substrokes)`);
+const line = (...pts) => pts.slice(1).flatMap((b, i) => Array.from({ length: 9 }, (_, k) =>
+  [0, 1].map((d) => Math.round(pts[i][d] + (b[d] - pts[i][d]) * k / 8))));
+const drawn = {
+  人: [line([128, 40], [120, 100], [90, 160], [40, 215]), line([118, 110], [150, 160], [215, 212])],
+  口: [line([60, 70], [66, 190]), line([60, 70], [195, 70], [188, 190]), line([66, 180], [188, 180])],
+};
+for (const [ch, strokes] of Object.entries(drawn)) {
+  const found = app(`(() => { let out; new HanziLookup.Matcher("mmah").match(new HanziLookup.AnalyzedCharacter(${JSON.stringify(strokes)}), 10, (f) => { out = f.map((m) => m.character); }); return out; })()`);
+  check(`drawing ${ch} offers it in the first three`, found.slice(0, 3).includes(ch), found);
+}
+check("handwriting data is not loaded with the page", !read("index.html").includes("mmah"));
+check("handwriting data has its own cache", /k !== HW\)/.test(read("sw.js")) && /const HW_VERSION = "\w{10}";/.test(read("sw.js")));
+
+// the service worker keeps the handwriting data through an app update and offline
+{
+  const stores = new Map();
+  const open = async (k) => {
+    if (!stores.has(k)) stores.set(k, new Map());
+    const m = stores.get(k);
+    return { match: async (r) => m.get(r.url), put: async (r, v) => m.set(r.url, v) };
+  };
+  const on = {};
+  let online = true;
+  const sw = vm.createContext({
+    URL,
+    caches: { open, keys: async () => [...stores.keys()], delete: async (k) => stores.delete(k) },
+    fetch: async () => { if (!online) throw new Error("offline"); return { ok: true, clone() { return this; } }; },
+    self: { location: new URL("https://x.test/hanzi-lookup/sw.js"), clients: { claim: async () => {} }, addEventListener: (type, f) => { on[type] = f; } },
+  });
+  vm.runInContext(read("sw.js"), sw);
+  const version = read("sw.js").match(/HW_VERSION = "(\w+)"/)[1];
+  const get = () => new Promise((done, fail) => on.fetch({
+    request: { method: "GET", mode: "cors", url: `https://x.test/hanzi-lookup/vendor/mmah.json?v=${version}` },
+    respondWith: (p) => p.then(done, fail),
+  }));
+  const first = await get();
+  await open("hanzi-hw-old");
+  await new Promise((done) => on.activate({ waitUntil: (p) => p.then(done) }));
+  online = false;
+  check("handwriting data works offline after an update", (await get()) === first);
+  check("old handwriting data is removed", !stores.has("hanzi-hw-old"));
+}
 
 const stamp = spawnSync("python", [path.join(root, "tools/stamp.py"), "--check"], { encoding: "utf8" });
 check("version numbers up to date", stamp.status === 0, stamp.stderr || String(stamp.error));

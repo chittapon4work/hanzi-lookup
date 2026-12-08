@@ -4,14 +4,20 @@
      over, and the page reloads.
    - Data files are stored per data version, and only accepted while the site
      still serves that version.
-   tools/stamp.py writes the two version numbers. */
-const APP_VERSION = "da323220f6";
+   - The handwriting data is large and rarely changes: it is fetched only when
+     the drawing pad is first opened, and kept in its own versioned cache.
+   tools/stamp.py writes the version numbers. */
+const APP_VERSION = "e77b530972";
 const DATA_VERSION = "2f23e3b504";
+
+const HW_VERSION = "287943446f";
 
 const SHELL = "hanzi-app-" + APP_VERSION;
 const DATA = "hanzi-words-" + DATA_VERSION;
+const HW = "hanzi-hw-" + HW_VERSION;
 const ASSETS = [
   `style.css?v=${APP_VERSION}`, `i18n.js?v=${APP_VERSION}`, `app.js?v=${APP_VERSION}`,
+  `handwriting.js?v=${APP_VERSION}`, `vendor/hanzilookup.js?v=${APP_VERSION}`,
   `vendor/hanzi-writer.min.js?v=${APP_VERSION}`, `data/version.js?v=${DATA_VERSION}`,
   "manifest.webmanifest", "icons/icon-192.png",
 ];
@@ -37,7 +43,7 @@ async function activate() {
   // pages of the first release cannot reload themselves
   const firstRelease = keys.includes("hanzi-shell-v1");
   await Promise.all(keys
-    .filter((k) => k.startsWith("hanzi-") && k !== SHELL && k !== DATA)
+    .filter((k) => k.startsWith("hanzi-") && k !== SHELL && k !== DATA && k !== HW)
     .map((k) => caches.delete(k)));
   await self.clients.claim();
   if (firstRelease) {
@@ -75,6 +81,16 @@ async function data(request, version) {
   return res;
 }
 
+async function handwriting(request, version) {
+  if (version !== HW_VERSION) return fetch(request);
+  const cache = await caches.open(HW);
+  const hit = await cache.match(request);
+  if (hit) return hit;
+  const res = await fetch(request, { cache: "no-cache" });
+  if (res.ok) cache.put(request, res.clone());
+  return res;
+}
+
 async function shell(request, key) {
   const cache = await caches.open(SHELL);
   return (await cache.match(key)) || fetch(request);
@@ -89,6 +105,8 @@ self.addEventListener("fetch", (event) => {
     if (url.pathname === ROOT || url.pathname === ROOT + "index.html") event.respondWith(shell(request, "index.html"));
   } else if (/\/data\/((d|py|strokes)\/[^/]+|meta)\.json$/.test(url.pathname)) {
     if (!url.searchParams.has("now")) event.respondWith(data(request, url.searchParams.get("v")));
+  } else if (url.pathname === ROOT + "vendor/mmah.json") {
+    event.respondWith(handwriting(request, url.searchParams.get("v")));
   } else {
     event.respondWith(shell(request, request));
   }

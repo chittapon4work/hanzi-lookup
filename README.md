@@ -91,6 +91,14 @@ Tatoeba translation in that language first, the others with the English one.
 | `data/strokes/<codepoint>.json` | one Hanzi Writer file per character |
 | `tools/` | build, test and icon scripts |
 
+## Handwriting search
+
+The ✍ button opens a drawing pad (`handwriting.js`). Matching runs in the
+browser with `vendor/hanzilookup.js`; `vendor/mmah.json` is downloaded the first
+time the pad opens and then kept for offline use. It works best with the usual
+stroke order and direction: out-of-order or joined strokes often lower the
+result or lose the character.
+
 ## French meanings
 
 French comes from the official CFDICT download (CFDICT, le dictionnaire
@@ -115,5 +123,8 @@ build writes the words that CFDICT lacks to `raw/fr-todo.tsv`.
 
 ## Licences
 
-Code: MIT (`LICENSE`). Data: several licences, see `DATA-LICENSES.md`. The
-dictionary data files are CC BY-SA 4.0.
+The published site as a whole is distributed under GPL-3.0
+(`licenses/HanziLookupJS-GPL-3.0.txt`), because handwriting search uses
+HanziLookupJS, which is GPL-3.0. The project's own source files remain MIT
+(`LICENSE`). Data: several licences, see `DATA-LICENSES.md`. The dictionary
+data files are CC BY-SA 4.0.

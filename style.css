@@ -40,15 +40,35 @@ header {
 .about { font-size: .9rem; }
 #form { position: relative; }
 #q {
-  width: 100%; height: 52px; font-size: 1.15rem; padding: 0 52px 0 14px;
+  width: 100%; height: 52px; font-size: 1.15rem; padding: 0 96px 0 14px;
   border: 2px solid var(--line); border-radius: 12px; background: var(--card); color: var(--text);
 }
 #q::placeholder { font-size: .9rem; color: var(--muted); }
 #q:focus { outline: none; border-color: var(--accent); }
 #clear {
-  position: absolute; right: 4px; top: 4px; width: 44px; height: 44px;
+  position: absolute; right: 48px; top: 4px; width: 44px; height: 44px;
   border: 0; background: none; color: var(--muted); font-size: 1.1rem; cursor: pointer;
 }
+
+#draw { position: absolute; right: 4px; top: 4px; width: 44px; height: 44px; border: 0; background: none; font-size: 1.4rem; }
+#draw[aria-expanded="true"] { background: var(--accent-soft); color: var(--accent); }
+
+/* draw a character */
+header:has(#pad:not([hidden])) { position: static; }
+#pad { margin-top: 8px; text-align: center; }
+/* the candidates (two rows of five) and the message have the same height, so the pad never moves while drawing */
+#pad-status, #pad-cands { height: 102px; margin: 0; }
+#pad-status { display: flex; align-items: center; justify-content: center; }
+#pad-cands { display: grid; grid-template-columns: repeat(5, 1fr); grid-auto-rows: 48px; gap: 6px; }
+#pad-status:not([hidden]) + #pad-cands { display: none; }
+.pad-cand { min-width: 0; padding: 0; font-size: 1.6rem; }
+#pad-canvas {
+  display: block; width: min(300px, 100%); aspect-ratio: 1; margin: 4px auto 8px; touch-action: none;
+  border: 2px solid var(--line); border-radius: 12px; color: var(--text); background-color: var(--card);
+  background-image: linear-gradient(var(--line), var(--line)), linear-gradient(var(--line), var(--line));
+  background-size: 1px 100%, 100% 1px; background-position: center; background-repeat: no-repeat;
+}
+#pad button:disabled { opacity: .45; cursor: default; }
 
 #cands-row { display: flex; gap: 6px; margin-top: 8px; align-items: flex-start; }
 #cands { flex: 1; min-width: 0; display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; }

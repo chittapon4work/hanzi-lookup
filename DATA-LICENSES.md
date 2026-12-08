@@ -1,7 +1,17 @@
 # Data and third-party licences
 
-The code of this project is MIT (see `LICENSE`). The data and bundled files
-below keep their own licences.
+The project's own source files are MIT (see `LICENSE`). The data and bundled
+files below keep their own licences.
+
+## Licence of the published site
+
+The site includes [HanziLookupJS](https://github.com/gugray/HanziLookupJS) for
+handwriting search, which is GPL-3.0. The published site as a whole (with
+HanziLookupJS) is therefore distributed under
+[GPL-3.0](licenses/HanziLookupJS-GPL-3.0.txt), while the project's own source
+files remain MIT. The data files keep the licences listed below.
+
+## Files
 
 | Files | Source | Licence |
 | --- | --- | --- |
@@ -13,3 +23,5 @@ below keep their own licences.
 | HSK 3.0 (2021) levels | [ivankra/hsk30](https://github.com/ivankra/hsk30), Copyright (c) 2023 ivankra | [MIT](licenses/hsk30-MIT.txt) |
 | list of the 3,500 level-1 characters of 通用规范汉字表 | `kTGH` field of [Unicode Unihan](https://www.unicode.org/charts/unihan.html) | [Unicode License](https://www.unicode.org/license.txt) |
 | `vendor/hanzi-writer.min.js` | [Hanzi Writer](https://github.com/chanind/hanzi-writer), Copyright (c) 2014 David Chanin | [MIT](vendor/hanzi-writer-LICENSE.txt) |
+| `vendor/hanzilookup.js` | [HanziLookupJS](https://github.com/gugray/HanziLookupJS) by Gabor L Ugray, commit `b21124f`. Modified: library source files joined, jQuery drawing UI left out | [GPL-3.0](licenses/HanziLookupJS-GPL-3.0.txt) |
+| `vendor/mmah.json` | handwriting data from HanziLookupJS (`dist/mmah.json`, unchanged), derived from [Make Me a Hanzi](https://github.com/skishore/makemeahanzi) and fonts by Arphic Technology | [Arphic Public License](licenses/mmah-ARPHICPL.txt) |

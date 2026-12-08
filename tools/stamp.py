@@ -1,4 +1,4 @@
-"""Write version numbers into index.html and sw.js.
+"""Write version numbers into index.html, sw.js and handwriting.js.
 
     python tools/stamp.py          after any change to the app
     python tools/stamp.py --check  fail if the numbers are out of date
@@ -15,9 +15,10 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 CODE = ["index.html", "sw.js", "i18n.js", "app.js", "style.css", "manifest.webmanifest",
-        "vendor/hanzi-writer.min.js", "icons/icon-192.png"]
-ASSET = re.compile(r'((?:src|href)="(?:i18n\.js|app\.js|style\.css|vendor/hanzi-writer\.min\.js|data/version\.js))(?:\?v=\w*)?"')
-CONSTANT = re.compile(r'^(const (APP_VERSION|DATA_VERSION) = ")\w*(";)$', re.M)
+        "vendor/hanzi-writer.min.js", "icons/icon-192.png",
+        "handwriting.js", "vendor/hanzilookup.js"]
+ASSET = re.compile(r'((?:src|href)="(?:i18n\.js|app\.js|handwriting\.js|style\.css|vendor/hanzi-writer\.min\.js|vendor/hanzilookup\.js|data/version\.js))(?:\?v=\w*)?"')
+CONSTANT = re.compile(r'^(const (APP_VERSION|DATA_VERSION|HW_VERSION) = ")\w*(";)$', re.M)
 
 
 def read(name):
@@ -25,23 +26,27 @@ def read(name):
 
 
 def main():
+    hand = hashlib.sha256(read("vendor/mmah.json")).hexdigest()[:10]
+    pad = CONSTANT.sub(lambda m: m[1] + hand + m[3], read("handwriting.js").decode("utf-8"))
     data = json.loads(read("data/meta.json"))["version"]
     page = ASSET.sub(r'\1"', read("index.html").decode("utf-8"))
     worker = CONSTANT.sub(r"\1\3", read("sw.js").decode("utf-8"))
+    filled = {"index.html": page.encode(), "sw.js": worker.encode(), "handwriting.js": pad.encode()}
 
     digest = hashlib.sha256(data.encode())
     for name in CODE:
-        body = {"index.html": page.encode(), "sw.js": worker.encode()}.get(name)
+        body = filled.get(name)
         digest.update(name.encode() + (read(name) if body is None else body))
     app = digest.hexdigest()[:10]
 
     def asset(m):
         return f'{m[1]}?v={data if m[1].endswith("data/version.js") else app}"'
 
-    versions = {"APP_VERSION": app, "DATA_VERSION": data}
+    versions = {"APP_VERSION": app, "DATA_VERSION": data, "HW_VERSION": hand}
     wanted = {
         "index.html": ASSET.sub(asset, page),
         "sw.js": CONSTANT.sub(lambda m: m[1] + versions[m[2]] + m[3], worker),
+        "handwriting.js": pad,
     }
     stale = [name for name, text in wanted.items() if read(name) != text.encode("utf-8")]
     if "--check" in sys.argv:
