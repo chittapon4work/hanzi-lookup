@@ -155,7 +155,7 @@ async function searchPinyin(q) {
   hits.sort((a, b) => a.cls - b.cls || (a.cls === 5 ? b.used - a.used : 0) || a.order - b.order);
   const seen = new Set();
   return hits.filter((h) => !seen.has(h.word) && seen.add(h.word))
-    .map((h) => ({ word: h.word, py: h.sylls.map(markSyllable).join(" ") }));
+    .map((h) => ({ word: h.word, py: h.sylls.map(markSyllable).join(" "), whole: h.cls < 5 }));
 }
 
 const MARKS = { a: "āáǎà", e: "ēéěè", i: "īíǐì", o: "ōóǒò", u: "ūúǔù", "ü": "ǖǘǚǜ" };
@@ -281,9 +281,13 @@ function renderCandidates() {
   const list = candidates.slice(0, all ? ALL_LIMIT : BAR_LIMIT);
   const box = $("cands");
   box.classList.toggle("grid", all);
-  box.replaceChildren(...list.map((c) =>
-    el("a", { class: "cand", href: wordLink(c.word) },
-      zh(c.word, "cand-zh"), el("span", { class: "cand-py" }, erhua(sandhi(c.word, c.py))))));
+  box.replaceChildren(...list.map((c, i) => {
+    const body = [zh(c.word, "cand-zh"), el("span", { class: "cand-py" }, erhua(sandhi(c.word, c.py)))];
+    // a word for the start of a typed sentence goes into the box (see takeWord)
+    if (c.rest !== undefined) return el("button", { type: "button", class: "cand", "data-i": i }, body);
+    return el("a", { class: c.words ? "cand sent" : "cand", href: c.href || wordLink(c.word), "data-i": i,
+      "aria-label": c.words ? `${t("sentence")}: ${c.word}` : null }, body);
+  }));
   box.scrollLeft = 0;
   box.scrollTop = 0;
   $("cands-row").hidden = !list.length;
@@ -295,28 +299,105 @@ function setExpanded(on) {
   $("more").textContent = t(on ? "less" : "all");
 }
 
+/* ---------- whole sentences typed in pinyin (model and decoder: ime.js) ---------- */
+
+const sentenceLink = (words) => "#/s/" + encodeURIComponent(words.join(" "));
+const onPage = () => /^#\/[ws]\//.test(location.hash); // a word or sentence is shown
+const markAll = (py) => py.split(" ").map(markSyllable).join(" ");
+const sentencePinyin = new Map(); // sentence link -> pinyin of each word, as decoded
+let imeLoading = null;
+
+/* The sentence model (about 1.7 MB) loads when pinyin is first typed. */
+function startIME() {
+  const ime = globalThis.HanziIME;
+  if (!ime || ime.ready || imeLoading) return;
+  try { ime.setStore(localStorage); } catch (e) { /* storage turned off */ }
+  imeLoading = ime.load(getJSON).then(() => {
+    if (input.value.trim() && !onPage()) runSearch(false);
+  }, (err) => {
+    console.warn(err);
+    setTimeout(() => { imeLoading = null; }, 30000);
+  });
+}
+
+/* Chinese already in the box, then pinyin (我想qushitang): [Chinese, pinyin]. */
+function splitTyped(raw) {
+  const m = /[a-zü][a-z0-9ü:'’ -]*$/i.exec(raw);
+  const han = m ? raw.slice(0, m.index).trim() : "";
+  return HAN.test(han) && !/[a-z]/i.test(han) ? [han, m[0]] : null;
+}
+
+/* When the pinyin reads as two words or more: the sentence first, then words
+   that can start it. Picking one of those puts it into the box. */
+function sentenceCandidates(found, q, han) {
+  const ime = globalThis.HanziIME;
+  if (!ime || !ime.ready) return found;
+  const before = han ? ime.segment(han) : [];
+  const res = ime.decode(q, { prev: before.length ? before[before.length - 1].w : "", limit: 30 });
+  if (!res || !res.words.length || before.length + res.words.length < 2) return found;
+  const parts = [...before, ...res.words];
+  const words = parts.map((p) => p.w);
+  // the dictionary has it as one word (nh -> 你好): the word list as before
+  if (!han && found.some((c) => c.whole && c.word === words.join(""))) return found;
+  const href = sentenceLink(words);
+  const py = parts.map((p) => (p.py ? markAll(p.py) : ""));
+  if (sentencePinyin.size > 300) sentencePinyin.clear();
+  sentencePinyin.set(href, py);
+  return [
+    { word: words.join(""), py: py.join(" "), href, words },
+    ...(han ? [] : found.filter((c) => c.whole)),
+    ...res.first.map((f) => ({ word: f.w, py: markAll(f.py), han, before, rest: res.input.slice(f.end).replace(/^'+/, "") })),
+  ];
+}
+
+/* A word picked for the start of the sentence: the rest stays pinyin. */
+function takeWord(c) {
+  globalThis.HanziIME.learn([c.word], c.before.length ? c.before[c.before.length - 1].w : "");
+  input.value = c.han + c.word + c.rest;
+  if (c.rest) {
+    input.focus();
+    return runSearch(false);
+  }
+  // all written: show the sentence (or the word)
+  input.blur();
+  if (!c.before.length) return open(c.word);
+  const words = [...c.before.map((p) => p.w), c.word];
+  const href = sentenceLink(words);
+  sentencePinyin.set(href, [...c.before.map((p) => (p.py ? markAll(p.py) : "")), c.py]);
+  fromSearch = true;
+  location.hash = href;
+}
+
+/* A picked sentence or typed word teaches the model what this user writes. */
+function learnPick(c) {
+  const ime = globalThis.HanziIME;
+  if (ime && ime.ready && (c.words || !HAN.test(input.value))) ime.learn(c.words || [c.word]);
+}
+
 async function runSearch(openHanzi) {
   const no = ++searchNo;
   const raw = input.value.trim();
   $("clear").hidden = !raw;
   setExpanded(false);
-  const isHan = HAN.test(raw);
-  const q = isHan ? "" : normalize(raw);
+  const typed = splitTyped(raw);
+  const isHan = HAN.test(raw) && !typed;
+  const q = isHan ? "" : normalize(typed ? typed[1] : raw);
+  if (q) startIME();
   if (!isHan && !q) {
     candidates = [];
     renderCandidates();
     if (raw) message(t("typeLatin"));
-    else if (!location.hash.startsWith("#/w/")) route();
+    else if (!onPage()) route();
     return;
   }
   try {
-    const found = isHan ? await searchHanzi(raw) : await searchPinyin(q);
+    const found = isHan ? await searchHanzi(raw) : sentenceCandidates(await searchPinyin(q), q, typed ? typed[0] : "");
     if (no !== searchNo) return;
     candidates = found;
     renderCandidates();
     if (!found.length) message(t("noMatch", { q: raw }));
     else if (isHan && openHanzi) open(found[0].word, true);
-    else if (!location.hash.startsWith("#/w/")) {
+    else if (!onPage()) {
       message(t("tapCandidate"));
     }
   } catch (err) {
@@ -747,6 +828,58 @@ async function showWord(word) {
   window.scrollTo(0, 0);
 }
 
+/* A sentence from the pinyin box: every word and character opens its entry. */
+async function showSentence(words, link) {
+  const no = ++routeNo;
+  stopWriter();
+  let pinyin = sentencePinyin.get(link);
+  if (!pinyin) {
+    // opened from a link or the history: the first dictionary reading
+    try {
+      pinyin = await Promise.all(words.map(async (w) => {
+        const rs = await readingsOf(w, await lookup(w));
+        return rs.length ? rs[0][0].toLowerCase() : "";
+      }));
+    } catch (e) {
+      if (no === routeNo) main.replaceChildren(el("p", { class: "hint" }, t("wordLoadFail")));
+      return;
+    }
+    if (no !== routeNo) return;
+  }
+  // one syllable per character, as said in the whole sentence
+  const text = words.join("");
+  const sylls = words.flatMap((w, i) => {
+    const n = Array.from(w).length;
+    const own = pinyin[i] ? pinyin[i].split(" ") : [];
+    return Array.from({ length: n }, (_, k) => (own.length === n ? own[k] : ""));
+  });
+  const said = sandhi(text, sylls.join(" ")).split(" ");
+  const wordPy = [];
+  let at = 0;
+  for (const w of words) {
+    const n = Array.from(w).length;
+    wordPy.push(erhua(said.slice(at, at + n).filter(Boolean).join(" ")));
+    at += n;
+  }
+  const line = el("h1", { class: "ex-zh sent-zh", lang: "zh-CN" });
+  for (const cells of sentenceCells(words, said)) {
+    line.append(el("span", { class: "w" }, cells.map(([ch, py]) =>
+      el("span", { class: Array.from(ch).length > 1 ? "syl er" : "syl" }, el("span", {}, ch),
+        el("span", { class: "syl-py", lang: "zh-Latn" }, py)))));
+  }
+  const chip = (w, py) => el("a", { class: "chip", href: wordLink(w) }, zh(w), el("span", {}, py));
+  const chars = new Map();
+  Array.from(text).forEach((ch, i) => { if (HAN.test(ch) && !chars.has(ch)) chars.set(ch, said[i] || ""); });
+  main.replaceChildren(
+    el("section", { class: "head" }, line),
+    el("section", { class: "card" }, el("h2", {}, t("wordsInSentence")),
+      el("div", { class: "chips" }, words.map((w, i) => chip(w, wordPy[i])))),
+    el("section", { class: "card" }, el("h2", {}, t("charsInSentence")),
+      el("div", { class: "chips" }, [...chars].map(([ch, py]) => chip(ch, erhua(py))))));
+  document.title = text + " · " + t("appName");
+  window.scrollTo(0, 0);
+}
+
 /* ---------- other pages ---------- */
 
 function home() {
@@ -755,6 +888,7 @@ function home() {
     el("h2", {}, t("howTo")),
     el("ul", { class: "help" },
       el("li", {}, t("helpPinyin") + " ", sample("ni"), sample("nihao")),
+      el("li", {}, t("helpSentence") + " ", sample("woxiangqushitang")),
       el("li", {}, t("helpInitials") + " ", sample("nh")),
       el("li", {}, t("helpTone") + " ", sample("ma3")),
       el("li", {}, t("helpUmlaut") + " ", sample("lv")),
@@ -789,6 +923,12 @@ function about() {
       item(t("crExamples") + ": Tatoeba",
         link("https://tatoeba.org", "tatoeba.org"), ` · ${t("crExamplesNote")} · `,
         link("https://creativecommons.org/licenses/by/2.0/fr/", "CC BY 2.0 FR")),
+      item(t("crSentence") + ": Leipzig Corpora Collection, Common Voice, jieba",
+        link("https://wortschatz.uni-leipzig.de/en/download/Chinese", "Leipzig Corpora Collection"),
+        " (Goldhahn, Eckart & Quasthoff, LREC 2012) · ", link("https://wortschatz.uni-leipzig.de/en/usage", "CC BY"), " · ",
+        link("https://github.com/common-voice/common-voice", "Common Voice"), " · CC0 · ",
+        link("https://github.com/fxsjy/jieba", "jieba"), " © 2013 Sun Junyi · ", link("licenses/jieba-MIT.txt", "MIT"),
+        ` · ${t("crSentenceNote")}`),
       item(t("crHsk"),
         link("https://github.com/ivankra/hsk30", "ivankra/hsk30"), " © 2023 ivankra · ",
         link("licenses/hsk30-MIT.txt", "MIT")),
@@ -810,6 +950,14 @@ function route() {
     if (word) {
       if (!searched) syncSearchBox(word);
       return showWord(word);
+    }
+  }
+  if (hash.startsWith("#/s/")) {
+    let words = [];
+    try { words = decodeURIComponent(hash.slice(4)).split(" ").filter(Boolean); } catch (e) { /* bad link */ }
+    if (words.length) {
+      if (!searched) syncSearchBox(words.join(""));
+      return showSentence(words, hash);
     }
   }
   syncSearchBox("");
@@ -843,7 +991,7 @@ function setLanguage(lang) {
   chooseLang(lang);
   applyStrings();
   // draw the current view again, keeping what is in the search box
-  if (!location.hash.startsWith("#/w/") && location.hash !== "#/about" && input.value.trim()) return runSearch(false);
+  if (!onPage() && location.hash !== "#/about" && input.value.trim()) return runSearch(false);
   fromSearch = true;
   return route();
 }
@@ -856,7 +1004,7 @@ input.addEventListener("input", () => {
   timer = setTimeout(() => {
     // typing pinyin returns from the entry page to the candidates
     const raw = input.value.trim();
-    if (raw && !HAN.test(raw) && location.hash.startsWith("#/")) {
+    if (raw && (!HAN.test(raw) || splitTyped(raw)) && location.hash.startsWith("#/")) {
       history.replaceState(null, "", location.pathname + location.search);
       stopWriter();
     }
@@ -868,15 +1016,21 @@ $("form").addEventListener("submit", async (e) => {
   e.preventDefault();
   clearTimeout(timer);
   await runSearch(false);
-  if (candidates.length) {
+  const first = candidates[0];
+  if (first) {
     input.blur();
-    open(candidates[0].word);
+    learnPick(first);
+    if (!first.href) open(first.word);
+    else if (location.hash !== first.href) { fromSearch = true; location.hash = first.href; }
   }
 });
 
 $("cands").addEventListener("click", (e) => {
+  const take = e.target.closest("button.cand");
+  if (take) return takeWord(candidates[take.dataset.i]);
   const a = e.target.closest("a.cand");
   if (!a) return;
+  if (candidates[a.dataset.i]) learnPick(candidates[a.dataset.i]);
   setExpanded(false);
   $("cands").classList.remove("grid");
   input.blur();

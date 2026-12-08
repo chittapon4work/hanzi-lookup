@@ -193,6 +193,7 @@ def han_key(text):
 
 def load_lexicon():
     cedict, _ = build.load_cedict()
+    build.fix_readings(cedict)
     hsk = build.load_hsk()
     uni = unihan_fields({"kHanyuPinlu", "kMandarin", "kTGH"})
     tgh = set(uni["kTGH"])
@@ -642,7 +643,6 @@ def main():
         ap.add_argument(f"--w-{name}", type=float, default=w, help=f"weight of {name} (default {w})")
     ap.add_argument("--corpora", default=",".join(CORPORA), help="corpora to use (for quick test builds)")
     ap.add_argument("--no-stamp", action="store_true", help="do not update the data version")
-    ap.add_argument("--kn", action="store_true", help="Kneser-Ney lower order")
     ap.add_argument("--out", help="write the model here instead of data/ime (for tuning)")
     args = ap.parse_args()
     if args.out:
@@ -696,9 +696,6 @@ def main():
 
     log("model")
     c1, bk, bc = weighted(counts, weights)
-    if args.kn:
-        # Kneser-Ney: how many different words come before w
-        c1 = np.bincount(bk & 0xFFFFF, minlength=len(vocab) + 1).astype(np.float64)
     lp_uni = unigram(vocab, c1, jieba)
     # word ids by probability (0 stays the sentence boundary)
     order = np.r_[0, 1 + np.argsort(-lp_uni[1:], kind="stable")]
@@ -711,6 +708,9 @@ def main():
 
     sources_info = {n: {"weight": weights[n], "sentences": int(counts[n][0])} for n in CORPORA}
     info = write_model(vocab, lex, lp_uni, keys, nlp, la, sources_info)
+    if not args.out:
+        (ROOT / "licenses").mkdir(exist_ok=True)
+        shutil.copyfile(IME_RAW / "jieba-LICENSE", ROOT / "licenses" / "jieba-MIT.txt")
 
     sizes = {p.name: (p.stat().st_size, len(gzip.compress(p.read_bytes(), 9))) for p in sorted(OUT.iterdir())}
     raw_total = sum(s for s, _ in sizes.values())

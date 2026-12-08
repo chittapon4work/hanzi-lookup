@@ -5,13 +5,13 @@
    - Data files are stored per data version, and only accepted while the site
      still serves that version.
    tools/stamp.py writes the two version numbers. */
-const APP_VERSION = "da323220f6";
-const DATA_VERSION = "2f23e3b504";
+const APP_VERSION = "acc4033652";
+const DATA_VERSION = "1cf136a337";
 
 const SHELL = "hanzi-app-" + APP_VERSION;
 const DATA = "hanzi-words-" + DATA_VERSION;
 const ASSETS = [
-  `style.css?v=${APP_VERSION}`, `i18n.js?v=${APP_VERSION}`, `app.js?v=${APP_VERSION}`,
+  `style.css?v=${APP_VERSION}`, `i18n.js?v=${APP_VERSION}`, `ime.js?v=${APP_VERSION}`, `app.js?v=${APP_VERSION}`,
   `vendor/hanzi-writer.min.js?v=${APP_VERSION}`, `data/version.js?v=${DATA_VERSION}`,
   "manifest.webmanifest", "icons/icon-192.png",
 ];
@@ -87,7 +87,7 @@ self.addEventListener("fetch", (event) => {
   if (request.mode === "navigate") {
     // other addresses, such as the licence files, go to the network as usual
     if (url.pathname === ROOT || url.pathname === ROOT + "index.html") event.respondWith(shell(request, "index.html"));
-  } else if (/\/data\/((d|py|strokes)\/[^/]+|meta)\.json$/.test(url.pathname)) {
+  } else if (/\/data\/((d|py|strokes|ime)\/[^/]+|meta)\.json$/.test(url.pathname)) {
     if (!url.searchParams.has("now")) event.respondWith(data(request, url.searchParams.get("v")));
   } else {
     event.respondWith(shell(request, request));

@@ -149,6 +149,11 @@
       for (let d = 0; d < 4; d++) { S[d][r] = eSyl[4 * i + d]; T[4 * r + d] = eTone[4 * i + d]; }
       EW[r] = eWord[i]; EP[r] = ePen[i];
     }
+    // the usual reading of each word
+    const best = new Int32Array(V).fill(-1);
+    for (let r = 0; r < n; r++) {
+      if (best[EW[r]] < 0 || EP[r] < EP[best[EW[r]]]) best[EW[r]] = r;
+    }
 
     // bigrams: rows of (next word, -ln P), backoff per word
     const NB = info.counts.bigrams;
@@ -180,7 +185,7 @@
       }
     }
     return {
-      info, syl, sylId, prefix, words, wordId, uni, S, T, EW, EP, n,
+      info, syl, sylId, prefix, words, wordId, uni, S, T, EW, EP, n, best,
       rowStart, rowEnd, alpha, bW, bQ, LP, buildMs: Date.now() - t0,
     };
   }
@@ -553,6 +558,31 @@
     return { input: s, words, sentence: words.map((p) => p.w).join(""), first: cands, alts, score: top.score, ms: Date.now() - t0 };
   }
 
+  /** Chinese text split into words, the most frequent split; each with its usual reading. */
+  function segment(text) {
+    const cs = Array.from(String(text));
+    if (!M) return cs.length ? [{ w: cs.join(""), py: "" }] : [];
+    const n = cs.length;
+    const cost = new Float64Array(n + 1).fill(Infinity);
+    const from = new Int32Array(n + 1);
+    cost[0] = 0;
+    for (let i = 0; i < n; i++) {
+      for (let L = 1; L <= 4 && i + L <= n; L++) {
+        const w = M.wordId.get(cs.slice(i, i + L).join(""));
+        if (w === undefined && L > 1) continue;
+        const c = cost[i] + (w === undefined ? 25 : -M.uni[w]);
+        if (c < cost[i + L]) { cost[i + L] = c; from[i + L] = i; }
+      }
+    }
+    const out = [];
+    for (let j = n; j > 0; j = from[j]) {
+      const w = cs.slice(from[j], j).join("");
+      const id = M.wordId.get(w);
+      out.push({ w, py: id !== undefined && M.best[id] >= 0 ? reading(M.best[id]) : "" });
+    }
+    return out.reverse();
+  }
+
   function reading(k) {
     const out = [];
     for (let d = 0; d < 4; d++) {
@@ -588,7 +618,7 @@
   }
 
   root.HanziIME = {
-    load, decode, learn, forget, setStore, normalize, mark, config: C,
+    load, decode, learn, forget, setStore, normalize, mark, segment, config: C,
     get ready() { return !!M; },
     get model() { return M; },
     has(word) { return !!M && M.wordId.has(word); },

@@ -2,6 +2,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import vm from "node:vm";
+import zlib from "node:zlib";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
@@ -29,6 +30,7 @@ const ctx = vm.createContext({
   },
 });
 vm.runInContext(read("i18n.js"), ctx);
+vm.runInContext(read("ime.js"), ctx);
 vm.runInContext(read("app.js"), ctx);
 const app = (code) => vm.runInContext(code, ctx);
 
@@ -232,6 +234,67 @@ reads("刚刚", "gāng gāng");
 }
 reads("照片儿", "zhào piàn r");
 reads("女儿", "nǚ ér", /(?!)/);
+
+// whole sentences typed in pinyin (ime.js with the model in data/ime)
+{
+  await app("HanziIME.setStore(localStorage); HanziIME.load(getJSON)");
+  const dec = (q, opts = {}) => app(`HanziIME.decode(${JSON.stringify(q)}, ${JSON.stringify(opts)})`);
+  const said = (q) => dec(q).sentence;
+  const same = (name, got, want) => check(name, got === want, got);
+  same("sentence: woxiangqushitang", said("woxiangqushitang"), "我想去食堂");
+  same("sentence: jintiantianqihenhao", said("jintiantianqihenhao"), "今天天气很好");
+  same("sentence: spaces and tone digits", said("wo3 xiang3 qu4 shi2tang2"), "我想去食堂");
+  same("sentence: xi'an is two syllables", said("xi'an"), "西安");
+  same("sentence: woqu xi'an", said("woqu xi'an"), "我去西安");
+  same("sentence: fan'gan, not fang an", said("fan'gan"), "反感");
+  same("sentence: half-typed last syllable", said("woxiangq"), "我想去");
+  check("sentence: xian offers 先 and 西安", ["先", "西安"].every((w) => dec("xian").first.some((f) => f.w === w)), dec("xian").first.map((f) => f.w));
+  same("sentence: initials", said("nh"), "你好");
+  same("sentence: tone digit", said("ma3"), "马");
+  same("sentence: v is ü", said("lvse"), "绿色");
+  same("sentence: nothing for non-pinyin", dec("123"), null);
+  const firstWords = dec("woxiangqushitang").first.map((f) => f.w);
+  check("sentence: first-word candidates", firstWords[0] === "我" && firstWords.length > 5, firstWords);
+  same("sentence: context word before", app(`HanziIME.decode("qushitang", { prev: "想" }).sentence`), "去食堂");
+  same("segment of typed Chinese", app(`HanziIME.segment("我想去食堂").map((p) => p.w + ":" + p.py).join(" ")`),
+    "我:wo3 想:xiang3 去:qu4 食堂:shi2 tang2");
+
+  // picked words come first next time, only on this device
+  same("learning: before", said("tamenzaina"), "他们在哪");
+  app(`HanziIME.learn(["她们", "在", "哪"]); HanziIME.learn(["她们", "在", "哪"])`);
+  same("learning: picked sentence wins", said("tamenzaina"), "她们在哪");
+  check("learning: kept in localStorage", (app(`localStorage.getItem("ime-user-v1")`) || "").includes("她们"));
+  app("HanziIME.forget()");
+  same("learning: forget", said("tamenzaina"), "他们在哪");
+
+  // speed: 20 syllables
+  const long = "jintiantianqihenhaowomenyiqiqugongyuansanburanhouchifanba";
+  dec(long);
+  const t0 = performance.now();
+  for (let i = 0; i < 20; i++) dec(long);
+  const ms = (performance.now() - t0) / 20;
+  check("sentence: 20 syllables under 50 ms", ms < 50, ms);
+
+  // download budget of the model
+  const dir = path.join(root, "data/ime");
+  const gz = fs.readdirSync(dir).reduce((n, f) => n + zlib.gzipSync(fs.readFileSync(path.join(dir, f)), { level: 9 }).length, 0);
+  check("model under 3 MB gzipped", gz < 3e6, gz);
+
+  // the candidate bar
+  const bar = async (q, han = "") => app(`searchPinyin(${JSON.stringify(q)}).then((f) => sentenceCandidates(f, ${JSON.stringify(q)}, ${JSON.stringify(han)}))`);
+  const s1 = await bar("woxiangqushitang");
+  check("bar: sentence first, as a link", s1[0].word === "我想去食堂" && s1[0].href === "#/s/" + encodeURIComponent("我 想 去 食堂"), s1[0]);
+  check("bar: then words for the start", s1[1].word === "我" && s1[1].rest === "xiangqushitang", s1[1]);
+  check("bar: sentence pinyin", s1[0].py === "wǒ xiǎng qù shí táng", s1[0].py);
+  for (const q of ["nihao", "nh", "ma3", "lv", "zhongguo"]) {
+    const c = await bar(q);
+    check(`bar: ${q} stays a word list`, !c[0].words && c[0].word === (await top(q))[0], c[0]);
+  }
+  check("bar: Chinese then pinyin", JSON.stringify(app(`splitTyped("我想qushitang")`)) === JSON.stringify(["我想", "qushitang"]));
+  check("bar: only Chinese, or only pinyin", app(`splitTyped("我想去")`) === null && app(`splitTyped("nihao")`) === null);
+  const s2 = await bar("qushitang", "我想");
+  check("bar: typed Chinese stays in the sentence", s2[0].word === "我想去食堂" && s2[1].han === "我想", s2[0]);
+}
 
 // scroll lock: the board takes touches only while practising
 const classes = new Set();
