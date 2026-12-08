@@ -76,6 +76,7 @@ const STRINGS = {
     crCommonNote: "จากช่อง kTGH ของ Unihan",
     crCode: "โค้ดของเว็บนี้",
     crOwn: "คำแปลไทยเป็นของโครงการนี้ เผยแพร่ภายใต้ CC BY-SA 4.0 เช่นเดียวกับข้อมูลพจนานุกรม",
+    crRussian: "คำแปลรัสเซียแปลขึ้นสำหรับโครงการนี้โดยใช้เครื่องช่วยแปล ยังไม่ผ่านการตรวจโดยเจ้าของภาษา เผยแพร่ภายใต้ CC BY-SA 4.0 เช่นเดียวกับข้อมูลที่ดัดแปลง",
   },
   en: {
     appName: "Hanzi lookup",
@@ -147,6 +148,7 @@ const STRINGS = {
     crCommonNote: "From the kTGH field of Unihan",
     crCode: "Code of this site",
     crOwn: "The Thai meanings are by this project, shared under CC BY-SA 4.0 like the dictionary data",
+    crRussian: "The Russian meanings are a machine-assisted translation made for this project, not checked by a native speaker, shared under CC BY-SA 4.0 like the derived data",
   },
   ru: {
     appName: "Поиск иероглифов",
@@ -218,6 +220,7 @@ const STRINGS = {
     crCommonNote: "Из поля kTGH базы Unihan",
     crCode: "Код этого сайта",
     crOwn: "Тайские значения подготовлены этим проектом и распространяются по лицензии CC BY-SA 4.0, как и словарные данные",
+    crRussian: "Русские значения переведены для этого проекта с помощью машинного перевода, не проверялись носителем языка и распространяются по лицензии CC BY-SA 4.0, как и производные данные",
   },
   fr: {
     appName: "Recherche de hanzi",
@@ -289,6 +292,7 @@ const STRINGS = {
     crCommonNote: "D’après le champ kTGH d’Unihan",
     crCode: "Code de ce site",
     crOwn: "Les définitions thaïes sont réalisées par ce projet et partagées sous licence CC BY-SA 4.0, comme les données du dictionnaire",
+    crRussian: "Les définitions russes sont une traduction assistée par machine réalisée pour ce projet, non vérifiée par un locuteur natif, partagée sous licence CC BY-SA 4.0 comme les données dérivées",
   },
 };
 

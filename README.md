@@ -72,6 +72,10 @@ while the first reading is also named, the whole line is shown above the
 readings. Words without a meaning in the chosen language show English with a
 note.
 
+Russian differs in one point: a tag also covers the untagged senses before it,
+back to the previous tag. A tag that differs from a dictionary reading only in
+tone, such as `(bo)`, stays visible under the reading spelled the same.
+
 ## Example sentences
 
 At build time up to 3 sentences are chosen per word and language, those with a

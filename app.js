@@ -490,36 +490,63 @@ function sentence({ text, pinyin, id, lang, translated }) {
       el("a", { href: `https://tatoeba.org/sentences/show/${id}`, target: "_blank", rel: "noopener" }, `Tatoeba #${id}`)));
 }
 
-// Thai, Russian and French meanings: one string per word and language.
-// A part ending in "(pinyin)" belongs to that reading,
-// the other parts to the first reading of the entry. Returns one text per reading shown,
-// or null when a part has no pinyin although the first reading is also named: then it
-// is unclear which reading the plain parts mean, and the line is shown whole.
-function splitSenses(text, own, readings) {
+// Thai, Russian and French meanings: one string per word and language, senses
+// separated by ";". "(pinyin)" at the end of a sense says which reading it is:
+//   Thai, French: it covers that sense only; plain senses are of the first reading.
+//   Russian: it also covers the plain senses before it, back to the last tag.
+// Returns one text per reading shown, or null when plain senses are left for the
+// first reading although it is also named: then it is unclear which reading they
+// mean, and the line is shown whole.
+const GROUP_TAGS = new Set(["ru"]);
+
+// pinyin without tones, to recognise a neutral-tone form such as (bo) for bó
+const toneless = (py) => py.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+
+function splitSenses(text, own, readings, grouped) {
   const known = own.map((r) => r[0].toLowerCase());
   const shown = readings.map((r) => r[0]);
   const out = shown.map(() => []);
+  const first = known[0] || (shown[0] || "").toLowerCase();
+  const indexOf = (py) => {
+    const i = shown.indexOf(py);
+    return i >= 0 ? i : shown.findIndex((p) => p.toLowerCase() === py);
+  };
+  const add = (py, senses) => {
+    const i = indexOf(py);
+    if (i >= 0) out[i].push(...senses.filter(Boolean));
+  };
+  let waiting = []; // plain senses before a tag (grouped style)
   let plain = false;
   let namedFirst = false;
   for (let part of (text || "").split(";")) {
     part = part.trim();
     if (!part) continue;
-    let names = [known[0] || (shown[0] || "").toLowerCase()];
     const tag = part.match(/\s*\(([^()]+)\)$/);
     // "(háng)" or "(huò / huó)"; other brackets are part of the meaning
-    const tagged = tag ? tag[1].split("/").map((t) => t.trim().toLowerCase()) : [];
-    if (tagged.length && tagged.every((t) => known.includes(t))) {
-      names = tagged;
-      part = part.slice(0, tag.index);
-      namedFirst ||= names.includes(known[0]);
+    const tagged = tag ? tag[1].split("/").map((x) => x.trim().toLowerCase()) : [];
+    if (tagged.length && tagged.every((x) => known.includes(x))) {
+      namedFirst ||= tagged.includes(known[0]);
+      const senses = [...waiting, part.slice(0, tag.index)];
+      for (const py of tagged) add(py, senses);
     } else {
-      plain = true;
+      // a form that is not in the dictionary stays visible, under the reading
+      // spelled the same, preferably one that has no meaning yet
+      const same = tag ? known.filter((k) => toneless(k) === toneless(tag[1])) : [];
+      if (same.length) {
+        add(same.find((k) => indexOf(k) >= 0 && !out[indexOf(k)].length) || same[0], [...waiting, part]);
+      } else if (grouped) {
+        waiting.push(part);
+        continue;
+      } else {
+        plain = true;
+        add(first, [part]);
+      }
     }
-    for (const py of names) {
-      let i = shown.indexOf(py);
-      if (i < 0) i = shown.findIndex((p) => p.toLowerCase() === py);
-      if (i >= 0 && part) out[i].push(part);
-    }
+    waiting = [];
+  }
+  if (waiting.length) {
+    plain = true;
+    add(first, waiting);
   }
   if (plain && namedFirst) return null;
   return out.map((parts) => parts.join("; "));
@@ -530,7 +557,7 @@ function splitSenses(text, own, readings) {
    CC-CEDICT list is always shown. */
 function meaningPlan(rec, readings, lang) {
   const text = lang === "en" ? "" : (rec && rec[lang]) || "";
-  const split = splitSenses(text, (rec && rec.r) || [], readings);
+  const split = splitSenses(text, (rec && rec.r) || [], readings, GROUP_TAGS.has(lang));
   const own = split || readings.map(() => "");
   const whole = split ? null : text;
   return { own, whole, any: Boolean(whole) || own.some(Boolean) };
@@ -677,7 +704,8 @@ function about() {
         t("crCommonNote") + " · ", link("https://www.unicode.org/charts/unihan.html", "Unicode Unihan"), " · ",
         link("https://www.unicode.org/license.txt", "Unicode License")),
       item(t("crCode"), link("LICENSE", "MIT"))),
-    el("p", { class: "muted" }, t("crOwn"))));
+    el("p", { class: "muted" }, t("crOwn")),
+    el("p", { class: "muted" }, t("crRussian"))));
 }
 
 function route() {

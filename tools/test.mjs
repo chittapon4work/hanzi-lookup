@@ -109,6 +109,20 @@ is("no French: English only", plan(two, "fr"), { own: ["", ""], whole: null, any
 is("English chosen: no other language", plan(two, "en"), { own: ["", ""], whole: null, any: false });
 
 // example sentences: per language, English when there is no translation
+// Russian: a tag also covers the plain senses before it
+const ru = (text, own) => app(`JSON.stringify(meaningPlan(${JSON.stringify({ r: own.map((p) => [p]), ru: text })}, ${JSON.stringify(own.map((p) => [p]))}, "ru"))`);
+const own = (...texts) => ({ own: texts, whole: null, any: true });
+is("Russian tag closes its group", ru("идти; можно (xíng); ряд; отрасль (háng)", ["xíng", "háng"]), own("идти; можно", "ряд; отрасль"));
+is("Russian without tags goes to the first reading", ru("спасибо; благодарить", ["xièxie"]), own("спасибо; благодарить"));
+is("neutral tone form goes under the same spelling", ru("гадать (bǔ); редька (bo)", ["bǔ", "bó", "Bǔ"]), own("гадать", "редька (bo)", ""));
+is("neutral tone form of one reading", ru("братья (xiōng dì); младший брат (xiōng di)", ["xiōng dì"]), own("братья; младший брат (xiōng di)"));
+is("other brackets stay text", ru("я (разг.); он (tā)", ["wǒ", "tā"]), own("", "я (разг.); он"));
+for (const w of ["行", "了"]) {
+  const rec = await app(`lookup("${w}")`);
+  const got = app(`meaningPlan(${JSON.stringify(rec)}, ${JSON.stringify(rec.r)}, "ru")`);
+  check(`${w}: Russian is split by reading`, got.whole === null && got.own.filter(Boolean).length >= 2, got);
+}
+
 const sample = { ex: [["甲。", [], { en: ["a", 1] }, 11], ["乙。", [], { ru: ["б", 2], en: ["b", 3] }, 12]], xl: { ru: [1, 0], en: [0, 1] } };
 const shown = (lang) => app(`JSON.stringify(examplesFor(${JSON.stringify(sample)}, "${lang}").map((e) => [e.id, e.lang]))`);
 is("Russian sentences, then English", shown("ru"), [[12, "ru"], [11, "en"]]);
