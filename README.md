@@ -12,7 +12,7 @@ Needs Python 3.10 or newer, standard library only. One command:
 python tools/build.py
 ```
 
-It downloads the sources into `raw/` (not in git, about 40 MB) and writes
+It downloads the sources into `raw/` (not in git, about 57 MB) and writes
 `data/`, `vendor/`, `licenses/`, new keys in `data-src/th.json` and
 `raw/th-todo.tsv`. Use `--refresh` to download newer sources. `data/` is
 committed so that GitHub Pages needs no build step.
