@@ -896,7 +896,20 @@ async function showSentence(words, link) {
   if (!pinyin) {
     // opened from a link or the history: the first dictionary reading
     try {
-      pinyin = await Promise.all(words.map(async (w) => {
+      // unspaced Chinese (#/s/我不要) is cut into words as the sentence IME does
+      let said = [];
+      if (words.length === 1 && Array.from(words[0]).length > 1) {
+        startIME();
+        await imeLoading;
+        const ime = globalThis.HanziIME;
+        if (ime && ime.ready) {
+          const seg = ime.segment(words[0]);
+          words = seg.map((p) => p.w);
+          said = seg.map((p) => (p.py ? markAll(p.py) : ""));
+        }
+      }
+      pinyin = await Promise.all(words.map(async (w, i) => {
+        if (said[i]) return said[i];
         const rs = await readingsOf(w, await lookup(w));
         return rs.length ? rs[0][0].toLowerCase() : "";
       }));
