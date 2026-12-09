@@ -313,6 +313,29 @@ reads("女儿", "nǚ ér", /(?!)/);
     check(`sentence link ${text}: words`, seen && JSON.stringify(seen.w) === JSON.stringify(words), seen && seen.w);
     check(`sentence link ${text}: pinyin ${pinyin}`, seen && seen.p.filter(Boolean).join(" ") === pinyin, seen && seen.p);
   }
+
+  // 儿化 typed as a syllable of its own (naer), as on 9-key keyboards, or joined (nar)
+  for (const [q, want] of [["naer", "哪儿"], ["nar", "哪儿"], ["na'er", "哪儿"], ["na3er", "哪儿"], ["zheer", "这儿"], ["zher", "这儿"],
+    ["yidianer", "一点儿"], ["yidianr", "一点儿"], ["yihuier", "一会儿"], ["wanr", "玩儿"], ["youdianer", "有点儿"], ["yikuaier", "一块儿"]]) {
+    const c = await bar(q);
+    check(`erhua: ${q} -> ${want} first`, c[0].word === want && !c[0].words, c.slice(0, 4).map((x) => x.word));
+  }
+  check("erhua: naer also offers 那儿", (await top("naer", 3)).includes("那儿"), await top("naer", 3));
+  check("erhua: waner offers 玩儿", (await bar("waner")).slice(0, 3).some((c) => c.word === "玩儿"), (await bar("waner")).slice(0, 4).map((c) => c.word));
+  check("erhua: na3er4 is not 哪儿", !(await top("na3er4", 5)).includes("哪儿"), await top("na3er4", 5));
+  for (const [q, want] of [["erzi", "儿子"], ["nver", "女儿"], ["erqie", "而且"], ["er", "二"], ["dier", "第二"], ["ershi", "而是"]]) {
+    check(`er stays: ${q} -> ${want} first`, (await top(q))[0] === want, await top(q));
+  }
+  check("er stays: shier offers 十二", (await top("shier", 3)).includes("十二"), await top("shier", 3));
+  for (const [q, want] of [["nizainaer", "你在哪儿"], ["nizainar", "你在哪儿"], ["woqunaer", "我去哪儿"], ["zheerhenhao", "这儿很好"],
+    ["geiwoyidianer", "给我一点儿"], ["xianzaiyoudianer", "现在有点儿"], ["yihuierjian", "一会儿见"],
+    ["yiwaner", "一万二"], ["shiertian", "十二天"], ["tamendeerzi", "他们的儿子"], ["wodenver", "我的女儿"], ["ranerta", "然而他"]]) {
+    same(`erhua sentence: ${q}`, said(q), want);
+  }
+  const s3 = await bar("nizainaer");
+  check("erhua: sentence chip with nǎr", s3[0].words && s3[0].word === "你在哪儿" && app(`erhua(${JSON.stringify(s3[0].py)})`) === "nǐ zài nǎr", s3[0]);
+  const naerqu = dec("naerqu").first.find((f) => f.w === "哪儿");
+  check("erhua: picking 哪儿 leaves qu", naerqu && "naerqu".slice(naerqu.end) === "qu", naerqu);
 }
 
 // scroll lock: the board takes touches only while practising

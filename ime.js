@@ -11,6 +11,8 @@
   const C = {
     abbr: 1.5,              // nats for a syllable typed as its initial only (zg -> 中国)
     part: 0.5,              // nats for the half-typed last syllable
+    erhua: 0.25,            // nats for 儿 typed as "er" where it is said "r" (naer -> 哪儿); more
+                            // loses 现在有点儿, less turns 一万二 into 以玩儿
     end: 0.5,               // weight of "the sentence ends here"
     k: 20,                  // words kept per span of input
     kFirst: 60,             // ... for spans that start the input
@@ -304,6 +306,11 @@
         if (dc >= 49 && dc <= 53) { tone = dc - 48; e++; }
         const end = skipSep(s, e);
         if (id !== undefined) list.push({ lo: id, hi: id + 1, end, tone, pen: 0, inner: t === "r" });
+        // 儿化 typed as a syllable of its own (naer -> 哪儿), as 9-key keyboards allow
+        if (t === "er" && (!tone || tone === 2 || tone === 5) && M.sylId.has("r")) {
+          const r = M.sylId.get("r");
+          list.push({ lo: r, hi: r + 1, end, tone: 0, pen: C.erhua, inner: true });
+        }
         if (end === n && !tone) {
           const lo = id !== undefined ? id + 1 : pr[0];
           if (lo < pr[1]) list.push({ lo, hi: pr[1], end, tone: 0, pen: C.part });
