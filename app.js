@@ -592,8 +592,8 @@ function strokeSection(chars) {
       outlineColor: dark ? "#55504b" : "#d9d4cc",
       drawingColor: dark ? "#8ab4f8" : "#1a56db",
       drawingWidth: Math.round(size / 12),
-      strokeAnimationSpeed: 1,
-      delayBetweenStrokes: 250,
+      strokeAnimationSpeed: 0.5,
+      delayBetweenStrokes: 600,
       charDataLoader: () => data,
     });
     const w = writer;
