@@ -235,3 +235,42 @@ a.badge:hover, a.badge:focus-visible { text-decoration: underline; }
 .hsk-more[hidden] { display: none; }
 .hsk-word.long a { grid-template-columns: 1fr; }
 .hsk-word.long .zh { grid-row: auto; }
+
+/* flashcards */
+.cards .lead { margin: 0 0 12px; color: var(--muted); }
+.pickset { border: 0; padding: 0; margin: 0 0 14px; }
+.pickset legend { font-weight: 600; padding: 0; margin-bottom: 6px; }
+.picks { display: flex; flex-wrap: wrap; gap: 8px; }
+.picks.col { flex-direction: column; }
+.pick { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; min-width: 56px; padding: 6px 14px; border: 1px solid var(--line); border-radius: 10px; cursor: pointer; }
+.pick.wide { width: 100%; box-sizing: border-box; }
+.pick:has(input:checked) { background: var(--accent-soft); border-color: var(--text); }
+.pick input { width: 20px; height: 20px; margin: 0; }
+.card-actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 14px 0 0; align-items: center; }
+.card-actions button { min-height: 48px; padding: 8px 18px; font-size: 1rem; }
+.card-actions.two { display: grid; grid-template-columns: 1fr 1fr; }
+.card-actions[hidden] { display: none; }
+.card-actions .ok { border-color: #2e7d32; }
+.card-actions .no { border-color: #b3261e; }
+.card-actions .link, .card-top .link { min-height: 44px; background: none; border: 0; color: var(--accent); text-decoration: underline; cursor: pointer; }
+.card-top { display: flex; justify-content: space-between; align-items: center; }
+.card-count { font-weight: 600; font-variant-numeric: tabular-nums; }
+.progress { height: 8px; border-radius: 99px; background: var(--line); overflow: hidden; margin: 4px 0 14px; }
+.progress-fill { height: 100%; background: var(--accent); }
+.flashcard { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 260px; padding: 20px; box-sizing: border-box; border: 2px solid var(--line); border-radius: 16px; background: var(--bg, #fff); color: inherit; text-align: center; cursor: pointer; font: inherit; }
+.flashcard.flipped { cursor: default; }
+.flashcard:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.face-front, .face-back { display: flex; flex-direction: column; align-items: center; gap: 8px; max-width: 100%; }
+.face-front.small { font-size: .7em; color: var(--muted); }
+.face-front.small .card-hanzi { font-size: 2rem; }
+.face-back { padding-top: 10px; border-top: 1px solid var(--line); width: 100%; }
+.card-hanzi { margin: 0; font-size: clamp(3.5rem, 18vw, 6rem); line-height: 1.15; overflow-wrap: anywhere; }
+.card-pinyin { margin: 0; font-size: 1.7rem; }
+.card-meaning { margin: 0; font-size: 1.3rem; overflow-wrap: anywhere; }
+.card-meaning.small { font-size: 1rem; color: var(--muted); }
+.card-hint { text-align: center; margin: 10px 0 0; }
+.missed-words { list-style: none; margin: 0; padding: 0; }
+.missed-words a { display: grid; grid-template-columns: 4.5rem 1fr; column-gap: 10px; align-items: center; min-height: 52px; padding: 6px 4px; border-bottom: 1px solid var(--line); color: inherit; text-decoration: none; }
+.missed-words .zh { grid-row: 1 / 3; font-size: 1.5rem; }
+.hsk-cards-link { margin: 0 0 12px; }
+@media (min-width: 900px) { .flashcard { min-height: 340px; } .card-hanzi { font-size: 7rem; } }

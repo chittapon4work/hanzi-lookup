@@ -1103,6 +1103,9 @@ function home() {
     el("a", { class: "hsk-card", href: "#/hsk" },
       el("span", { class: "icon", "aria-hidden": "true" }, "📚"),
       el("span", {}, el("strong", {}, t("hskTitle")), el("br"), t("hskCardText"))),
+    el("a", { class: "hsk-card", href: "#/cards" },
+      el("span", { class: "icon", "aria-hidden": "true" }, "🃏"),
+      el("span", {}, el("strong", {}, t("cardsTitle")), el("br"), t("cardsHomeText"))),
     el("h3", {}, t("welcomeTry")),
     el("div", { class: "chips" },
       entry("#/w/" + encodeURIComponent("你好"), "你好", "nǐ hǎo"),
@@ -1128,7 +1131,8 @@ function hskPage(level) {
   document.title = (level ? hskName(level) + " · " : "") + t("hskTitle") + " · " + t("appName");
   const draw = () => {
     if (no !== routeNo) return;
-    const head = [el("h2", {}, t("hskTitle")), level ? null : el("p", { class: "lead" }, t("hskLead")), bar(level)];
+    const head = [el("h2", {}, t("hskTitle")), level ? null : el("p", { class: "lead" }, t("hskLead")),
+      el("p", { class: "hsk-cards-link" }, el("a", { href: "#/cards" }, "🃏 " + t("cardsLinkText"))), bar(level)];
     const card = el("section", { class: "card hsk" }, head);
     main.replaceChildren(card);
     return card;
@@ -1178,6 +1182,198 @@ function hskPage(level) {
     load();
   }).catch(fail);
 }
+
+/* ---------- flashcards ---------- */
+
+const CARDKEY = "hanzi-cards";        // chosen levels, mode and number of cards
+const MISSKEY = "hanzi-cards-missed"; // rows of the words that were missed, kept on this device only
+const MISS_MAX = 300;
+const CARD_COUNTS = [10, 20, 50];
+let cardKeys = null; // Space flips the card while a session is on screen
+
+function readStore(key, fallback) {
+  try { const v = JSON.parse(localStorage.getItem(key)); return v == null ? fallback : v; } catch (e) { return fallback; }
+}
+function writeStore(key, value) {
+  try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) { /* storage turned off */ }
+}
+const shuffled = (list) => {
+  const a = list.slice();
+  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+};
+
+function cardsPage() {
+  const no = ++routeNo;
+  document.title = t("cardsTitle") + " · " + t("appName");
+  window.scrollTo(0, 0);
+  cardKeys = null;
+  const saved = readStore(CARDKEY, {});
+  const settings = {
+    levels: Array.isArray(saved.levels) && saved.levels.length ? saved.levels.filter((n) => n >= 1 && n <= 7) : [1],
+    mode: [1, 2, 3].includes(saved.mode) ? saved.mode : 1,
+    count: CARD_COUNTS.includes(saved.count) ? saved.count : 20,
+  };
+  const card = el("section", { class: "card cards" });
+  main.replaceChildren(card);
+  const stillHere = () => no === routeNo;
+  const missedRows = () => readStore(MISSKEY, []).filter((r) => Array.isArray(r) && r.length === 6);
+
+  const settingsScreen = () => {
+    cardKeys = null;
+    const levelBox = (n) => {
+      const input = el("input", { type: "checkbox", value: String(n), ...(settings.levels.includes(n) ? { checked: "" } : {}) });
+      input.checked = settings.levels.includes(n);
+      input.addEventListener("change", () => {
+        settings.levels = settings.levels.filter((x) => x !== n);
+        if (input.checked) settings.levels.push(n);
+        warn.hidden = true;
+      });
+      return el("label", { class: "pick" }, input, el("span", {}, n === 7 ? "7–9" : String(n)));
+    };
+    const radio = (name, value, text, current, onPick) => {
+      const input = el("input", { type: "radio", name, value: String(value) });
+      input.checked = current === value;
+      input.addEventListener("change", () => onPick(value));
+      return el("label", { class: "pick wide" }, input, el("span", {}, text));
+    };
+    const warn = el("p", { class: "hint", hidden: true, role: "alert" }, t("cardsPickLevel"));
+    const missed = missedRows();
+    card.replaceChildren(
+      el("h2", {}, t("cardsTitle")),
+      el("p", { class: "lead" }, t("cardsLead")),
+      el("fieldset", { class: "pickset" }, el("legend", {}, t("cardsLevels")),
+        el("div", { class: "picks" }, [1, 2, 3, 4, 5, 6, 7].map(levelBox))),
+      el("fieldset", { class: "pickset" }, el("legend", {}, t("cardsMode")),
+        el("div", { class: "picks col" }, [1, 2, 3].map((m) => radio("cmode", m, t("cardsMode" + m), settings.mode, (v) => { settings.mode = v; })))),
+      el("fieldset", { class: "pickset" }, el("legend", {}, t("cardsCount")),
+        el("div", { class: "picks" }, CARD_COUNTS.map((n) => radio("ccount", n, String(n), settings.count, (v) => { settings.count = v; })))),
+      warn,
+      el("div", { class: "card-actions" },
+        el("button", { type: "button", class: "primary", onclick: () => {
+          if (!settings.levels.length) { warn.hidden = false; return; }
+          writeStore(CARDKEY, settings);
+          start(null);
+        } }, t("cardsStart")),
+        missed.length ? el("button", { type: "button", onclick: () => { writeStore(CARDKEY, settings); start(missed); } },
+          t("cardsStartMissed", { n: missed.length })) : null,
+        missed.length ? el("button", { type: "button", class: "link", onclick: () => { writeStore(MISSKEY, []); settingsScreen(); } }, t("cardsClearMissed")) : null),
+      el("p", { class: "hsk-cards-link" }, el("a", { href: "#/hsk" }, t("hskTitle"))));
+  };
+
+  const start = async (given) => {
+    let rows = given;
+    if (!rows) {
+      card.replaceChildren(el("p", { class: "hint" }, "…"));
+      try {
+        const m = await meta();
+        const parts = [];
+        for (const level of settings.levels) {
+          for (let i = 0; i < Math.ceil(((m.hsk || {})[level] || 0) / HSK_CHUNK); i++) parts.push(getJSON(`data/hsk/${level}-${i}.json`));
+        }
+        rows = (await Promise.all(parts)).flat();
+      } catch (e) {
+        if (stillHere()) card.replaceChildren(el("p", { class: "hint" }, t("cardsLoadFail")), el("button", { type: "button", onclick: settingsScreen }, t("cardsBack")));
+        return;
+      }
+      if (!stillHere()) return;
+    }
+    rows = rows.filter((r) => hskMeaning(r));
+    session(shuffled(rows).slice(0, settings.count), Boolean(given));
+  };
+
+  const session = (deck, isReview) => {
+    const total = deck.length;
+    const queue = deck.slice();
+    const missedNow = new Set();
+    let known = 0, flipped = false;
+    const stored = () => missedRows();
+    const remember = (row, ok) => {
+      let list = stored().filter((r) => r[0] !== row[0]);
+      if (!ok) list.unshift(row);
+      else if (missedNow.has(row[0])) list.unshift(row); // missed in this round: still worth another look
+      writeStore(MISSKEY, list.slice(0, MISS_MAX));
+    };
+
+    const prompt = (row) => {
+      const hanzi = el("p", { class: "card-hanzi", lang: "zh-CN" }, row[0]);
+      const pinyin = el("p", { class: "card-pinyin" }, row[1]);
+      const meaning = el("p", { class: "card-meaning" }, hskMeaning(row));
+      const mode = settings.mode;
+      const front = mode === 2 ? [meaning] : [hanzi];
+      const back = mode === 1 ? [pinyin, meaning] : mode === 2 ? [hanzi, pinyin] : [pinyin, meaning.cloneNode(true)];
+      if (mode === 3) back[1].classList.add("small");
+      return { front, back };
+    };
+
+    const finish = () => {
+      cardKeys = null;
+      const list = deck.filter((r) => missedNow.has(r[0]));
+      card.replaceChildren(
+        el("h2", {}, t("cardsDone")),
+        el("p", { class: "lead" }, t("cardsSummary", { n: total - list.length, total })),
+        ...(list.length
+          ? [el("h3", {}, t("cardsMissedTitle")),
+             el("ul", { class: "missed-words" }, list.map((r) => el("li", {},
+               el("a", { href: wordLink(r[0]) }, el("span", { class: "zh", lang: "zh-CN" }, r[0]),
+                 el("span", { class: "hsk-py" }, r[1]), el("span", { class: "hsk-mean" }, hskMeaning(r))))))]
+          : [el("p", { class: "ok" }, "🎉 " + t("cardsNoMissed"))]),
+        el("div", { class: "card-actions" },
+          el("button", { type: "button", class: "primary", onclick: () => (isReview ? start(missedRows()) : start(null)) }, t("cardsAgain")),
+          el("button", { type: "button", onclick: settingsScreen }, t("cardsBack"))));
+      window.scrollTo(0, 0);
+    };
+
+    const show = () => {
+      if (!stillHere()) return;
+      if (!queue.length) return finish();
+      const row = queue[0];
+      const { front, back } = prompt(row);
+      flipped = false;
+      const flip = () => {
+        flipped = true;
+        face.replaceChildren(el("div", { class: "face-front small" }, front), el("div", { class: "face-back" }, back, speakButton(row[0])));
+        face.setAttribute("aria-label", row[0]);
+        actions.hidden = false;
+        hint.hidden = true;
+        face.classList.add("flipped");
+        known1.focus();
+      };
+      const face = el("button", { type: "button", class: "flashcard", "aria-label": t("cardsCardLabel"), onclick: () => { if (!flipped) flip(); } },
+        el("div", { class: "face-front" }, front));
+      const mark = (ok) => {
+        queue.shift();
+        if (ok) known++;
+        else { missedNow.add(row[0]); queue.splice(Math.min(queue.length, 3), 0, row); }
+        remember(row, ok);
+        show();
+      };
+      const known1 = el("button", { type: "button", class: "ok", onclick: () => mark(true) }, "✓ " + t("cardsKnown"));
+      const actions = el("div", { class: "card-actions two", hidden: true },
+        el("button", { type: "button", class: "no", onclick: () => mark(false) }, "✗ " + t("cardsUnknown")), known1);
+      const hint = el("p", { class: "muted card-hint" }, t("cardsFlip"));
+      const bar = el("div", { class: "progress", role: "progressbar", "aria-valuemin": "0", "aria-valuemax": String(total), "aria-valuenow": String(known) },
+        el("div", { class: "progress-fill", style: `width: ${total ? Math.round((known / total) * 100) : 0}%` }));
+      card.replaceChildren(
+        el("div", { class: "card-top" },
+          el("span", { class: "card-count" }, t("cardsProgress", { done: known, total })),
+          el("button", { type: "button", class: "link", onclick: settingsScreen }, t("cardsStop"))),
+        bar, face, hint, actions);
+      cardKeys = (e) => {
+        if (e.key !== " " || flipped) return;
+        const tag = (e.target && e.target.tagName) || "";
+        if (tag === "BUTTON" || tag === "A" || tag === "INPUT" || tag === "SELECT" || tag === "TEXTAREA") return;
+        e.preventDefault();
+        flip();
+      };
+    };
+    show();
+  };
+
+  settingsScreen();
+}
+
+if (document.addEventListener) document.addEventListener("keydown", (e) => { if (cardKeys) cardKeys(e); });
 
 function about() {
   const link = (href, text) => el("a", { href, target: "_blank", rel: "noopener" }, text);
@@ -1263,6 +1459,7 @@ function route() {
   document.title = t("pageTitle");
   if (hash === "#/about") about();
   else if (/^#\/hsk(\/[1-7])?$/.test(hash)) hskPage(hash === "#/hsk" ? 0 : Number(hash.slice(6)));
+  else if (hash === "#/cards") cardsPage();
   else home();
 }
 
