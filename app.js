@@ -706,6 +706,40 @@ function strokeSection(chars) {
     const w = writer;
     let step = 0;
 
+    // Strokes that are already written are kept as a plain SVG layer on top of the writer, so that
+    // "strokes 1..i-1" appear at once without any animation. HanziWriter has no call for that.
+    const base = document.createElementNS(SVGNS, "svg");
+    base.setAttribute("viewBox", `0 0 ${size} ${size}`);
+    base.setAttribute("aria-hidden", "true");
+    base.setAttribute("focusable", "false");
+    base.classList.add("sbase");
+    const baseG = document.createElementNS(SVGNS, "g");
+    const k = (size - 24) / 1024; // padding 12 on each side, as given to the writer
+    baseG.setAttribute("transform", `translate(12 12) scale(${k}) scale(1 -1) translate(0 -900)`);
+    baseG.setAttribute("fill", dark ? "#eeeae4" : "#222222");
+    base.append(baseG);
+    box.append(base);
+    let onScreen = -1; // strokes 1..onScreen are on screen for sure; -1 when not known
+    const showBase = (n) => {
+      baseG.replaceChildren(...data.strokes.slice(0, n).map((d) => {
+        const path = document.createElementNS(SVGNS, "path");
+        path.setAttribute("d", d);
+        return path;
+      }));
+    };
+    // draw stroke i after the ones before it: nothing is cleared when they are already there
+    const drawStroke = async (i, mine) => {
+      if (onScreen !== i) {
+        w.hideCharacter({ duration: 0 });
+        showBase(i);
+      }
+      onScreen = -1;
+      step = i + 1;
+      status.textContent = t("strokeOf", { i: i + 1, n: rec.n });
+      await w.animateStroke(i);
+      if (mine === picked) onScreen = i + 1;
+    };
+
     let practiceButton = null;
     const practising = (on) => {
       setScrollLock(box, on);
@@ -713,7 +747,7 @@ function strokeSection(chars) {
       practiceButton.setAttribute("aria-pressed", String(on));
     };
     let picked = 0; // counts taps on the boxes, so an older tap stops when a newer one comes
-    const reset = () => { picked++; w.cancelQuiz(); w.pauseAnimation(); step = 0; practising(false); };
+    const reset = () => { picked++; w.cancelQuiz(); w.pauseAnimation(); step = 0; practising(false); onScreen = -1; showBase(0); };
     const play = () => {
       reset();
       w.resumeAnimation();
@@ -721,32 +755,20 @@ function strokeSection(chars) {
       w.showOutline();
       w.animateCharacter();
     };
-    const one = async () => {
-      picked++;
-      w.cancelQuiz();
-      practising(false);
-      w.resumeAnimation();
-      if (step === 0 || step >= rec.n) {
-        step = 0;
-        await w.hideCharacter({ duration: 0 });
-      }
-      const i = step++;
-      status.textContent = t("strokeOf", { i: i + 1, n: rec.n });
-      w.animateStroke(i);
-    };
-    const pickStroke = async (i) => {
-      if (i >= rec.n) { picked++; play(); return; } // the last box: the whole animation
-      w.cancelQuiz();
-      practising(false);
-      w.resumeAnimation();
+    const one = () => {
       const mine = ++picked;
-      await w.hideCharacter({ duration: 0 });
-      // strokes 1..i-1 appear at once, then stroke i is drawn at the normal speed
-      for (let j = 0; j < i && mine === picked; j++) await w.animateStroke(j, { strokeAnimationSpeed: 100 });
-      if (mine !== picked) return;
-      step = i + 1;
-      status.textContent = t("strokeOf", { i: i + 1, n: rec.n });
-      w.animateStroke(i);
+      w.cancelQuiz();
+      practising(false);
+      w.resumeAnimation();
+      return drawStroke(step === 0 || step >= rec.n ? 0 : step, mine);
+    };
+    const pickStroke = (i) => {
+      if (i >= rec.n) { play(); return Promise.resolve(); } // the last box: the whole animation
+      const mine = ++picked;
+      w.cancelQuiz();
+      practising(false);
+      w.resumeAnimation();
+      return drawStroke(i, mine);
     };
     gridBody.replaceChildren(strokeGrid(data.strokes, pickStroke));
     gridPart.hidden = false;
