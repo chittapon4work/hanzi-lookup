@@ -294,6 +294,25 @@ reads("女儿", "nǚ ér", /(?!)/);
   check("bar: only Chinese, or only pinyin", app(`splitTyped("我想去")`) === null && app(`splitTyped("nihao")`) === null);
   const s2 = await bar("qushitang", "我想");
   check("bar: typed Chinese stays in the sentence", s2[0].word === "我想去食堂" && s2[1].han === "我想", s2[0]);
+
+  // a sentence link: unspaced Chinese is cut into words, spaced links stay as written
+  app(`globalThis.__seen = null; const __cells = sentenceCells; sentenceCells = (w, p) => { globalThis.__seen = { w, p }; return __cells(w, p); };`);
+  const page = async (hash) => {
+    app("globalThis.__seen = null; routeNo = routeNo");
+    await app(`showSentence(decodeURIComponent(${JSON.stringify(hash)}.slice(4)).split(" ").filter(Boolean), ${JSON.stringify(hash)})`);
+    return app("JSON.stringify(globalThis.__seen)");
+  };
+  const link = (s) => "#/s/" + encodeURIComponent(s);
+  for (const [text, words, pinyin] of [
+    ["我不要", ["我", "不要"], "wǒ bú yào"],
+    ["我想去食堂", ["我", "想", "去", "食堂"], "wǒ xiǎng qù shí táng"],
+    ["我 不要", ["我", "不要"], "wǒ bú yào"],
+    ["我 想 去 食堂", ["我", "想", "去", "食堂"], "wǒ xiǎng qù shí táng"],
+  ]) {
+    const seen = JSON.parse(await page(link(text)));
+    check(`sentence link ${text}: words`, seen && JSON.stringify(seen.w) === JSON.stringify(words), seen && seen.w);
+    check(`sentence link ${text}: pinyin ${pinyin}`, seen && seen.p.filter(Boolean).join(" ") === pinyin, seen && seen.p);
+  }
 }
 
 // scroll lock: the board takes touches only while practising
