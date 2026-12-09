@@ -11,8 +11,10 @@ const HW_SIZE = 256; // the coordinates that the matcher expects
 const pad = $("pad");
 const canvas = $("pad-canvas");
 const ink = canvas.getContext("2d");
-let strokes = [];
+let strokes = []; // what the matcher gets: whole numbers in the 256 box
 let stroke = null;
+let inks = []; // the same strokes as they are drawn: exact positions, every sample the device gave
+let inkNow = null;
 let matcher = null;
 let loading = false;
 let status = "";
@@ -69,25 +71,37 @@ function recognise() {
   showStatus(found.length ? "" : strokes.length ? "drawNone" : "drawHint");
 }
 
+// a curve through the middle of each pair of samples, so corners between them are rounded off
+function trace(points) {
+  ink.beginPath();
+  ink.moveTo(points[0][0], points[0][1]);
+  for (let i = 1; i < points.length - 1; i++) {
+    const [x, y] = points[i], [nx, ny] = points[i + 1];
+    ink.quadraticCurveTo(x, y, (x + nx) / 2, (y + ny) / 2);
+  }
+  const [x, y] = points[points.length - 1];
+  ink.lineTo(x, y);
+  ink.stroke();
+}
+
 function paint() {
+  // one canvas pixel for each screen pixel, as in a drawing app; never fewer than before
+  const size = Math.min(2048, Math.max(768, Math.ceil(canvas.clientWidth * (window.devicePixelRatio || 1))));
+  if (canvas.width !== size) canvas.width = canvas.height = size;
   const scale = canvas.width / HW_SIZE;
   ink.setTransform(scale, 0, 0, scale, 0, 0);
   ink.clearRect(0, 0, HW_SIZE, HW_SIZE);
   ink.strokeStyle = getComputedStyle(canvas).color;
   ink.lineWidth = 5;
   ink.lineCap = ink.lineJoin = "round";
-  for (const points of stroke ? [...strokes, stroke] : strokes) {
-    ink.beginPath();
-    ink.moveTo(points[0][0], points[0][1]);
-    for (const [x, y] of points.length > 1 ? points.slice(1) : points) ink.lineTo(x, y);
-    ink.stroke();
-  }
+  for (const points of inkNow ? [...inks, inkNow] : inks) trace(points);
   $("pad-undo").disabled = $("pad-clear").disabled = !strokes.length;
 }
 
 function clearPad() {
   strokes = [];
-  stroke = null;
+  inks = [];
+  stroke = inkNow = null;
   paint();
   recognise();
 }
@@ -102,11 +116,18 @@ function setPad(open) {
   loadMatcher();
 }
 
-function point(e) {
+// where the pointer is in the 256 box, not rounded
+function exact(e) {
   const box = canvas.getBoundingClientRect();
-  const at = (v) => Math.round(Math.max(0, Math.min(HW_SIZE - 1, v)));
+  const at = (v) => Math.max(0, Math.min(HW_SIZE - 1, v));
   return [at((e.clientX - box.left - canvas.clientLeft) * HW_SIZE / canvas.clientWidth),
     at((e.clientY - box.top - canvas.clientTop) * HW_SIZE / canvas.clientHeight)];
+}
+
+// for the matcher: the same position as a whole number
+function point(e) {
+  const [x, y] = exact(e);
+  return [Math.round(x), Math.round(y)];
 }
 
 canvas.addEventListener("pointerdown", (e) => {
@@ -114,24 +135,34 @@ canvas.addEventListener("pointerdown", (e) => {
   e.preventDefault();
   try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* not a live pointer */ }
   stroke = [point(e)];
+  inkNow = [exact(e)];
   paint();
 });
 
 canvas.addEventListener("pointermove", (e) => {
   if (!stroke || !e.isPrimary) return;
+  // a fast finger moves several steps between two events; the browser keeps them for drawing
+  const steps = e.getCoalescedEvents ? e.getCoalescedEvents() : [];
+  for (const step of steps.length ? steps : [e]) {
+    const q = exact(step), last = inkNow[inkNow.length - 1];
+    if (Math.hypot(q[0] - last[0], q[1] - last[1]) >= 0.25) inkNow.push(q);
+  }
   const p = point(e);
   const last = stroke[stroke.length - 1];
-  if (p[0] === last[0] && p[1] === last[1]) return;
-  stroke.push(p);
+  if (p[0] !== last[0] || p[1] !== last[1]) stroke.push(p);
   paint();
 });
 
 function endStroke(e) {
   if (!stroke || !e.isPrimary) return;
   // the matcher needs two points; a tap is a short dot
-  if (stroke.length === 1) stroke.push([stroke[0][0] + 2, stroke[0][1] + 2]);
+  if (stroke.length === 1) {
+    stroke.push([stroke[0][0] + 2, stroke[0][1] + 2]);
+    inkNow.push([inkNow[0][0] + 2, inkNow[0][1] + 2]);
+  }
   strokes.push(stroke);
-  stroke = null;
+  inks.push(inkNow);
+  stroke = inkNow = null;
   paint();
   recognise();
 }
@@ -140,10 +171,12 @@ canvas.addEventListener("pointercancel", endStroke);
 
 $("pad-undo").addEventListener("click", () => {
   strokes.pop();
+  inks.pop();
   paint();
   recognise();
 });
 $("pad-clear").addEventListener("click", clearPad);
+window.addEventListener("resize", () => { if (!pad.hidden) paint(); });
 $("pad-close").addEventListener("click", () => setPad(false));
 $("draw").addEventListener("click", () => setPad(pad.hidden));
 
