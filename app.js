@@ -976,7 +976,7 @@ function home() {
       entry("#/w/" + encodeURIComponent("你好"), "你好", "nǐ hǎo"),
       entry("#/w/" + encodeURIComponent("我们"), "我们", "wǒmen"),
       entry("#/s/" + encodeURIComponent("我想去食堂"), "我想去食堂", "wǒ xiǎng qù shítáng")),
-    el("p", { class: "sources" }, t("welcomeSources") + " ", el("a", { href: "#/about" }, t("navAbout")), ".")));
+    el("p", { class: "sources" }, t("welcomeSources") + " ", el("a", { href: "#/about" }, t("navAbout")), LANG === "th" ? "" : ".")));
   document.title = t("pageTitle");
 }
 
