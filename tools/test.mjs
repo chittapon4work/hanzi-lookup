@@ -384,6 +384,63 @@ for (const [ch, strokes] of Object.entries(drawn)) {
   check(`drawing ${ch} offers it in the first three`, found.slice(0, 3).includes(ch), found);
 }
 check("handwriting data is not loaded with the page", !read("index.html").includes("mmah"));
+
+// the ink on the drawing pad: smooth to look at, the same points for the matcher
+{
+  const nodes = {};
+  const node = (id) => nodes[id] ??= { id, hidden: false, value: "", children: [], listeners: {}, attrs: {}, replaceChildren() {}, blur() {}, setAttribute(k, v) { this.attrs[k] = v; },
+    addEventListener(type, f) { this.listeners[type] = f; }, classList: { toggle() {}, add() {}, remove() {} } };
+  const calls = [];
+  const paintCalls = () => calls.splice(0).map((c) => c[0]);
+  const pen = { setTransform: (...a) => calls.push(["setTransform", ...a]), clearRect() {}, beginPath: () => calls.push(["beginPath"]),
+    moveTo: (...a) => calls.push(["moveTo", ...a]), lineTo: (...a) => calls.push(["lineTo", ...a]),
+    quadraticCurveTo: (...a) => calls.push(["quadraticCurveTo", ...a]), stroke: () => calls.push(["stroke"]) };
+  const canvas = node("pad-canvas");
+  Object.assign(canvas, { width: 768, height: 768, clientWidth: 300, clientHeight: 300, clientLeft: 0, clientTop: 0,
+    getContext: () => pen, getBoundingClientRect: () => ({ left: 0, top: 0 }), setPointerCapture() {} });
+  const sent = [];
+  const hw = vm.createContext({
+    $: node, el: () => ({}), t: (k) => k, input: node("q"), HAN: /./, splitTyped: () => null, synced: "", timer: 0, runSearch() {},
+    getComputedStyle: () => ({ color: "#000" }), clearTimeout,
+    window: { devicePixelRatio: 1, addEventListener() {} },
+    HanziLookup: { init: (name, url, done) => done(true),
+      Matcher: class { match(chr, n, cb) { sent.push(chr.strokes); cb([]); } },
+      AnalyzedCharacter: class { constructor(strokes) { this.strokes = strokes; } } },
+  });
+  node("pad").hidden = true;
+  vm.runInContext(read("handwriting.js"), hw);
+  const L = canvas.listeners;
+  const ev = (x, y, more = []) => ({ isPrimary: true, button: 0, pointerId: 1, clientX: x, clientY: y, preventDefault() {},
+    getCoalescedEvents: () => more.map(([cx, cy]) => ({ clientX: cx, clientY: cy })) });
+  node("draw").listeners.click();
+  // a stroke of 4 events; the browser kept 3 steps behind each move
+  const path = [[30.4, 30.6], [60.2, 90.7], [120.5, 130.2], [200.9, 150.1]];
+  L.pointerdown(ev(...path[0]));
+  for (const [i, [x, y]] of path.slice(1).entries()) L.pointermove(ev(x, y, [[x - 2, y - 2], [x - 1, y - 1], [x, y]]));
+  L.pointerup(ev(...path[3]));
+  const want = path.map(([x, y]) => [Math.round(x * 256 / 300), Math.round(y * 256 / 300)]);
+  check("ink: the matcher gets one whole-number point for each event, as before", JSON.stringify(sent.at(-1)[0]) === JSON.stringify(want), sent.at(-1));
+  const first = paintCalls();
+  const painted = first.slice(first.lastIndexOf("setTransform"));
+  check("ink: drawn with curves, every kept step used", painted.filter((c) => c === "quadraticCurveTo").length === 1 + 9 - 2, painted);
+  check("ink: the line ends at the last point", painted.at(-2) === "lineTo", painted);
+  // a second stroke, then undo: the first one is drawn again as a curve
+  L.pointerdown(ev(10, 10)); L.pointermove(ev(100, 40, [[50, 20], [100, 40]])); L.pointermove(ev(150, 100)); L.pointerup(ev(150, 100));
+  calls.length = 0;
+  node("pad-undo").listeners.click();
+  const redraw = paintCalls();
+  check("ink: undo draws what is left, smoothly", redraw.filter((c) => c === "beginPath").length === 1 && redraw.includes("quadraticCurveTo"), redraw);
+  check("ink: undo keeps the matcher in step", sent.at(-1).length === 1, sent.at(-1).length);
+  // a tap is a dot
+  node("pad-clear").listeners.click(); calls.length = 0;
+  L.pointerdown(ev(100, 100)); L.pointerup(ev(100, 100));
+  check("ink: a tap is a short dot for both", sent.at(-1)[0].length === 2 && paintCalls().includes("lineTo"), sent.at(-1));
+  // sharp on a dense screen, never fewer pixels than before
+  hw.window.devicePixelRatio = 3; L.pointerdown(ev(5, 5)); L.pointerup(ev(5, 5));
+  check("ink: one canvas pixel for each screen pixel", canvas.width === 900 && canvas.height === 900, canvas.width);
+  hw.window.devicePixelRatio = 1; L.pointerdown(ev(5, 5)); L.pointerup(ev(5, 5));
+  check("ink: a plain screen keeps 768", canvas.width === 768, canvas.width);
+}
 check("handwriting data has its own cache", /k !== HW\)/.test(read("sw.js")) && /const HW_VERSION = "\w{10}";/.test(read("sw.js")));
 
 // the service worker keeps the handwriting data through an app update and offline
