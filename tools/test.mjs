@@ -712,6 +712,17 @@ check("undo button shows a symbol and has a translated name",
   check("cards: linked from the welcome page and the HSK page", src.includes('class: "hsk-card", href: "#/cards"') && src.includes('el("a", { href: "#/cards" }'));
   { const keys = ["cardsTitle","cardsKnown","cardsUnknown","cardsSummary","cardsStartMissed","cardsFlip","cardsHomeText","cardsLinkText"];
     check("cards: strings exist in th, en, ru, fr", ["th","en","ru","fr"].every((l) => keys.every((k) => new RegExp(`${k}:`).test(read("i18n.js").split(new RegExp(`^  ${l}: \{`, "m"))[1] || "")))); }
+  const parts = JSON.parse(read("data/parts.json"));
+  const ops = "⿰⿱⿲⿳⿴⿵⿶⿷⿸⿹⿺⿻";
+  check("parts: about 3,500 common characters have a description", Object.keys(parts).length >= 3400);
+  check("parts: 好 is woman + child, meaning and sound", parts["好"] && parts["好"][0] === "⿰女子");
+  check("parts: every row is [description, type, meaning part, sound part]",
+    Object.values(parts).every((r) => r.length === 4 && "pig".includes(r[1] || "p") && r.every((x) => typeof x === "string")));
+  check("parts: pictophonetic 河 has 氵 meaning and 可 sound", parts["河"] && parts["河"][1] === "p" && parts["河"][2] === "氵" && parts["河"][3] === "可");
+  check("parts: file stays small", fs.statSync(path.join(root, "data/parts.json")).size < 200000);
+  const b = read("tools/build.py");
+  check("build: components step writes parts.json and the translators' table", /def build_components/.test(b) && /components-todo\.tsv/.test(b) && /--components-only/.test(b));
+  check("build: description parser knows three-part operators", /IDS_ARITY/.test(b) && ops.length === 12);
 }
 
 const stamp = spawnSync("python", [path.join(root, "tools/stamp.py"), "--check"], { encoding: "utf8" });

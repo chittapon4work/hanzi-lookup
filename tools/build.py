@@ -3,6 +3,7 @@
 
     python tools/build.py              # download missing sources, then build
     python tools/build.py --refresh    # download all sources again first
+    python tools/build.py --components-only   # only data/parts.json (character parts) and raw/components-todo.tsv
 """
 import argparse
 import bz2
@@ -376,6 +377,153 @@ def load_radicals():
     return out
 
 
+# ---------------------------------------------------------------- components
+
+# Ideographic description characters of Make Me a Hanzi and how many parts each takes.
+IDS_ARITY = {c: 3 if c in "⿲⿳" else 2 for c in "⿰⿱⿲⿳⿴⿵⿶⿷⿸⿹⿺⿻"}
+
+# Radical forms used inside characters: form -> (the character it stands for, its Chinese name).
+RADICAL_FORMS = {
+    "氵": ("水", "三点水"), "亻": ("人", "单人旁"), "彳": ("", "双人旁"),
+    "忄": ("心", "竖心旁"), "扌": ("手", "提手旁"), "讠": ("言", "言字旁"),
+    "纟": ("糸", "绞丝旁"), "钅": ("金", "金字旁"), "饣": ("食", "食字旁"),
+    "艹": ("艸", "草字头"), "宀": ("", "宝盖头"), "辶": ("辵", "走之旁"),
+    "犭": ("犬", "反犬旁"), "衤": ("衣", "衣字旁"), "礻": ("示", "示字旁"),
+    "阝": ("阜/邑", "耳刀旁"), "刂": ("刀", "立刀旁"), "灬": ("火", "四点底"),
+    "罒": ("网", "四字头"), "攵": ("攴", "反文旁"), "牜": ("牛", "牛字旁"),
+    "疒": ("", "病字旁"), "冫": ("", "两点水"), "亠": ("", "京字头"),
+    "廴": ("", "建之旁"), "爫": ("爪", "爪字头"), "丷": ("", "八字头"),
+    "⺌": ("小", "小字头"), "冖": ("", "秃宝盖"), "勹": ("", "包字头"),
+    "印": ("", "单耳旁"), "耂": ("老", "老字头"), "⺮": ("竹", "竹字头"),
+    "歺": ("歹", "歹字旁"), "覀": ("西", "西字头"), "⻳": ("网", "四字头"), "⺗": ("心", "心字底"), "⺈": ("刀", "刀字头"), "⺊": ("卜", "卜字头"), "⺀": ("", "点"), "纚": ("糸", "绞丝旁"),
+    "氺": ("水", "水字底"), "⺼": ("肉", "肉字旁"), "肑": ("", "肉字旁"),
+}
+
+
+def parse_ids(seq):
+    """First-level parts of an ideographic description sequence: a list with a
+    character for a plain part, "" for an unknown part (？), None for a part that
+    is itself a description. Returns (operator, parts), or None when unusable."""
+    pos = 0
+
+    def node():
+        nonlocal pos
+        ch = seq[pos]
+        pos += 1
+        if ch in IDS_ARITY:
+            return (ch, [node() for _ in range(IDS_ARITY[ch])])
+        return "" if ch == "？" else ch
+
+    try:
+        tree = node()
+    except IndexError:
+        return None
+    if pos != len(seq) or isinstance(tree, str):
+        return None
+    return tree[0], [None if isinstance(p, tuple) else p for p in tree[1]]
+
+
+def is_radical_form(ch):
+    return ch in RADICAL_FORMS or "⺀" <= ch <= "⿟"
+
+
+def load_decompositions():
+    out = {}
+    with open(RAW / "mmh-dictionary.txt", encoding="utf-8") as fh:
+        for line in fh:
+            row = json.loads(line)
+            out[row["character"]] = row
+    return out
+
+
+_SHARD_CACHE = {}
+
+
+def data_record(word):
+    """The built entry of a word, read from data/d."""
+    i = shard_of(word)
+    if i not in _SHARD_CACHE:
+        _SHARD_CACHE[i] = json.loads((DATA / "d" / f"{i}.json").read_text(encoding="utf-8"))
+    return _SHARD_CACHE[i].get(word)
+
+
+def char_frequency():
+    """How often each character is written in the Tatoeba sentences."""
+    freq = collections.Counter()
+    for row in read_tsv_bz2("cmn_sentences.tsv.bz2"):
+        freq.update(c for c in row[2] if HAN.match(c))
+    return freq
+
+
+def build_components(common, char_freq=None):
+    """data/parts.json for the entry page, and raw/components-todo.tsv for translators.
+
+    parts.json: character -> [description sequence, type, semantic part, sound part],
+    type p = gives meaning and sound, i = joined ideas, g = picture, "" = unknown.
+    The TSV has one row per component found as a first-level part of a common character
+    (the 3,500 level-1 characters of 通用规范汉字表 and HSK 1-4)."""
+    dec = load_decompositions()
+    char_freq = char_freq or char_frequency()
+    hsk_chars = load_hsk_chars()
+    parts_json, users, role = {}, collections.defaultdict(list), collections.defaultdict(collections.Counter)
+    with_parts = 0
+    for ch in common:
+        row = dec.get(ch)
+        if not row:
+            continue
+        et = row.get("etymology") or {}
+        parsed = parse_ids(row.get("decomposition", ""))
+        kind = {"pictophonetic": "p", "ideographic": "i", "pictographic": "g"}.get(et.get("type"), "")
+        parts_json[ch] = [row["decomposition"], kind, et.get("semantic", ""), et.get("phonetic", "")]
+        if not parsed or not any(parsed[1]):
+            continue
+        with_parts += 1
+        for comp in dict.fromkeys(p for p in parsed[1] if p):
+            users[comp].append(ch)
+            if comp == et.get("semantic"):
+                role[comp]["semantic"] += 1
+            if comp == et.get("phonetic"):
+                role[comp]["phonetic"] += 1
+    write_json(DATA / "parts.json", parts_json)
+
+    def english(rec):
+        for r in (rec or {}).get("r", []):
+            for d in r[2]:
+                if not d.startswith("see also") and not d.startswith("variant of"):
+                    return re.sub(r"\s*\(CL:[^)]*\)", "", d)[:90]
+        return ""
+
+    def key(ch):
+        return (-char_freq.get(ch, 0), hsk_chars.get(ch, 9), ch)
+
+    rows = [["component", "radical_form", "stands_for", "name_zh", "pinyin", "english_now", "thai_now",
+             "n_common_chars", "examples", "as_meaning_part", "as_sound_part", "radical_of",
+             "meaning_th", "usage_th", "meaning_en", "usage_en", "meaning_ru", "usage_ru", "meaning_fr", "usage_fr"]]
+    n_radical = 0
+    for comp in sorted(users, key=lambda c: (-len(users[c]), c)):
+        stands, name = RADICAL_FORMS.get(comp, ("", ""))
+        own = data_record(comp)
+        base = data_record(stands) if len(stands) == 1 else None
+        d = dec.get(comp, {})
+        pinyin = (d.get("pinyin") or [""])[0] or (((own or {}).get("r") or [[""]])[0][0])
+        if not pinyin and base:
+            pinyin = base["r"][0][0] if base.get("r") else ""
+        thai = ((base or {}).get("th") or "") or (own or {}).get("th") or ""
+        english_now = (english(base) if base else "") or english(own) or d.get("definition", "")
+        radical = is_radical_form(comp)
+        n_radical += radical
+        examples = [c for c in sorted(users[comp], key=key) if c != comp][:5]
+        radical_of = sum(1 for c in users[comp] if dec.get(c, {}).get("radical") == comp)
+        rows.append([comp, "1" if radical else "0", stands, name, pinyin, english_now, thai,
+                     str(len(users[comp])), " ".join(examples),
+                     str(role[comp]["semantic"]), str(role[comp]["phonetic"]), str(radical_of)] + [""] * 8)
+    with open(RAW / "components-todo.tsv", "w", encoding="utf-8", newline="\n") as fh:
+        for row in rows:
+            fh.write("\t".join(c.replace("\t", " ").replace("\n", " ") for c in row) + "\n")
+    return {"components": len(rows) - 1, "radical_forms": n_radical, "common": len(common),
+            "with_parts": with_parts, "in_parts_json": len(parts_json)}
+
+
 # ---------------------------------------------------------------- segmentation
 
 class Segmenter:
@@ -605,8 +753,15 @@ def main():
     ap.add_argument("--refresh", action="store_true", help="download sources again")
     ap.add_argument("--lists-only", action="store_true",
                     help="only rebuild data/hsk/ (the word lists by HSK level) from the data already built")
+    ap.add_argument("--components-only", action="store_true",
+                    help="only rebuild data/parts.json and raw/components-todo.tsv from the data already built")
     args = ap.parse_args()
     download(args.refresh)
+    if args.components_only:
+        common = list(dict.fromkeys(load_standard_level1() + [c for c, lv in load_hsk_chars().items() if lv <= 4]))
+        log(str(build_components(common)))
+        log("data version " + stamp_version())
+        return
     if args.lists_only:
         meta = json.loads((DATA / "meta.json").read_text(encoding="utf-8"))
         meta["hsk"] = build_hsk_lists(built_record)
@@ -953,6 +1108,10 @@ def main():
         shards[shard_of(key)][key] = records[key]
     for i, shard in enumerate(shards):
         write_json(DATA / "d" / f"{i}.json", shard)
+
+    log("components")
+    common = list(dict.fromkeys(standard + [c for c, lv in hsk_chars.items() if lv <= 4]))
+    log(str(build_components(common, char_freq)))
 
     # ---- pinyin index ----------------------------------------------------
     log("pinyin index")
