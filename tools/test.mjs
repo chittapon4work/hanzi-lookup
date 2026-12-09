@@ -424,9 +424,9 @@ check("practice hint plays as slowly as the stroke order", /strokeHighlightSpeed
 }
 {
   const src = read("app.js");
-  check("grid: tapping box i first draws strokes 1..i-1 at once, then animates stroke i", /for \(let j = 0; j < i && mine === picked; j\+\+\) await w\.animateStroke\(j, \{ strokeAnimationSpeed: \d+ \}\);\s*if \(mine !== picked\) return;[\s\S]{0,160}w\.animateStroke\(i\);/.test(src));
-  check("grid: the done box plays the whole animation", /if \(i >= rec\.n\) \{ picked\+\+; play\(\); return; \}/.test(src) && /class: "sbox done"[^\n]*\n?[^\n]*onclick: \(\) => pick\(n\)/.test(src));
-  check("grid: a newer tap or button cancels an older one", (src.match(/picked\+\+/g) || []).length >= 3 && src.includes("const mine = ++picked;"));
+  check("grid: tapping box i draws strokes 1..i-1 as a still layer, then animates stroke i", /showBase\(i\);/.test(src) && /await w\.animateStroke\(i\);/.test(src) && !/strokeAnimationSpeed: \d+ \}\)/.test(src));
+  check("grid: the done box plays the whole animation", /if \(i >= rec\.n\) \{ play\(\); return Promise\.resolve\(\); \}/.test(src) && /class: "sbox done"[^\n]*\n?[^\n]*onclick: \(\) => pick\(n\)/.test(src));
+  check("grid: a newer tap or button cancels an older one", (src.match(/\+\+picked|picked\+\+/g) || []).length >= 3 && src.includes("const mine = ++picked;") && src.includes("if (mine === picked) onScreen"));
 }
 {
   // listen buttons
@@ -757,6 +757,13 @@ check("undo button shows a symbol and has a translated name",
   const tables = i18n.split(/^  (?:th|en|ru|fr): \{/m).slice(1);
   check("parts ui: labels exist in th, en, ru and fr", tables.length === 4 && tables.every((tb) => keys.every((k) => tb.includes(`    ${k}: `))), tables.length);
   check("parts ui: build merges the translators' file and writes comp-<lang>.json", /def load_component_texts/.test(read("tools/build.py")) && /components-filled\.tsv/.test(read("tools/build.py")) && /comp-\{lang\}\.json/.test(read("tools/build.py")));
+}
+
+{
+  const src = read("app.js");
+  check("stroke grid: earlier strokes appear at once, no fast replay", !/strokeAnimationSpeed: 100/.test(src) && /class.*sbase|classList\.add\("sbase"\)/.test(src) && /showBase\(i\)/.test(src));
+  check("stroke grid: nothing is cleared when the earlier strokes are already on screen", /if \(onScreen !== i\)/.test(src) && /onScreen = i \+ 1/.test(src));
+  check("stroke grid: the one-stroke button uses the same logic", /return drawStroke\(step === 0/.test(src));
 }
 
 const stamp = spawnSync("python", [path.join(root, "tools/stamp.py"), "--check"], { encoding: "utf8" });

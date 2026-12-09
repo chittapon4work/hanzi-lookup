@@ -130,6 +130,7 @@ main { padding-top: 12px; padding-bottom: calc(40px + env(safe-area-inset-bottom
 .writer:not(.practicing) svg { pointer-events: none; }
 .writer.practicing { touch-action: none; border-color: var(--accent); }
 .writer svg { position: absolute; inset: 0; display: block; }
+.writer svg.sbase { pointer-events: none; }
 .guides line { stroke: var(--line); stroke-width: .5; stroke-dasharray: 2 2; }
 .nodata { padding: 20px; color: var(--muted); }
 .nodata-char { font-size: 4rem; color: var(--text); }
