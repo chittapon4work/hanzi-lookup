@@ -514,13 +514,104 @@ def tone_changes(chars, tokens, out):
                 out[i] = "yì"
 
 
+# ---------------------------------------------------------------- HSK lists
+
+HSK_CHUNK = 500   # words per file of data/hsk/<level>-<n>.json
+
+
+def hsk_list_words():
+    """[(level 1..7, word, tone-marked pinyin)] in the order of the official list, each word once."""
+    seen, out = set(), []
+    with open(RAW / "hsk30.csv", encoding="utf-8-sig", newline="") as fh:
+        for row in csv.DictReader(fh):
+            level = int(row["Level"].split("-")[0])
+            items = [v for v in json.loads(row["Variants"]) if not v.get("Example")] if row["Variants"] else [row]
+            for it in items:
+                word = re.sub(r"[0-9…]", "", it.get("Simplified", ""))
+                if not word or not HAN_ONLY.match(word) or word in seen:
+                    continue
+                seen.add(word)
+                out.append((level, word, (it.get("Pinyin") or "").split("/")[0]))
+    return out
+
+
+def short_meaning(text, parts=2, limit=48):
+    """The first meanings of a ';' separated text, cut at a word end."""
+    text = re.sub(r"\s*\(CL:[^)]*\)", "", text or "")
+    bits = [b.strip() for b in text.split(";") if b.strip()]
+    out = "; ".join(bits[:parts])
+    if len(out) > limit and parts > 1 and bits:
+        out = bits[0]
+    if len(out) > limit:
+        cut = out[:limit]
+        out = (cut.rsplit(" ", 1)[0] if " " in cut else cut).rstrip(",;( ") + "…"
+    return out
+
+
+def short_french(glosses, limit=48):
+    out = ""
+    for g in glosses[:3]:
+        if len(out) + len(g) + 2 > limit and out:
+            break
+        out = out + ", " + g if out else g
+    return out[:limit]
+
+
+def build_hsk_lists(get_record):
+    """data/hsk/<level>-<n>.json: rows [word, pinyin, english, thai, russian, french] and the
+    per-level word count for meta.json. get_record(word) returns the built entry of a word."""
+    out = DATA / "hsk"
+    if out.exists():
+        shutil.rmtree(out)
+    levels = collections.defaultdict(list)
+    for level, word, pinyin in hsk_list_words():
+        rec = get_record(word) or {}
+        readings = rec.get("r") or []
+        reading = next((r for r in readings if r[0].replace(" ", "").lower() == "".join(pinyin.split()).lower()), None) or (readings[0] if readings else None)
+        defs = [d for d in (reading[2] if reading else []) if not re.match(r"^(old |same as |see |variant of|used in |erhua |\"?[a-z ]+\"? radical|surname)", d)]
+        english = short_meaning("; ".join(defs[:3]))
+        fr = ""
+        frd = rec.get("fr") or ""
+        if isinstance(frd, str) and frd:
+            fr = short_meaning(frd)
+        elif rec.get("frd") and reading and rec["frd"].get(reading[0]):
+            fr = short_french(rec["frd"][reading[0]])
+        elif rec.get("frd"):
+            fr = short_french(next(iter(rec["frd"].values())))
+        levels[level].append([word, pinyin, english, short_meaning(rec.get("th", "")), short_meaning(rec.get("ru", "")), fr])
+    counts = {}
+    for level, rows in levels.items():
+        counts[str(level)] = len(rows)
+        for n in range(0, len(rows), HSK_CHUNK):
+            write_json(out / f"{level}-{n // HSK_CHUNK}.json", rows[n:n + HSK_CHUNK])
+    return {k: counts[k] for k in sorted(counts)}
+
+
+_LIST_SHARDS = {}
+
+
+def built_record(word):
+    """An entry of the data/ that is already built."""
+    i = shard_of(word)
+    if i not in _LIST_SHARDS:
+        _LIST_SHARDS[i] = json.loads((DATA / "d" / f"{i}.json").read_text(encoding="utf-8"))
+    return _LIST_SHARDS[i].get(word)
+
+
 # ---------------------------------------------------------------- build
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--refresh", action="store_true", help="download sources again")
+    ap.add_argument("--lists-only", action="store_true",
+                    help="only rebuild data/hsk/ (the word lists by HSK level) from the data already built")
     args = ap.parse_args()
     download(args.refresh)
+    if args.lists_only:
+        meta = json.loads((DATA / "meta.json").read_text(encoding="utf-8"))
+        meta["hsk"] = build_hsk_lists(built_record)
+        log(f"HSK lists {meta['hsk']}, data version {write_version(meta)}")
+        return
 
     log("dictionary and word lists")
     cedict, cedict_date = load_cedict()
@@ -894,9 +985,13 @@ def main():
             n += 1
         parts[letter] = n
 
+    # ---- HSK lists -------------------------------------------------------
+    log("HSK lists")
+    hsk_counts = build_hsk_lists(records.get)
+
     # ---- version ---------------------------------------------------------
     write_version({
-        "version": None, "shards": DETAIL_SHARDS, "py": parts, "cedict": cedict_date,
+        "version": None, "shards": DETAIL_SHARDS, "py": parts, "cedict": cedict_date, "hsk": hsk_counts,
         "counts": {"words": len(cedict), "strokeChars": len(stroke_counts), **{lang: sum(1 for v in own[lang].values() if v.strip()) for lang in MEANING_LANGS},
                    "cfdict": sum(1 for r in records.values() if "frd" in r or "frx" in r)},
     })
