@@ -594,6 +594,7 @@ function strokeSection(chars) {
       drawingWidth: Math.round(size / 12),
       strokeAnimationSpeed: 0.5,
       delayBetweenStrokes: 600,
+      strokeHighlightSpeed: 0.5, // the hint after mistakes in practice mode
       charDataLoader: () => data,
     });
     const w = writer;
