@@ -414,14 +414,18 @@ a.part-card:hover, a.part-card:focus-visible { border-color: var(--text); backgr
 .strokes-page .lead { margin: 0 0 var(--s-4); color: var(--muted); }
 .strokes-page h4.stroke-class { margin: var(--s-6) 0 var(--s-3); font-size: 18px; line-height: 28px; font-weight: 500; }
 .strokes-note { margin: var(--s-3) 0 0; font-size: 14px; line-height: 20px; }
-.brush { fill: var(--accent); flex: none; width: 36px; height: 36px; }
+.brush { fill: var(--accent); flex: none; width: 36px; height: 36px; overflow: visible; }
+.brush path { stroke: var(--accent); stroke-width: 22; stroke-linejoin: round; }
+.ring .brush { width: 72px; height: 72px; filter: url(#ink); }
+.ring .brush path { stroke-width: 34; fill-opacity: .94; }
+.ink-defs { position: absolute; width: 0; height: 0; }
 .brush-text { color: var(--accent); font-size: 30px; line-height: 36px; text-align: center; }
 .sn { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; column-gap: var(--s-2); }
 .sn-zh { font-size: 18px; line-height: 28px; font-weight: 500; }
 .sn-py { font-size: 12px; line-height: 16px; color: var(--muted); }
-.ring { list-style: none; position: relative; width: 100%; max-width: 480px; aspect-ratio: 1; margin: var(--s-4) auto 0; padding: 0; }
-.ring li { position: absolute; width: 76px; transform: translate(-50%, -50%); }
-.ring-item { display: flex; flex-direction: column; align-items: center; width: 100%; min-height: 64px; padding: var(--s-2) 0; border-color: transparent; background: none; }
+.ring { list-style: none; position: relative; width: 100%; max-width: 560px; aspect-ratio: 1; margin: var(--s-4) auto var(--s-6); padding: 0; }
+.ring li { position: absolute; width: 96px; transform: translate(-50%, -50%); }
+.ring-item { display: flex; flex-direction: column; align-items: center; gap: var(--s-1); width: 100%; min-height: 64px; padding: var(--s-2) 0; border-color: transparent; background: none; }
 .ring-item:hover:not(:disabled) { background: var(--accent-soft); border-color: var(--line); }
 .ring-item:active:not(:disabled) { transform: scale(.98); }
 .ring .ring-mid { left: 50%; top: 50%; width: auto; display: flex; flex-direction: column; align-items: center; color: var(--muted); }
@@ -446,5 +450,7 @@ button.stroke-play .sn { justify-content: flex-start; flex-direction: column; al
 .strokes-link { margin: var(--s-4) 0 0; }
 @media (min-width: 600px) {
   .brush { width: 48px; height: 48px; }
-  .ring li { width: 104px; }
+  .ring .brush { width: 128px; height: 128px; }
+  .ring li { width: 152px; }
+  .ring { margin: var(--s-9) auto var(--s-9); }
 }
