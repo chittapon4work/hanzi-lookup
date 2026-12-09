@@ -1031,6 +1031,7 @@ function about() {
 }
 
 function route() {
+  applyFold();
   const hash = location.hash;
   const searched = fromSearch;
   fromSearch = false;
@@ -1059,6 +1060,48 @@ function route() {
   else home();
 }
 
+/* ---------- fold the top area (title, search, chips) so the entry gets the screen ---------- */
+
+const FOLD = "hanzi-fold";
+let folded = false;
+try { folded = localStorage.getItem(FOLD) === "1"; } catch (e) { /* storage turned off */ }
+
+/* The word or sentence on show, for the thin line. */
+function foldText() {
+  const m = /^#\/([ws])\/(.*)$/.exec(location.hash);
+  if (!m) return "";
+  let text = m[2];
+  try { text = decodeURIComponent(text); } catch (e) { /* bad link */ }
+  return m[1] === "s" ? text.replace(/ /g, "") : text;
+}
+
+/* Folded only on an entry: the home page and the sources page keep the search box. */
+function applyFold() {
+  const page = onPage();
+  const f = folded && page;
+  $("top-body").hidden = f;
+  $("fold-line").hidden = !f;
+  $("fold").hidden = !page;
+  $("top").classList.toggle("folded", f);
+  $("fold").setAttribute("aria-expanded", String(!f));
+  $("fold-arrow").textContent = f ? "▼" : "▲";
+  for (const id of ["fold", "fold-word"]) {
+    $(id).setAttribute("aria-label", t(f ? "foldOpen" : "foldClose"));
+    $(id).setAttribute("title", t(f ? "foldOpen" : "foldClose"));
+  }
+  $("fold-word").textContent = f ? foldText() : "";
+}
+
+function toggleFold() {
+  folded = !(folded && onPage());
+  try { localStorage.setItem(FOLD, folded ? "1" : "0"); } catch (e) { /* storage turned off */ }
+  // the drawing pad is part of the top area
+  if (folded && $("pad") && !$("pad").hidden && $("pad-close")) $("pad-close").click();
+  applyFold();
+}
+$("fold").addEventListener("click", toggleFold);
+$("fold-word").addEventListener("click", toggleFold);
+
 /* ---------- language ---------- */
 
 // the texts that are in index.html
@@ -1077,6 +1120,7 @@ function applyStrings() {
   setExpanded($("more").getAttribute("aria-expanded") === "true");
   if ($("update")) $("update").textContent = t("update");
   if (globalThis.padStrings) padStrings();
+  applyFold();
 }
 
 function setLanguage(lang) {
