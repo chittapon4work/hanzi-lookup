@@ -385,6 +385,8 @@ for (const [ch, strokes] of Object.entries(drawn)) {
 }
 check("stroke order plays slowly enough to follow", /strokeAnimationSpeed: 0\.5,/.test(read("app.js")) && /delayBetweenStrokes: 600,/.test(read("app.js")));
 
+check("practice hint plays as slowly as the stroke order", /strokeHighlightSpeed: 0[.]5,/.test(read("app.js")) && !/strokeHighlightDuration/.test(read("app.js")));
+
 check("handwriting data is not loaded with the page", !read("index.html").includes("mmah"));
 
 // the ink on the drawing pad: smooth to look at, the same points for the matcher
