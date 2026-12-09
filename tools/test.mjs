@@ -387,6 +387,21 @@ check("stroke order plays slowly enough to follow", /strokeAnimationSpeed: 0\.5,
 
 check("practice hint plays as slowly as the stroke order", /strokeHighlightSpeed: 0[.]5,/.test(read("app.js")) && !/strokeHighlightDuration/.test(read("app.js")));
 
+// the welcome page on the home route
+{
+  const code = read("app.js"), words = read("i18n.js");
+  const home = code.slice(code.indexOf("function home() {"), code.indexOf("function about() {"));
+  check("welcome: the old how-to list is gone", !/howTo|help(Pinyin|Sentence|Initials|Tone|Umlaut|Hanzi)/.test(code + words) && !/\.help|\.sample/.test(read("style.css")));
+  const used = [...home.matchAll(/t\("(\w+)"\)|feature\("[^"]+", "(\w+)"\)/g)].map((m) => m[1] || m[2]);
+  check("welcome: it uses the title, the five features, the try-it line and the sources line", ["welcomeTitle", "welcomeLead", "wfStrokes", "wfPinyin", "wfDraw", "wfMeaning", "wfExamples", "welcomeTry", "welcomeSources", "navAbout"].every((k) => used.includes(k)), used);
+  check("welcome: every key it uses exists in all four languages", used.every((k) => ["th", "en", "ru", "fr"].every((l) => app(`Boolean(STRINGS.${l}.${k})`))), used);
+  const hrefs = [...home.matchAll(/entry\("(#\/[ws]\/)" \+ encodeURIComponent\("([^"]+)"\)/g)].map((m) => m[1] + m[2]);
+  check("welcome: three real entries to try", hrefs.join() === "#/w/你好,#/w/我们,#/s/我想去食堂", hrefs);
+  for (const h of hrefs.filter((x) => x.startsWith("#/w/"))) check(`welcome: ${h.slice(4)} is in the dictionary`, (await app(`lookup(${JSON.stringify(h.slice(4))})`)) != null);
+  check("welcome: the sentence is cut into words that join back", app(`HanziIME.segment("我想去食堂").map((x) => x.w).join("")`) === "我想去食堂", app(`HanziIME.segment("我想去食堂")`));
+  check("welcome: the home page builds without error", (app("home()"), true));
+}
+
 check("handwriting data is not loaded with the page", !read("index.html").includes("mmah"));
 
 // the ink on the drawing pad: smooth to look at, the same points for the matcher

@@ -963,16 +963,21 @@ async function showSentence(words, link) {
 /* ---------- other pages ---------- */
 
 function home() {
-  const sample = (q) => el("button", { type: "button", class: "sample", onclick: () => { input.value = q; runSearch(true); } }, q);
-  main.replaceChildren(el("section", { class: "card" },
-    el("h2", {}, t("howTo")),
-    el("ul", { class: "help" },
-      el("li", {}, t("helpPinyin") + " ", sample("ni"), sample("nihao")),
-      el("li", {}, t("helpSentence") + " ", sample("woxiangqushitang")),
-      el("li", {}, t("helpInitials") + " ", sample("nh")),
-      el("li", {}, t("helpTone") + " ", sample("ma3")),
-      el("li", {}, t("helpUmlaut") + " ", sample("lv")),
-      el("li", {}, t("helpHanzi") + " ", sample("行")))));
+  const feature = (icon, key) => el("li", {}, el("span", { class: "icon", "aria-hidden": "true" }, icon), el("span", {}, t(key)));
+  const entry = (hash, zh, py) => el("a", { class: "chip", href: hash }, el("span", { class: "zh", lang: "zh-CN" }, zh), el("span", {}, py));
+  main.replaceChildren(el("section", { class: "card welcome" },
+    el("h2", {}, t("welcomeTitle")),
+    el("p", { class: "lead" }, t("welcomeLead")),
+    el("ul", { class: "features" },
+      feature("🖌️", "wfStrokes"), feature("🔤", "wfPinyin"), feature("✍️", "wfDraw"),
+      feature("🌏", "wfMeaning"), feature("💬", "wfExamples")),
+    el("h3", {}, t("welcomeTry")),
+    el("div", { class: "chips" },
+      entry("#/w/" + encodeURIComponent("你好"), "你好", "nǐ hǎo"),
+      entry("#/w/" + encodeURIComponent("我们"), "我们", "wǒmen"),
+      entry("#/s/" + encodeURIComponent("我想去食堂"), "我想去食堂", "wǒ xiǎng qù shítáng")),
+    el("p", { class: "sources" }, t("welcomeSources") + " ", el("a", { href: "#/about" }, t("navAbout")), ".")));
+  document.title = t("pageTitle");
 }
 
 function about() {
