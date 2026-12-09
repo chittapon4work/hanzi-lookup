@@ -274,3 +274,20 @@ a.badge:hover, a.badge:focus-visible { text-decoration: underline; }
 .missed-words .zh { grid-row: 1 / 3; font-size: 1.5rem; }
 .hsk-cards-link { margin: 0 0 12px; }
 @media (min-width: 900px) { .flashcard { min-height: 340px; } .card-hanzi { font-size: 7rem; } }
+
+/* parts of a character */
+.parts-formula { margin: 0 0 10px; font-size: 1.1rem; }
+.parts-formula .zh { font-size: 1.5rem; }
+.part-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 8px; }
+.part-card { display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; color: inherit; text-decoration: none; min-width: 0; overflow-wrap: anywhere; }
+a.part-card { min-height: 44px; }
+a.part-card:hover, a.part-card:focus-visible { border-color: var(--text); }
+.part-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; }
+.part-head .zh { font-size: 2rem; line-height: 1.1; }
+.part-py { font-size: 1rem; }
+.part-tag { font-size: .75rem; padding: 2px 8px; border-radius: 99px; border: 1px solid var(--line); }
+.part-tag.meaning { background: var(--accent-soft); }
+.part-form { font-size: .8rem; color: var(--muted); }
+.part-meaning { font-weight: 600; }
+.part-usage { font-size: .85rem; color: var(--muted); }
+.part-card.unknown { align-items: flex-start; color: var(--muted); }

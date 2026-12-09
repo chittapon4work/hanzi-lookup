@@ -942,6 +942,51 @@ function meanings(word, rec, readings) {
 }
 
 const HSK_CHUNK = 500; // words per data/hsk file, same as tools/build.py
+/* ---------- parts of a character: 很 = 彳 + 艮 ---------- */
+
+const IDS_ARITY = { "⿲": 3, "⿳": 3 };
+for (const c of "⿰⿱⿴⿵⿶⿷⿸⿹⿺⿻") IDS_ARITY[c] = 2;
+
+// First-level parts of an ideographic description sequence, or null when one is unknown or itself a description.
+function firstLevelParts(seq) {
+  const chars = Array.from(seq || "");
+  const arity = IDS_ARITY[chars[0]];
+  if (!arity || chars.length !== arity + 1) return null;
+  const list = chars.slice(1);
+  return list.every((c) => !IDS_ARITY[c]) && list.some((c) => c !== "？") ? list : null; // ？ = a part nobody has named
+}
+
+// The parts card of one character; null when its parts are unknown or the data cannot be loaded.
+async function partsSection(ch) {
+  let table, texts;
+  try {
+    [table, texts] = await Promise.all([getJSON("data/parts.json"), getJSON(`data/comp-${LANG}.json`)]);
+  } catch (e) {
+    return null;
+  }
+  const row = table[ch];
+  const list = row && firstLevelParts(row[0]);
+  if (!list || !list.every((p) => p === "？" || texts[p])) return null;
+  const card = (p) => {
+    if (p === "？") return el("div", { class: "part-card unknown" }, el("span", { class: "part-head" }, zh("？")));
+    const [stands, name, pinyin, link, meaning, usage] = texts[p];
+    const role = p === row[2] ? "partsMeaningTag" : p === row[3] ? "partsSoundTag" : "";
+    const kids = [
+      el("span", { class: "part-head" }, zh(p),
+        pinyin ? el("span", { class: "part-py" }, pinyin) : null,
+        role ? el("span", { class: "part-tag " + (role === "partsSoundTag" ? "sound" : "meaning") }, t(role)) : null),
+      stands || name ? el("span", { class: "part-form" }, [stands ? t("partsStandsFor", { c: stands }) : "", stands && name ? " · " : "", name]) : null,
+      meaning ? el("span", { class: "part-meaning" }, meaning) : null,
+      usage ? el("span", { class: "part-usage" }, usage) : null,
+    ];
+    return link ? el("a", { class: "part-card", href: wordLink(link), "aria-label": t("partsOpen", { c: link }) }, kids)
+      : el("div", { class: "part-card" }, kids);
+  };
+  return el("section", { class: "card parts" }, el("h2", {}, t("partsTitle")),
+    el("p", { class: "parts-formula" }, zh(ch), " = ", list.map((p, i) => [i ? " + " : "", zh(p)])),
+    el("div", { class: "part-cards" }, list.map(card)));
+}
+
 let routeNo = 0;
 
 async function showWord(word) {
@@ -1002,6 +1047,10 @@ async function showWord(word) {
     parts.push(el("section", { class: "card" }, el("h2", {}, t("charsInWord")), el("div", { class: "chips" }, rows)));
   }
 
+  // the parts card is loaded after the page is shown, so it never delays the entry
+  const holder = Array.from(word).length === 1 && chars.length === 1 ? el("div", { hidden: true }) : null;
+  if (holder) parts.push(holder);
+
   if (source.cl || source.cw) {
     parts.push(el("section", { class: "card" }, el("h2", {}, t("usage")),
       source.cl ? el("p", { class: "cl" }, t("measureWords") + " ",
@@ -1021,6 +1070,12 @@ async function showWord(word) {
   main.replaceChildren(...parts);
   document.title = word + " · " + t("appName");
   if (strokes) strokes.start();
+  if (holder) {
+    partsSection(word).then((section) => {
+      if (!section || no !== routeNo) return;
+      if (holder.replaceWith) holder.replaceWith(section);
+    });
+  }
   window.scrollTo(0, 0);
 }
 

@@ -725,6 +725,40 @@ check("undo button shows a symbol and has a translated name",
   check("build: description parser knows three-part operators", /IDS_ARITY/.test(b) && ops.length === 12);
 }
 
+{
+  const table = JSON.parse(read("data/parts.json"));
+  const comps = Object.fromEntries(["th", "en", "ru", "fr"].map((l) => [l, JSON.parse(read(`data/comp-${l}.json`))]));
+  const firstLevel = (seq) => app(`firstLevelParts(${JSON.stringify(seq)})`);
+  check("parts ui: 很 is 彳 + 艮", JSON.stringify(await firstLevel(table["很"][0])) === JSON.stringify(["彳", "艮"]), await firstLevel(table["很"][0]));
+  check("parts ui: 海 is 氵 + 每", JSON.stringify(await firstLevel(table["海"][0])) === JSON.stringify(["氵", "每"]));
+  check("parts ui: a nested part skips the section, an unknown ？ part is shown plainly", (await firstLevel("⿱⿰彳艮氵")) === null && JSON.stringify(await firstLevel("⿰？艮")) === JSON.stringify(["？", "艮"]) && (await firstLevel("⿰？？")) === null && (await firstLevel("")) === null);
+  check("parts ui: the section is built for 很 and not for a character without parts", Boolean(await app(`partsSection("很")`)) && (await app(`partsSection("A")`)) === null);
+  check("parts ui: radical form 氵 stands for 水, is named and can be opened", comps.en["氵"][0] === "水" && comps.en["氵"][1] === "三点水" && comps.en["氵"][3] !== "");
+  let shown = 0, noCard = 0, empty = 0, noText = 0;
+  for (const [ch, row] of Object.entries(table)) {
+    const list = await firstLevel(row[0]);
+    if (!list) continue;
+    if (!list.every((p) => p === "？" || comps.th[p])) { noCard++; continue; }
+    shown++;
+    for (const p of list.filter((x) => x !== "？")) {
+      const c = comps.th[p];
+      if (!p || !(c[2] || c[4])) empty++; // a card at least has its part and a pinyin or meaning
+      for (const l of ["th", "en", "ru", "fr"]) if (!comps[l][p][4] || !comps[l][p][5]) noText++;
+    }
+  }
+  check("parts ui: about 3,000 characters get a parts section", shown > 3000, shown);
+  check("parts ui: no card is empty (pinyin or meaning on every part)", empty === 0, empty);
+  check("parts ui: every shown part has meaning and usage in th, en, ru and fr", noText === 0, noText);
+  check("parts ui: every character with usable parts has cards for all of them", noCard === 0, noCard);
+  check("parts ui: the entry page loads the parts lazily after showing", /partsSection\(word\)\.then/.test(read("app.js")) && !/getJSON\("data\/parts\.json"\)/.test(read("app.js").split("async function showWord")[0].split("async function partsSection")[0]));
+  check("parts ui: files are loaded for the page language only", /data\/comp-\$\{LANG\}\.json/.test(read("app.js")) && ["th", "en", "ru", "fr"].every((l) => fs.statSync(path.join(root, `data/comp-${l}.json`)).size < 250000));
+  const keys = ["partsTitle", "partsMeaningTag", "partsSoundTag", "partsStandsFor", "partsOpen"];
+  const i18n = read("i18n.js");
+  const tables = i18n.split(/^  (?:th|en|ru|fr): \{/m).slice(1);
+  check("parts ui: labels exist in th, en, ru and fr", tables.length === 4 && tables.every((tb) => keys.every((k) => tb.includes(`    ${k}: `))), tables.length);
+  check("parts ui: build merges the translators' file and writes comp-<lang>.json", /def load_component_texts/.test(read("tools/build.py")) && /components-filled\.tsv/.test(read("tools/build.py")) && /comp-\{lang\}\.json/.test(read("tools/build.py")));
+}
+
 const stamp = spawnSync("python", [path.join(root, "tools/stamp.py"), "--check"], { encoding: "utf8" });
 check("version numbers up to date", stamp.status === 0, stamp.stderr || String(stamp.error));
 

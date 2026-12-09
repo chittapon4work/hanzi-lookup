@@ -520,8 +520,52 @@ def build_components(common, char_freq=None):
     with open(RAW / "components-todo.tsv", "w", encoding="utf-8", newline="\n") as fh:
         for row in rows:
             fh.write("\t".join(c.replace("\t", " ").replace("\n", " ") for c in row) + "\n")
+    texts = load_component_texts()
+    langs = write_component_files(rows[1:], texts)
     return {"components": len(rows) - 1, "radical_forms": n_radical, "common": len(common),
-            "with_parts": with_parts, "in_parts_json": len(parts_json)}
+            "with_parts": with_parts, "in_parts_json": len(parts_json), "with_text": len(texts),
+            "text_source": str(COMPONENT_TEXT_FILE) if texts else None, "comp_files": langs}
+
+
+# The translators' text for each component: meaning_ and usage_ in th/en/ru/fr. Used when the file exists
+# (raw/ first, then the shared folder); a component without text still gets its card (part, pinyin, role).
+COMPONENT_TEXT_NAMES = ["components-filled.tsv", "components-sample.tsv"]
+COMPONENT_TEXT_DIRS = [RAW, Path.home() / "OpenBot" / "Shared" / "hanzi-lookup"]
+COMPONENT_TEXT_FILE = None
+
+
+def load_component_texts():
+    """component -> {column: text} from the first components-filled.tsv (else the sample) found."""
+    global COMPONENT_TEXT_FILE
+    for name in COMPONENT_TEXT_NAMES:
+        for folder in COMPONENT_TEXT_DIRS:
+            path = folder / name
+            if path.exists():
+                COMPONENT_TEXT_FILE = path
+                out = {}
+                with open(path, encoding="utf-8", newline="") as fh:
+                    header = fh.readline().rstrip("\r\n").split("\t")
+                    for line in fh:
+                        cells = line.rstrip("\r\n").split("\t")
+                        cells += [""] * (len(header) - len(cells))
+                        row = dict(zip(header, cells))
+                        out[row["component"]] = row
+                return out
+    return {}
+
+
+def write_component_files(rows, texts):
+    """data/comp-<lang>.json: component -> [stands for, Chinese name, pinyin, entry to open, meaning, usage]."""
+    out = {lang: {} for lang in ("th", "en", "ru", "fr")}
+    for row in rows:
+        comp, _, stands, name, pinyin = row[:5]
+        link = comp if data_record(comp) else (stands if len(stands) == 1 and data_record(stands) else "")
+        text = texts.get(comp, {})
+        for lang in out:
+            out[lang][comp] = [stands, name, pinyin, link, text.get("meaning_" + lang, "").strip(), text.get("usage_" + lang, "").strip()]
+    for lang, table in out.items():
+        write_json(DATA / f"comp-{lang}.json", table)
+    return sorted(out)
 
 
 # ---------------------------------------------------------------- segmentation
