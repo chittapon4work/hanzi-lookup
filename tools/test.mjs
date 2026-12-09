@@ -383,6 +383,8 @@ for (const [ch, strokes] of Object.entries(drawn)) {
   const found = app(`(() => { let out; new HanziLookup.Matcher("mmah").match(new HanziLookup.AnalyzedCharacter(${JSON.stringify(strokes)}), 10, (f) => { out = f.map((m) => m.character); }); return out; })()`);
   check(`drawing ${ch} offers it in the first three`, found.slice(0, 3).includes(ch), found);
 }
+check("stroke order plays slowly enough to follow", /strokeAnimationSpeed: 0\.5,/.test(read("app.js")) && /delayBetweenStrokes: 600,/.test(read("app.js")));
+
 check("handwriting data is not loaded with the page", !read("index.html").includes("mmah"));
 
 // the ink on the drawing pad: smooth to look at, the same points for the matcher
