@@ -422,6 +422,12 @@ check("practice hint plays as slowly as the stroke order", /strokeHighlightSpeed
   check("stroke data drawn upright", flipped === "scale(1,-1) translate(0,-900)");
   check("boxes use only the loaded stroke data", fs.readdirSync(path.join(root, "data/strokes")).slice(0, 50).every((f) => Array.isArray(JSON.parse(read("data/strokes/" + f)).strokes)));
 }
+{
+  const src = read("app.js");
+  check("grid: tapping box i first draws strokes 1..i-1 at once, then animates stroke i", /for \(let j = 0; j < i && mine === picked; j\+\+\) await w\.animateStroke\(j, \{ strokeAnimationSpeed: \d+ \}\);\s*if \(mine !== picked\) return;[\s\S]{0,160}w\.animateStroke\(i\);/.test(src));
+  check("grid: the done box plays the whole animation", /if \(i >= rec\.n\) \{ picked\+\+; play\(\); return; \}/.test(src) && /class: "sbox done"[^\n]*\n?[^\n]*onclick: \(\) => pick\(n\)/.test(src));
+  check("grid: a newer tap or button cancels an older one", (src.match(/picked\+\+/g) || []).length >= 3 && src.includes("const mine = ++picked;"));
+}
 check("handwriting data is not loaded with the page", !read("index.html").includes("mmah"));
 
 // the ink on the drawing pad: smooth to look at, the same points for the matcher

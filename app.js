@@ -568,7 +568,7 @@ function strokeGrid(paths, pick) {
   paths.forEach((d, i) => list.append(el("button", { type: "button", class: "sbox",
     "aria-label": t("strokeOf", { i: i + 1, n }), onclick: () => pick(i) },
     strokeBox(paths, i), el("span", {}, t("strokeNo", { i: i + 1 })))));
-  list.append(el("div", { class: "sbox done", role: "img", "aria-label": t("strokeDone") },
+  list.append(el("button", { type: "button", class: "sbox done", "aria-label": t("strokeDone"), onclick: () => pick(n) },
     strokeBox(paths, n), el("span", {}, t("strokeDone"))));
   return list;
 }
@@ -658,7 +658,8 @@ function strokeSection(chars) {
       practiceButton.textContent = t(on ? "stopPractice" : "practice");
       practiceButton.setAttribute("aria-pressed", String(on));
     };
-    const reset = () => { w.cancelQuiz(); w.pauseAnimation(); step = 0; practising(false); };
+    let picked = 0; // counts taps on the boxes, so an older tap stops when a newer one comes
+    const reset = () => { picked++; w.cancelQuiz(); w.pauseAnimation(); step = 0; practising(false); };
     const play = () => {
       reset();
       w.resumeAnimation();
@@ -667,6 +668,7 @@ function strokeSection(chars) {
       w.animateCharacter();
     };
     const one = async () => {
+      picked++;
       w.cancelQuiz();
       practising(false);
       w.resumeAnimation();
@@ -679,10 +681,15 @@ function strokeSection(chars) {
       w.animateStroke(i);
     };
     const pickStroke = async (i) => {
+      if (i >= rec.n) { picked++; play(); return; } // the last box: the whole animation
       w.cancelQuiz();
       practising(false);
       w.resumeAnimation();
+      const mine = ++picked;
       await w.hideCharacter({ duration: 0 });
+      // strokes 1..i-1 appear at once, then stroke i is drawn at the normal speed
+      for (let j = 0; j < i && mine === picked; j++) await w.animateStroke(j, { strokeAnimationSpeed: 100 });
+      if (mine !== picked) return;
       step = i + 1;
       status.textContent = t("strokeOf", { i: i + 1, n: rec.n });
       w.animateStroke(i);

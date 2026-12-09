@@ -197,7 +197,7 @@ summary { min-height: 44px; display: flex; align-items: center; cursor: pointer;
   border: 1px solid var(--line); border-radius: 10px; background: var(--card); color: var(--muted);
   font: inherit; font-size: .75rem; line-height: 1.2; cursor: pointer;
 }
-.sbox.done { cursor: default; border-color: var(--text); }
+.sbox.done { border-color: var(--text); }
 .sbox svg { width: 100%; max-width: 76px; height: auto; aspect-ratio: 1; display: block; }
 .sbox path { stroke: none; }
 .sg-before { fill: var(--muted); }
