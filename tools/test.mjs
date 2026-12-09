@@ -703,6 +703,15 @@ check("undo button shows a symbol and has a translated name",
   check("hsk lists: the welcome page links to the lists", src.includes('class: "hsk-card", href: "#/hsk"'));
   check("hsk lists: meaning falls back to English", /hskMeaning = .*\|\| row\[2\]/.test(src));
   check("hsk lists: build step writes data/hsk and has --lists-only", /def build_hsk_lists/.test(read("tools/build.py")) && /--lists-only/.test(read("tools/build.py")));
+  check("cards: #/cards is routed to cardsPage", /hash === "#\/cards"\) cardsPage\(\)/.test(src) && /function cardsPage/.test(src));
+  check("cards: three modes, level choice and progress", /"cardsMode" \+ m/.test(src) && /\[1, 2, 3\]\.map/.test(src) && /cardsProgress/.test(src) && /HSK_CHUNK/.test(src));
+  check("cards: missed cards come back later in the session", /queue\.splice\(Math\.min\(queue\.length, 3\)/.test(src));
+  check("cards: settings and missed words only in localStorage", /localStorage\.setItem\(key/.test(src) && /hanzi-cards-missed/.test(src) && !/fetch\([^)]*cards/.test(src));
+  check("cards: Space flips the card, known/not-yet buttons, speak button", /e\.key !== " "/.test(src) && /cardsKnown/.test(src) && /cardsUnknown/.test(src) && /speakButton\(row\[0\]\)/.test(src));
+  check("cards: end summary opens missed words", /cardsMissedTitle/.test(src) && /wordLink\(r\[0\]\)/.test(src));
+  check("cards: linked from the welcome page and the HSK page", src.includes('class: "hsk-card", href: "#/cards"') && src.includes('el("a", { href: "#/cards" }'));
+  { const keys = ["cardsTitle","cardsKnown","cardsUnknown","cardsSummary","cardsStartMissed","cardsFlip","cardsHomeText","cardsLinkText"];
+    check("cards: strings exist in th, en, ru, fr", ["th","en","ru","fr"].every((l) => keys.every((k) => new RegExp(`${k}:`).test(read("i18n.js").split(new RegExp(`^  ${l}: \{`, "m"))[1] || "")))); }
 }
 
 const stamp = spawnSync("python", [path.join(root, "tools/stamp.py"), "--check"], { encoding: "utf8" });
