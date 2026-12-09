@@ -22,7 +22,8 @@ function padStrings() {
   $("draw").setAttribute("title", t("draw"));
   $("pad-cands").setAttribute("aria-label", t("drawChoices"));
   canvas.setAttribute("aria-label", t("drawHint"));
-  $("pad-undo").textContent = t("undo");
+  $("pad-undo").setAttribute("aria-label", t("undo"));
+  $("pad-undo").setAttribute("title", t("undo"));
   $("pad-clear").textContent = t("clear");
   $("pad-close").textContent = t("close");
   showStatus(status);

@@ -457,6 +457,10 @@ for (const [caches_, want] of [
   ctx.location.hash = "#/";
 }
 
+check("undo button shows a symbol and has a translated name",
+  /id="pad-undo" aria-label="[^"]+" title="[^"]+"><svg [^>]*aria-hidden="true"/.test(read("index.html"))
+  && !/\$\("pad-undo"\)\.textContent/.test(read("handwriting.js")));
+
 const stamp = spawnSync("python", [path.join(root, "tools/stamp.py"), "--check"], { encoding: "utf8" });
 check("version numbers up to date", stamp.status === 0, stamp.stderr || String(stamp.error));
 
