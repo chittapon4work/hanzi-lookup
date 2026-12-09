@@ -499,6 +499,48 @@ for (const [caches_, want] of [
   ctx.location.hash = "#/";
 }
 
+// the tab that folds the top area away
+{
+  const node = () => ({ hidden: false, textContent: "", attrs: {}, clicks: 0, setAttribute(k, v) { this.attrs[k] = v; },
+    classList: { on: new Set(), toggle(n, on) { on ? this.on.add(n) : this.on.delete(n); }, add() {}, remove() {} }, addEventListener() {}, click() { this.clicks++; } });
+  const ids = ["top", "top-body", "fold-line", "fold", "fold-arrow", "fold-word", "pad", "pad-close"];
+  const n = Object.fromEntries(ids.map((id) => [id, node()]));
+  const realGet = ctx.document.getElementById;
+  ctx.document.getElementById = (id) => n[id] || realGet(id);
+  const state = () => ({ body: !n["top-body"].hidden, line: !n["fold-line"].hidden, tab: !n.fold.hidden, word: n["fold-word"].textContent,
+    open: n.fold.attrs["aria-expanded"], arrow: n["fold-arrow"].textContent, label: n.fold.attrs["aria-label"] });
+  const show = (hash) => { ctx.location.hash = hash; app("applyFold()"); return state(); };
+  const same = (name, got, want) => check(name, JSON.stringify(got) === JSON.stringify(want), got);
+  const L = { foldClose: vm.runInContext('t("foldClose")', ctx), foldOpen: vm.runInContext('t("foldOpen")', ctx) };
+  app("folded = false");
+  n.pad.hidden = true;
+  same("fold: open on an entry", show("#/w/%E6%88%91%E4%BB%AC"), { body: true, line: false, tab: true, word: "", open: "true", arrow: "▲", label: L.foldClose });
+  app("toggleFold()");
+  same("fold: folded keeps the word and the tab", state(), { body: false, line: true, tab: true, word: "我们", open: "false", arrow: "▼", label: L.foldOpen });
+  check("fold: remembered for the next visit", ctx.localStorage.saved["hanzi-fold"] === "1" && /localStorage\.getItem\(FOLD\) === "1"/.test(read("app.js")));
+  same("fold: the home page keeps the search box and has no tab", show("#/"), { body: true, line: false, tab: false, word: "", open: "true", arrow: "▲", label: L.foldClose });
+  check("fold: the sources page keeps the search box", show("#/about").body === true);
+  check("fold: a sentence shows its words in one line", show("#/s/" + encodeURIComponent("我 不要")).word === "我不要");
+  check("fold: a folded page stays folded after a link", show("#/w/%E5%A4%A7").word === "大" && state().line === true);
+  app("toggleFold()");
+  check("fold: unfolds again and remembers it", state().body === true && state().line === false && ctx.localStorage.saved["hanzi-fold"] === "0", state());
+  n.pad.hidden = false;
+  app("toggleFold()");
+  check("fold: folding closes an open drawing pad", n["pad-close"].clicks === 1, n["pad-close"].clicks);
+  app("folded = false");
+  ctx.document.getElementById = realGet;
+  ctx.location.hash = "#/";
+  for (const lang of ["th", "en", "ru", "fr"]) {
+    const S = vm.runInContext(`STRINGS.${lang}`, ctx);
+    check(`fold: ${lang} names for both states`, S.foldClose && S.foldOpen && S.foldClose !== S.foldOpen);
+  }
+  const page = read("index.html"), css = read("style.css");
+  check("fold: the tab has aria-expanded and a name", /<button type="button" id="fold" aria-expanded="true" aria-controls="top-body" aria-label="[^"]+"/.test(page));
+  check("fold: the tab is at least 44 px and on the right edge", /#fold \{[^}]*right: 0;[^}]*width: (\d+)px; height: (\d+)px/.test(css)
+    && Number(RegExp.$1) >= 44 && Number(RegExp.$2) >= 44);
+  check("fold: the thin line is a 44 px target", /#fold-word \{[^}]*min-height: 44px/.test(css));
+}
+
 check("undo button shows a symbol and has a translated name",
   /id="pad-undo" aria-label="[^"]+" title="[^"]+"><svg [^>]*aria-hidden="true"/.test(read("index.html"))
   && !/\$\("pad-undo"\)\.textContent/.test(read("handwriting.js")));
