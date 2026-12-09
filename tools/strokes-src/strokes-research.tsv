@@ -1,0 +1,34 @@
+order	name_zh	name_pinyin	class	unicode_char	codepoint	examples	source	gf_no	gf_full_name	notes
+1	横	héng	横	㇐	U+31D0	三 二	1965 印刷通用汉字字形表 as cited in GF 2001-2001 §1; main class 1; Unicode name CJK STROKE H	1	横	simple stroke
+2	竖	shù	竖	㇑	U+31D1	中 十	1965 印刷通用汉字字形表 as cited in GF 2001-2001 §1; main class 2; Unicode name CJK STROKE S	2	竖	simple stroke
+3	撇	piě	撇	㇒	U+31D2	人 白	1965 印刷通用汉字字形表 as cited in GF 2001-2001 §1; main class 3; Unicode name CJK STROKE P	3	撇	simple stroke
+4	点	diǎn	点	㇔	U+31D4	六 小	1965 印刷通用汉字字形表 as cited in GF 2001-2001 §1; main class 4; Unicode name CJK STROKE D	4	点	simple stroke
+5	捺	nà	点	㇏	U+31CF	人 大	1965 印刷通用汉字字形表 as cited in GF 2001-2001 §1: 捺 counted under 点; Unicode name CJK STROKE N	4.1 (unverified)	捺	simple stroke; GF 2001 puts it in class 点; often taught as its own stroke
+6	提	tí	横	㇀	U+31C0	打 我	1965 印刷通用汉字字形表 as cited in GF 2001-2001 §1: 提 counted under 横; Unicode name CJK STROKE T	1.1	提	simple stroke; Taiwan name 挑; GF 2001 puts it in class 横
+7	竖钩	shùgōu	竖	㇚	U+31DA	小 子	1965 印刷通用汉字字形表 as cited in GF 2001-2001 §1: 竖钩 counted under 竖; Unicode name CJK STROKE SG	2.1	竖钩	simple stroke; the 钩 is part of this stroke, not separate
+8	横折	héngzhé	折	㇕	U+31D5	口 见	GF 2001-2001 (GB13000.1字符集汉字折笔规范) table 5.1; Unicode name CJK STROKE HZ	5.1	横折竖	1 turn
+9	横撇	héngpiě	折	㇇	U+31C7	又 水	GF 2001-2001 (GB13000.1字符集汉字折笔规范) table 5.2; Unicode name CJK STROKE HP	5.2	横折撇	1 turn
+10	横钩	hénggōu	折	㇖	U+31D6	买 饭	GF 2001-2001 (GB13000.1字符集汉字折笔规范) table 5.3; Unicode name CJK STROKE HG	5.3	横钩	1 turn; glyph 乛 (not a Unicode stroke char)
+11	竖折	shùzhé	折	㇗	U+31D7	山 乐	GF 2001-2001 (GB13000.1字符集汉字折笔规范) table 5.4; Unicode name CJK STROKE SZ	5.4	竖折横	1 turn
+12	竖弯	shùwān	折	㇄	U+31C4	四 西	GF 2001-2001 (GB13000.1字符集汉字折笔规范) table 5.5; Unicode name CJK STROKE SW	5.5	竖弯横	1 turn
+13	竖提	shùtí	折	㇙	U+31D9	长 叫	GF 2001-2001 (GB13000.1字符集汉字折笔规范) table 5.6; Unicode name CJK STROKE ST	5.6	竖折提	1 turn
+14	撇折	piězhé	折	㇜	U+31DC	红 云	GF 2001-2001 (GB13000.1字符集汉字折笔规范) table 5.7; Unicode name CJK STROKE PZ	5.7	撇折横	1 turn
+15	撇点	piědiǎn	折	㇛	U+31DB	女 好	GF 2001-2001 (GB13000.1字符集汉字折笔规范) table 5.8; Unicode name CJK STROKE PD	5.8	撇折点	1 turn
+16	撇钩	piěgōu	折	㇢	U+31E2	(none in HSK 1-3)	GF 2001-2001 (GB13000.1字符集汉字折笔规范) table 5.9; Unicode name CJK STROKE PG	5.9	撇钩	1 turn; only example in the standard is the rare 乄 (no HSK character found: unverified)
+17	弯钩	wāngōu	折	㇁	U+31C1	家 狗	GF 2001-2001 (GB13000.1字符集汉字折笔规范) table 5.10; Unicode name CJK STROKE WG	5.10	弯竖钩	1 turn; 俗称 name kept in the standard; 狗 via 犭 (same stroke as in 犹): own check, unverified
+18	斜钩	xiégōu	折	㇂	U+31C2	我 成	GF 2001-2001 (GB13000.1字符集汉字折笔规范) table 5.11; Unicode name CJK STROKE XG	5.11	捺钩	1 turn; 俗称 name kept in the standard; stroke is the 戈 hook
+19	横折折	héngzhézhé	折	㇅	U+31C5	凹 (rare)	GF 2001-2001 (GB13000.1字符集汉字折笔规范) table 5.12; Unicode name CJK STROKE HZZ	5.12	横折竖折横	2 turns; only rare examples (凹 HSK 7-9)
+20	横折弯	héngzhéwān	折	㇍	U+31CD	朵 (HSK 5)	GF 2001-2001 (GB13000.1字符集汉字折笔规范) table 5.13; Unicode name CJK STROKE HZW	5.13	横折竖弯横	2 turns; no HSK 1-3 example found
+21	横折提	héngzhétí	折	㇊	U+31CA	说 请	GF 2001-2001 (GB13000.1字符集汉字折笔规范) table 5.14; Unicode name CJK STROKE HZT	5.14	横折竖折提	2 turns; the 讠 radical
+22	横折钩	héngzhégōu	折	㇆	U+31C6	月 门	GF 2001-2001 (GB13000.1字符集汉字折笔规范) table 5.15; Unicode name CJK STROKE HZG	5.15	横折竖钩	2 turns
+23	横斜钩	héngxiégōu	折	㇤	U+31E4	风 飞	GF 2001-2001 (GB13000.1字符集汉字折笔规范) table 5.16; Unicode name CJK STROKE HXG	5.16	横折捺钩	2 turns; 俗称 name; Unicode U+31E4 added later than the original 36 (not in U+31C0-31E3)
+24	竖折折	shùzhézhé	折	㇞	U+31DE	鼎 (rare)	GF 2001-2001 (GB13000.1字符集汉字折笔规范) table 5.17; Unicode name CJK STROKE SZZ	5.17	竖折横折竖	2 turns; only rare examples
+25	竖折撇	shùzhépiě	折	㇥	U+31E5	专 (HSK 3 words 专家 专业)	GF 2001-2001 (GB13000.1字符集汉字折笔规范) table 5.18; Unicode name CJK STROKE SZP	5.18	竖折横折撇	2 turns; Unicode U+31E5 added later (not in U+31C0-31E3)
+26	竖弯钩	shùwāngōu	折	㇟	U+31DF	电 心	GF 2001-2001 (GB13000.1字符集汉字折笔规范) table 5.19; Unicode name CJK STROKE SWG	5.19	竖弯横钩	2 turns
+27	横折折折	héngzhézhézhé	折	㇎	U+31CE	凸 (rare)	GF 2001-2001 (GB13000.1字符集汉字折笔规范) table 5.20; Unicode name CJK STROKE HZZZ	5.20	横折竖折横折竖	3 turns; only rare examples
+28	横折折撇	héngzhézhépiě	折	㇋	U+31CB	建 及	GF 2001-2001 (GB13000.1字符集汉字折笔规范) table 5.21; Unicode name CJK STROKE HZZP	5.21	横折竖折横折撇	3 turns; 建 HSK 3 (from a secondary table), 及 in the standard
+29	横折弯钩	héngzhéwāngōu	折	㇈	U+31C8	九 几	GF 2001-2001 (GB13000.1字符集汉字折笔规范) table 5.22; Unicode name CJK STROKE HZWG	5.22	横折竖弯横钩	3 turns; also called 乙 hook
+30	横撇弯钩	héngpiěwāngōu	折	㇌	U+31CC	那 部	GF 2001-2001 (GB13000.1字符集汉字折笔规范) table 5.23; Unicode name CJK STROKE HPWG	5.23	横折撇折弯竖钩	3 turns; 俗称 name; the 阝 radical
+31	竖折折钩	shùzhézhégōu	折	㇉	U+31C9	马 号	GF 2001-2001 (GB13000.1字符集汉字折笔规范) table 5.24; Unicode name CJK STROKE SZWG	5.24	竖折横折竖钩	3 turns; Unicode names it SZWG, en.wikipedia says SZZG merged into it
+32	横折折折钩	héngzhézhézhégōu	折	㇡	U+31E1	奶 (HSK 1) 乃 (rare)	GF 2001-2001 (GB13000.1字符集汉字折笔规范) table 5.25; Unicode name CJK STROKE HZZZG	5.25	横折竖折横折竖钩	4 turns; the standard's own examples are 乃 杨; 奶 is from a secondary table
+33	卧钩	wògōu	折	㇃	U+31C3	心 必	GF 2001-2001 §4 (extra stroke for 印刷楷体, 俗称 卧钩); Unicode name CJK STROKE BXG	(extra)	(glyph not shown in text read)	Kaiti-only stroke; Unicode mapping to BXG 扁斜钩 is likely but UNVERIFIED (zh.wikipedia lists 扁捺鈎 BXG as 只限楷體); 必 is own knowledge, unverified

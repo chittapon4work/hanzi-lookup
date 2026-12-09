@@ -766,6 +766,42 @@ check("undo button shows a symbol and has a translated name",
   check("stroke grid: the one-stroke button uses the same logic", /return drawStroke\(step === 0/.test(src));
 }
 
+{ // basic strokes page
+  const src = read("app.js");
+  const d = JSON.parse(read("data/strokes.json"));
+  const tsv = (f) => read(f).trim().split(/\r?\n/).map((l) => l.split("\t"));
+  const [rh, ...rrows] = tsv("tools/strokes-src/strokes-research.tsv");
+  const [th, ...trows] = tsv("tools/strokes-src/strokes-texts.tsv");
+  check("strokes: 33 strokes in 5 classes (横 竖 撇 点 折), 8 basic strokes", d.strokes.length === 33 && d.classes.map((c) => c.zh).join("") === "横竖撇点折" && d.basic.length === 8);
+  check("strokes: the basic strokes are 点 横 竖 撇 捺 提 折 钩", d.basic.map((b) => b.zh).join("") === "点横竖撇捺提折钩");
+  check("strokes: 折 is shown as 横折 and 钩 as 竖钩", d.basic.find((b) => b.zh === "折").n === 8 && d.strokes[7].zh === "横折" && d.basic.find((b) => b.zh === "钩").n === 7 && d.strokes[6].zh === "竖钩");
+  check("strokes: class sizes are 2 / 2 / 1 / 2 / 26", [0, 1, 2, 3, 4].map((c) => d.strokes.filter((r) => r.cls === c).length).join() === "2,2,1,2,26");
+  check("strokes: names are Chinese and pinyin only, no translated names", d.strokes.every((r) => /^[一-鿿]+$/.test(r.zh) && /^[a-zāáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜü]+$/.test(r.py) && !("name" in r) && !("name_th" in r)));
+  check("strokes: the how-to sentences are the unchanged ones of the texts file, in 4 languages",
+    d.strokes.every((r, i) => ["th", "en", "ru", "fr"].every((l) => r.how[l] && r.how[l] === trows[i][th.indexOf("how_" + l)])));
+  check("strokes: names and Unicode characters match the research file", d.strokes.every((r, i) => r.zh === rrows[i][rh.indexOf("name_zh")] && r.u === rrows[i][rh.indexOf("unicode_char")]));
+  const exists = (c) => fs.existsSync(path.join(root, `data/strokes/${c.codePointAt(0).toString(16)}.json`));
+  check("strokes: every example character has stroke data", d.strokes.every((r) => r.ex.every(exists)));
+  check("strokes: every stroke but 撇钩 has a brush picture cut from the character it names, in the right place", d.strokes.every((r) => {
+    if (!r.g) return r.n === 16;
+    const sd = JSON.parse(read(`data/strokes/${r.g.ch.codePointAt(0).toString(16)}.json`));
+    return r.ex.includes(r.g.ch) && r.g.i >= 1 && r.g.i <= sd.strokes.length && r.g.d.startsWith("M") && r.g.vb.length === 4;
+  }));
+  check("strokes: the rare label is on 撇钩, 横折折, 竖折折, 横折折折", d.strokes.filter((r) => r.rare).map((r) => r.n).join() === "16,19,24,27");
+  check("strokes: 奶 and 乃 are the examples of 横折折折钩, only 乃 is rare", JSON.stringify(d.strokes[31].ex) === '["奶","乃"]' && JSON.stringify(d.strokes[31].exRare) === '["乃"]');
+  check("strokes: file stays small", fs.statSync(path.join(root, "data/strokes.json")).size < 60000);
+  check("strokes: #/strokes is routed and the page loads data/strokes.json", /hash === "#\/strokes"\) strokesPage\(\)/.test(src) && src.includes('getJSON("data/strokes.json")'));
+  check("strokes: linked from the welcome page and from the stroke order section", src.includes('class: "hsk-card", href: "#/strokes"') && src.includes('class: "strokes-link" }, el("a", { href: "#/strokes" }'));
+  check("strokes: the circle has eight buttons, the table groups by class with Chinese and pinyin headings", /class: "ring-item"/.test(src) && /class: "stroke-class"/.test(src) && /cls\.zh/.test(src) && /cls\.py/.test(src));
+  check("strokes: tapping a card draws that stroke with HanziWriter on its example character", /animateStroke\(g\.i - 1\)/.test(src) && /charDataLoader: \(\) => chData/.test(src));
+  check("strokes: examples link to their entries", /wordLink\(ch\)/.test(src));
+  { const keys = ["strokesTitle","strokesHomeText","strokesBasic","strokesLead","strokesFormNote","strokesAll","strokesRare","strokesExamples","strokesNoExample","strokesPlay","strokesReplay","strokesIn"];
+    check("strokes: strings exist in th, en, ru, fr", ["th","en","ru","fr"].every((l) => keys.every((k) => app(`Boolean(STRINGS.${l}.${k})`)))); }
+  check("strokes: the service worker serves data/strokes.json from the data cache (works offline)", /\|meta\|strokes\)\\.json\$\//.test(read("sw.js")));
+  check("strokes: build script writes data/strokes.json from checked-in sources and stamps the version", /tools\/strokes-src/.test(read("tools/build_strokes.py")) && /stamp_version/.test(read("tools/build_strokes.py")) && fs.existsSync(path.join(root, "tools/strokes-src/strokes-texts.tsv")));
+  check("strokes: circle and cards use design tokens, buttons keep 44px targets", /\.ring-item \{[^}]*min-height: 64px/.test(read("style.css")) && /button\.stroke-play \{[^}]*min-height: 48px/.test(read("style.css")));
+}
+
 const stamp = spawnSync("python", [path.join(root, "tools/stamp.py"), "--check"], { encoding: "utf8" });
 check("version numbers up to date", stamp.status === 0, stamp.stderr || String(stamp.error));
 

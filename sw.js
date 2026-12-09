@@ -8,8 +8,8 @@
    - The handwriting data is large and rarely changes: it is fetched only when
      the drawing pad is first opened, and kept in its own versioned cache.
    tools/stamp.py writes the version numbers. */
-const APP_VERSION = "455b09d6e0";
-const DATA_VERSION = "e62de62afd";
+const APP_VERSION = "55c274c9b7";
+const DATA_VERSION = "898010ff60";
 
 const HW_VERSION = "287943446f";
 
@@ -107,7 +107,7 @@ self.addEventListener("fetch", (event) => {
   if (request.mode === "navigate") {
     // other addresses, such as the licence files, go to the network as usual
     if (url.pathname === ROOT || url.pathname === ROOT + "index.html") event.respondWith(shell(request, "index.html"));
-  } else if (/\/data\/((d|py|strokes|ime)\/[^/]+|meta)\.json$/.test(url.pathname)) {
+  } else if (/\/data\/((d|py|strokes|ime)\/[^/]+|meta|strokes)\.json$/.test(url.pathname)) {
     if (!url.searchParams.has("now")) event.respondWith(data(request, url.searchParams.get("v")));
   } else if (url.pathname === ROOT + "vendor/mmah.json") {
     event.respondWith(handwriting(request, url.searchParams.get("v")));
