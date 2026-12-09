@@ -402,6 +402,32 @@ check("practice hint plays as slowly as the stroke order", /strokeHighlightSpeed
   check("welcome: the home page builds without error", (app("home()"), true));
 }
 
+{
+  // stroke by stroke boxes
+  const css = read("style.css");
+  const src = read("app.js");
+  for (const k of ["strokeGrid", "strokeNo", "strokeDone"]) {
+    check(`grid text ${k} in every language`, ["th", "en", "ru", "fr"].every((l) => app(`STRINGS.${l}.${k}`) !== undefined) && src.includes(`"${k}"`));
+  }
+  check("grid style: four colours, boxes and toggle", ["sg-before", "sg-now", "sg-after", "sg-done", ".sbox", ".sgrid-toggle"].every((c) => css.includes(c)));
+  check("grid state kept in localStorage, default open", /GRIDKEY = "hanzi-grid"/.test(src) && /getItem\(GRIDKEY\) !== "0"/.test(src));
+  app(`globalThis.__made = [];
+    document.createElementNS = (ns, tag) => { const n = { tag, attrs: {}, kids: [], setAttribute(k, v) { n.attrs[k] = v; }, append(...c) { n.kids.push(...c); } }; return n; };`);
+  const classesFor = (n, i) => app(`strokeBox(${JSON.stringify(Array.from({ length: n }, (_, k) => "M " + k))}, ${i})`).kids[0].kids.map((p) => p.attrs.class).join(",");
+  check("box 2 of 4: before grey, this one accent, rest faint", classesFor(4, 1) === "sg-before,sg-now,sg-after,sg-after");
+  check("first box: nothing before", classesFor(3, 0) === "sg-now,sg-after,sg-after");
+  check("last box: whole character", classesFor(3, 3) === "sg-done,sg-done,sg-done");
+  check("one-stroke character", classesFor(1, 0) === "sg-now" && classesFor(1, 1) === "sg-done");
+  const flipped = app(`strokeBox(["M 1"], 0)`).kids[0].attrs.transform;
+  check("stroke data drawn upright", flipped === "scale(1,-1) translate(0,-900)");
+  check("boxes use only the loaded stroke data", fs.readdirSync(path.join(root, "data/strokes")).slice(0, 50).every((f) => Array.isArray(JSON.parse(read("data/strokes/" + f)).strokes)));
+}
+{
+  const src = read("app.js");
+  check("grid: tapping box i first draws strokes 1..i-1 at once, then animates stroke i", /for \(let j = 0; j < i && mine === picked; j\+\+\) await w\.animateStroke\(j, \{ strokeAnimationSpeed: \d+ \}\);\s*if \(mine !== picked\) return;[\s\S]{0,160}w\.animateStroke\(i\);/.test(src));
+  check("grid: the done box plays the whole animation", /if \(i >= rec\.n\) \{ picked\+\+; play\(\); return; \}/.test(src) && /class: "sbox done"[^\n]*\n?[^\n]*onclick: \(\) => pick\(n\)/.test(src));
+  check("grid: a newer tap or button cancels an older one", (src.match(/picked\+\+/g) || []).length >= 3 && src.includes("const mine = ++picked;"));
+}
 check("handwriting data is not loaded with the page", !read("index.html").includes("mmah"));
 
 // the ink on the drawing pad: smooth to look at, the same points for the matcher

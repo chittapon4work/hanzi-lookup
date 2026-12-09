@@ -537,14 +537,64 @@ function gridSVG(size) {
   return svg;
 }
 
+/* Static "stroke by stroke" boxes from the stroke data that the animation already loaded.
+   Box i: strokes before i grey, stroke i in the accent colour, strokes after i faint;
+   the last box shows the finished character. */
+const SVGNS = "http://www.w3.org/2000/svg";
+function strokeBox(paths, i) {
+  const svg = document.createElementNS(SVGNS, "svg");
+  svg.setAttribute("viewBox", "0 0 1024 1024");
+  svg.setAttribute("aria-hidden", "true");
+  svg.setAttribute("focusable", "false");
+  const g = document.createElementNS(SVGNS, "g");
+  g.setAttribute("transform", "scale(1,-1) translate(0,-900)"); // the data has y pointing up
+  paths.forEach((d, k) => {
+    const p = document.createElementNS(SVGNS, "path");
+    p.setAttribute("d", d);
+    p.setAttribute("class", i >= paths.length ? "sg-done" : k < i ? "sg-before" : k === i ? "sg-now" : "sg-after");
+    g.append(p);
+  });
+  svg.append(g);
+  return svg;
+}
+
+const GRIDKEY = "hanzi-grid";
+let gridOpen = true;
+try { gridOpen = localStorage.getItem(GRIDKEY) !== "0"; } catch (e) { /* storage turned off */ }
+
+function strokeGrid(paths, pick) {
+  const n = paths.length;
+  const list = el("div", { class: "sgrid" });
+  paths.forEach((d, i) => list.append(el("button", { type: "button", class: "sbox",
+    "aria-label": t("strokeOf", { i: i + 1, n }), onclick: () => pick(i) },
+    strokeBox(paths, i), el("span", {}, t("strokeNo", { i: i + 1 })))));
+  list.append(el("button", { type: "button", class: "sbox done", "aria-label": t("strokeDone"), onclick: () => pick(n) },
+    strokeBox(paths, n), el("span", {}, t("strokeDone"))));
+  return list;
+}
+
 function strokeSection(chars) {
   const tabs = el("div", { class: "tabs", role: "tablist" });
   const stage = el("div", { class: "stage" });
   const info = el("p", { class: "stroke-info" });
   const status = el("p", { class: "stroke-status", "aria-live": "polite" });
   const buttons = el("div", { class: "buttons" });
+  const gridBody = el("div", { class: "sgrid-body" });
+  const gridToggle = el("button", { type: "button", class: "sgrid-toggle" });
+  const showGrid = (open) => {
+    gridBody.hidden = !open;
+    gridToggle.setAttribute("aria-expanded", String(open));
+    gridToggle.replaceChildren(el("span", {}, t("strokeGrid")), el("span", { "aria-hidden": "true" }, open ? "▲" : "▼"));
+  };
+  gridToggle.onclick = () => {
+    gridOpen = gridBody.hidden;
+    try { localStorage.setItem(GRIDKEY, gridOpen ? "1" : "0"); } catch (e) { /* storage turned off */ }
+    showGrid(gridOpen);
+  };
+  showGrid(gridOpen);
+  const gridPart = el("div", { class: "sgrid-part", hidden: true }, gridToggle, gridBody);
   const section = el("section", { class: "card strokes" }, el("h2", {}, t("strokeOrder")),
-    chars.length > 1 ? tabs : null, stage, info, buttons, status);
+    chars.length > 1 ? tabs : null, stage, info, buttons, status, gridPart);
   let current = 0;
   let drawn = null; // character and size of the writer on screen
   const fit = () => Math.max(220, Math.min(320, section.clientWidth - 32));
@@ -557,6 +607,8 @@ function strokeSection(chars) {
     buttons.replaceChildren();
     status.textContent = "";
     info.textContent = "";
+    gridPart.hidden = true;
+    gridBody.replaceChildren();
     const rec = await lookup(ch);
     if (mine !== current || !section.isConnected) return;
     const facts = [];
@@ -606,7 +658,8 @@ function strokeSection(chars) {
       practiceButton.textContent = t(on ? "stopPractice" : "practice");
       practiceButton.setAttribute("aria-pressed", String(on));
     };
-    const reset = () => { w.cancelQuiz(); w.pauseAnimation(); step = 0; practising(false); };
+    let picked = 0; // counts taps on the boxes, so an older tap stops when a newer one comes
+    const reset = () => { picked++; w.cancelQuiz(); w.pauseAnimation(); step = 0; practising(false); };
     const play = () => {
       reset();
       w.resumeAnimation();
@@ -615,6 +668,7 @@ function strokeSection(chars) {
       w.animateCharacter();
     };
     const one = async () => {
+      picked++;
       w.cancelQuiz();
       practising(false);
       w.resumeAnimation();
@@ -626,6 +680,22 @@ function strokeSection(chars) {
       status.textContent = t("strokeOf", { i: i + 1, n: rec.n });
       w.animateStroke(i);
     };
+    const pickStroke = async (i) => {
+      if (i >= rec.n) { picked++; play(); return; } // the last box: the whole animation
+      w.cancelQuiz();
+      practising(false);
+      w.resumeAnimation();
+      const mine = ++picked;
+      await w.hideCharacter({ duration: 0 });
+      // strokes 1..i-1 appear at once, then stroke i is drawn at the normal speed
+      for (let j = 0; j < i && mine === picked; j++) await w.animateStroke(j, { strokeAnimationSpeed: 100 });
+      if (mine !== picked) return;
+      step = i + 1;
+      status.textContent = t("strokeOf", { i: i + 1, n: rec.n });
+      w.animateStroke(i);
+    };
+    gridBody.replaceChildren(strokeGrid(data.strokes, pickStroke));
+    gridPart.hidden = false;
     const practice = () => {
       if (box.classList.contains("practicing")) { // second tap: stop
         play();
