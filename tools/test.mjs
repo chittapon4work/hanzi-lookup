@@ -428,6 +428,36 @@ check("practice hint plays as slowly as the stroke order", /strokeHighlightSpeed
   check("grid: the done box plays the whole animation", /if \(i >= rec\.n\) \{ picked\+\+; play\(\); return; \}/.test(src) && /class: "sbox done"[^\n]*\n?[^\n]*onclick: \(\) => pick\(n\)/.test(src));
   check("grid: a newer tap or button cancels an older one", (src.match(/picked\+\+/g) || []).length >= 3 && src.includes("const mine = ++picked;"));
 }
+{
+  // listen buttons
+  app(`globalThis.__ce = document.createElement;
+    document.createElement = () => { const n = { attrs: {}, addEventListener() {}, append() {}, setAttribute(k, v) { n.attrs[k] = v; }, hasAttribute(k) { return k in n.attrs; },
+      set hidden(v) { if (v) n.attrs.hidden = ""; else delete n.attrs.hidden; }, get hidden() { return "hidden" in n.attrs; } }; return n; };`);
+  const V = (lang, name) => ({ lang, name });
+  const pick = (list) => app(`pickVoice(${JSON.stringify(list)})`);
+  check("speech: prefers zh-CN over other Chinese voices", pick([V("en-US", "a"), V("zh-TW", "b"), V("zh-CN", "c"), V("zh-HK", "d")]).name === "c");
+  check("speech: accepts zh_CN written with underscore", pick([V("zh_CN", "x")]).name === "x");
+  check("speech: falls back to any Chinese voice", pick([V("en-US", "a"), V("zh-TW", "b")]).name === "b");
+  check("speech: never a voice of another language", pick([V("en-US", "a"), V("ja-JP", "b"), V("th-TH", "c")]) === null && pick([]) === null && pick(undefined) === null);
+  check("speech: no speechSynthesis means a hidden button", app(`speakButton("你好").hasAttribute("hidden")`) === true);
+  app(`globalThis.__said = [];
+    globalThis.SpeechSynthesisUtterance = function (text) { this.text = text; };
+    globalThis.speechSynthesis = { voices: [{ lang: "en-US", name: "en" }], getVoices() { return this.voices; },
+      cancel() { globalThis.__said.push("cancel"); }, speak(u) { globalThis.__said.push(u); } };`);
+  check("speech: only non-Chinese voices means a hidden button and no speaking", app(`speakButton("你好").hasAttribute("hidden")`) === true && app(`say("你好")`) === false && app(`__said.length`) === 0);
+  app(`speechSynthesis.voices = [{ lang: "en-US", name: "en" }, { lang: "zh-CN", name: "zh" }];`);
+  check("speech: a Chinese voice shows the button", app(`speakButton("你好").hasAttribute("hidden")`) === false);
+  check("speech: speaks with the zh-CN voice, rate 0.8", app(`say("我们")`) === true &&
+    app(`const u = __said[__said.length - 1]; [u.text, u.lang, u.voice.name, u.rate].join("|")`) === "我们|zh-CN|zh|0.8");
+  app(`speechSynthesis.voices = [];`);
+  app(`const late = speakButton("好"); speechSynthesis.voices = [{ lang: "zh-CN", name: "zh" }]; showSpeakButtons(); globalThis.__late = late;`);
+  check("speech: a voice that arrives late shows the button", app(`__late.hasAttribute("hidden")`) === false);
+  app(`delete globalThis.speechSynthesis; delete globalThis.SpeechSynthesisUtterance; document.createElement = globalThis.__ce;`);
+  const src = read("app.js");
+  check("speech: buttons on headword, character chips, examples, sentence page", (src.match(/speakButton\(/g) || []).length >= 5);
+  check("speech: label in every language", ["th", "en", "ru", "fr"].every((l) => app(`STRINGS.${l}.speak`)) && /t\("speak"\)/.test(src));
+  check("speech: no outside audio service", !/new Audio|https?:\/\/[^"' ]*(tts|speech|audio)/i.test(src));
+}
 check("handwriting data is not loaded with the page", !read("index.html").includes("mmah"));
 
 // the ink on the drawing pad: smooth to look at, the same points for the matcher
