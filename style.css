@@ -174,8 +174,11 @@ summary { min-height: 44px; display: flex; align-items: center; cursor: pointer;
 .ex-tr { margin: 6px 0 0; }
 .ex-src { margin: 2px 0 0; font-size: .75rem; color: var(--muted); }
 
-.help { padding-left: 18px; margin: 0; }
-.help li { margin-bottom: 8px; }
-.sample { min-height: 44px; min-width: 56px; margin: 0 4px 0 0; padding: 0 12px; }
+.welcome h2 { font-size: 1.3rem; margin-bottom: 6px; }
+.welcome .lead { margin: 0 0 14px; color: var(--muted); }
+.features { list-style: none; margin: 0 0 6px; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 10px; }
+.features li { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; }
+.features .icon { font-size: 1.6rem; line-height: 1; flex: none; }
+.welcome .sources { margin: 14px 0 0; font-size: .9rem; color: var(--muted); }
 .credits li { margin-bottom: 12px; }
 .credits ul { padding-left: 18px; }
