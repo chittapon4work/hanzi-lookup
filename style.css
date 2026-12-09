@@ -204,3 +204,12 @@ summary { min-height: 44px; display: flex; align-items: center; cursor: pointer;
 .sg-now { fill: var(--accent); }
 .sg-after { fill: none; stroke: var(--line) !important; stroke-width: 16; }
 .sg-done { fill: var(--text); }
+/* listen buttons: shown only when the browser has a Chinese voice */
+.speak { min-width: 36px; min-height: 36px; padding: 0; border: 1px solid var(--line); border-radius: 50%; background: var(--card); font-size: 1rem; line-height: 1; cursor: pointer; vertical-align: middle; }
+.speak:hover { background: var(--accent-soft); }
+.speak[hidden] { display: none; }
+.say { margin: 4px 0 0; }
+.pinyin .speak { margin-left: 4px; }
+.chip-say { display: inline-flex; align-items: center; gap: 4px; }
+.ex-line { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.ex-line .speak { flex: none; margin-top: 2px; }

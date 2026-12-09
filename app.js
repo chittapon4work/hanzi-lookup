@@ -25,6 +25,60 @@ function el(tag, attrs, ...children) {
 const zh = (text, cls, lang) => el("span", { class: "zh " + (cls || ""), lang: lang || "zh-CN" }, text);
 const wordLink = (word) => "#/w/" + encodeURIComponent(word);
 
+/* ---------- speaking: the browser's own Chinese voice, no outside service ---------- */
+
+// zh-CN first, then any other Chinese voice; never a voice for another language
+function pickVoice(voices) {
+  const zhVoices = Array.from(voices || []).filter((v) => /^zh([-_]|$)/i.test(v.lang || ""));
+  return zhVoices.find((v) => /^zh[-_]cn$/i.test(v.lang)) || zhVoices[0] || null;
+}
+
+function chineseVoice() {
+  try {
+    return globalThis.speechSynthesis ? pickVoice(globalThis.speechSynthesis.getVoices()) : null;
+  } catch (e) { return null; }
+}
+
+function say(text) {
+  const voice = chineseVoice();
+  if (!voice || typeof SpeechSynthesisUtterance === "undefined") return false;
+  const u = new SpeechSynthesisUtterance(text);
+  u.voice = voice;
+  u.lang = voice.lang;
+  u.rate = 0.8;
+  globalThis.speechSynthesis.cancel();
+  globalThis.speechSynthesis.speak(u);
+  return true;
+}
+
+const speakButtons = new Set();
+
+// Chrome fills the voice list late: look again when it changes and a little after the start
+function showSpeakButtons() {
+  const has = Boolean(chineseVoice());
+  for (const b of speakButtons) {
+    if (b.isConnected === false) speakButtons.delete(b);
+    else b.hidden = !has;
+  }
+}
+
+function speakButton(text) {
+  const b = el("button", { type: "button", class: "speak", "aria-label": t("speak"), title: t("speak"),
+    hidden: !chineseVoice(), onclick: () => say(text) }, "🔊");
+  speakButtons.add(b);
+  return b;
+}
+
+try {
+  if (globalThis.speechSynthesis && globalThis.speechSynthesis.addEventListener) {
+    globalThis.speechSynthesis.addEventListener("voiceschanged", showSpeakButtons);
+  }
+} catch (e) { /* no speech on this device */ }
+for (const ms of [500, 2500]) {
+  const timer = setTimeout(showSpeakButtons, ms);
+  if (timer && timer.unref) timer.unref(); // tests: do not keep the process waiting
+}
+
 /* ---------- data loading ---------- */
 
 const cache = new Map();
@@ -775,7 +829,7 @@ function sentence({ text, pinyin, id, lang, translated }) {
       py ? el("span", { class: Array.from(ch).length > 1 ? "syl er" : "syl" }, el("span", {}, ch),
         el("span", { class: "syl-py", lang: "zh-Latn" }, py)) : ch)));
   }
-  return el("li", {}, line,
+  return el("li", {}, el("div", { class: "ex-line" }, line, speakButton(text)),
     el("p", { class: "ex-tr", lang }, translated),
     el("p", { class: "ex-src" }, t(lang === LANG ? "translation" : "translationFallback") + " · ",
       el("a", { href: `https://tatoeba.org/sentences/show/${id}`, target: "_blank", rel: "noopener" }, `Tatoeba #${id}`)));
@@ -912,7 +966,9 @@ async function showWord(word) {
 
   const head = el("section", { class: "head" },
     el("h1", {}, zh(word, Array.from(word).length > 4 ? "long" : "", lang)),
-    readings.length ? el("p", { class: "pinyin" }, [...new Set(readings.map((r) => erhua(sandhi(word, r[0].toLowerCase()))))].join(" / ")) : null,
+    el("p", { class: "pinyin" },
+      readings.length ? [...new Set(readings.map((r) => erhua(sandhi(word, r[0].toLowerCase()))))].join(" / ") : null,
+      readings.length ? " " : null, speakButton(word)),
     word === "不" || word === "一" ? el("p", { class: "muted tone-note" }, t(word === "不" ? "noteBu" : "noteYi")) : null,
     rec && rec.hsk ? el("span", { class: "badge" }, "HSK " + (rec.hsk === 7 ? "7–9" : rec.hsk)) : null);
 
@@ -936,8 +992,9 @@ async function showWord(word) {
     const rows = await Promise.all(chars.map(async (c) => {
       const r = await lookup(c);
       const rs = await readingsOf(c, r);
-      return el("a", { class: "chip", href: wordLink(c) }, zh(c, "", lang),
-        el("span", {}, rs.length ? rs.map((x) => x[0].toLowerCase()).filter((x, i, a) => a.indexOf(x) === i).join(" / ") : ""));
+      return el("span", { class: "chip-say" }, el("a", { class: "chip", href: wordLink(c) }, zh(c, "", lang),
+        el("span", {}, rs.length ? rs.map((x) => x[0].toLowerCase()).filter((x, i, a) => a.indexOf(x) === i).join(" / ") : "")),
+        speakButton(c));
     }));
     if (no !== routeNo) return;
     parts.push(el("section", { class: "card" }, el("h2", {}, t("charsInWord")), el("div", { class: "chips" }, rows)));
@@ -1021,7 +1078,7 @@ async function showSentence(words, link) {
   const chars = new Map();
   Array.from(text).forEach((ch, i) => { if (HAN.test(ch) && !chars.has(ch)) chars.set(ch, said[i] || ""); });
   main.replaceChildren(
-    el("section", { class: "head" }, line),
+    el("section", { class: "head" }, line, el("p", { class: "say" }, speakButton(text))),
     el("section", { class: "card" }, el("h2", {}, t("wordsInSentence")),
       el("div", { class: "chips" }, words.map((w, i) => chip(w, wordPy[i])))),
     el("section", { class: "card" }, el("h2", {}, t("charsInSentence")),
