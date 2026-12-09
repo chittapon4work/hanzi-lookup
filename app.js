@@ -165,6 +165,12 @@ function match(q, sylls) {
       const j = toneAt(i + base.length, tone);
       if (j >= 0) walk(j, k + 1, abbr, partial);
     }
+    // 儿化 typed as a syllable of its own, as 9-key keyboards allow: naer -> 哪儿 (na3 r5)
+    if (base === "r" && k > 0 && q.startsWith("er", i)) {
+      const c = q[i + 2];
+      const j = !(c >= "0" && c <= "9") ? i + 2 : "025".includes(c) ? i + 3 : -1;
+      if (j >= 0) walk(j, k + 1, abbr, partial);
+    }
     const initials = /^[zcs]h/.test(base) ? [base.slice(0, 2), base[0]] : [base[0]];
     for (const ini of initials) {
       if (ini !== base && q.startsWith(ini, i)) {
