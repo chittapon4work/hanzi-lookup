@@ -1303,11 +1303,7 @@ async function strokesPage() {
     ring.append(item);
   });
   ring.append(el("li", { class: "ring-mid", "aria-hidden": "true" }, el("span", { class: "sn-zh", lang: "zh-CN" }, "笔画"), el("span", { class: "sn-py" }, "bǐhuà")));
-  const ink = document.createElementNS(SVGNS, "svg"); // rough edge for the brush strokes of the circle
-  ink.setAttribute("class", "ink-defs");
-  ink.setAttribute("aria-hidden", "true");
-  ink.innerHTML = '<filter id="ink" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="7" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="26"/></filter>';
-  card.append(el("h3", {}, t("strokesBasic")), ink, ring, el("p", { class: "muted strokes-note" }, t("strokesFormNote")));
+  card.append(el("h3", {}, t("strokesBasic")), ring, el("p", { class: "muted strokes-note" }, t("strokesFormNote")));
 
   // 2. all strokes, grouped by class
   card.append(el("h3", {}, t("strokesAll")));

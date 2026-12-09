@@ -416,9 +416,8 @@ a.part-card:hover, a.part-card:focus-visible { border-color: var(--text); backgr
 .strokes-note { margin: var(--s-3) 0 0; font-size: 14px; line-height: 20px; }
 .brush { fill: var(--accent); flex: none; width: 36px; height: 36px; overflow: visible; }
 .brush path { stroke: var(--accent); stroke-width: 22; stroke-linejoin: round; }
-.ring .brush { width: 72px; height: 72px; filter: url(#ink); }
-.ring .brush path { stroke-width: 34; fill-opacity: .94; }
-.ink-defs { position: absolute; width: 0; height: 0; }
+.ring .brush { width: 56px; height: 56px; }
+.ring .brush path { stroke-width: 18; }
 .brush-text { color: var(--accent); font-size: 30px; line-height: 36px; text-align: center; }
 .sn { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; column-gap: var(--s-2); }
 .sn-zh { font-size: 18px; line-height: 28px; font-weight: 500; }
@@ -453,4 +452,11 @@ button.stroke-play .sn { justify-content: flex-start; flex-direction: column; al
   .ring .brush { width: 128px; height: 128px; }
   .ring li { width: 152px; }
   .ring { margin: var(--s-9) auto var(--s-9); }
+}
+
+@media (max-width: 599px) {
+  .ring { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--s-5) var(--s-3); max-width: none; aspect-ratio: auto; margin: var(--s-5) 0 var(--s-6); }
+  .ring li { position: static; width: auto; transform: none; }
+  .ring li[style] { left: auto !important; top: auto !important; }
+  .ring .ring-mid { display: none; }
 }
