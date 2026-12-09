@@ -1514,6 +1514,7 @@ function route() {
   const searched = fromSearch;
   fromSearch = false;
   markCurrent();
+  if ($("about-link")) $("about-link").setAttribute("aria-current", hash === "#/about" ? "page" : "false");
   if (hash.startsWith("#/w/")) {
     let word = "";
     try { word = decodeURIComponent(hash.slice(4)); } catch (e) { /* bad link */ }
@@ -1581,6 +1582,7 @@ function toggleFold() {
 }
 $("fold").addEventListener("click", toggleFold);
 $("fold-word").addEventListener("click", toggleFold);
+if ($("skip")) $("skip").addEventListener("click", (e) => { e.preventDefault(); $("main").focus(); });
 
 /* ---------- language ---------- */
 
@@ -1590,6 +1592,7 @@ function applyStrings() {
   const set = (id, name, value) => { const node = $(id); if (node) node.setAttribute(name, value); };
   $("home").textContent = t("appName");
   $("about-link").textContent = t("navAbout");
+  if ($("skip")) $("skip").textContent = t("navSkip");
   set("lang", "aria-label", t("language"));
   set("q", "aria-label", t("searchLabel"));
   set("q", "placeholder", t("placeholder"));
