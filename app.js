@@ -648,7 +648,8 @@ function strokeSection(chars) {
   showGrid(gridOpen);
   const gridPart = el("div", { class: "sgrid-part", hidden: true }, gridToggle, gridBody);
   const section = el("section", { class: "card strokes" }, el("h2", {}, t("strokeOrder")),
-    chars.length > 1 ? tabs : null, stage, info, buttons, status, gridPart);
+    chars.length > 1 ? tabs : null, stage, info, buttons, status, gridPart,
+    el("p", { class: "strokes-link" }, el("a", { href: "#/strokes" }, "🖌️ " + t("strokesTitle"))));
   let current = 0;
   let drawn = null; // character and size of the writer on screen
   const fit = () => Math.max(220, Math.min(320, section.clientWidth - 32));
@@ -1183,6 +1184,9 @@ function home() {
     el("a", { class: "hsk-card", href: "#/cards" },
       el("span", { class: "icon", "aria-hidden": "true" }, "🃏"),
       el("span", {}, el("strong", {}, t("cardsTitle")), el("br"), t("cardsHomeText"))),
+    el("a", { class: "hsk-card", href: "#/strokes" },
+      el("span", { class: "icon", "aria-hidden": "true" }, "🖌️"),
+      el("span", {}, el("strong", {}, t("strokesTitle")), el("br"), t("strokesHomeText"))),
     el("h3", {}, t("welcomeTry")),
     el("div", { class: "chips" },
       entry("#/w/" + encodeURIComponent("你好"), "你好", "nǐ hǎo"),
@@ -1190,6 +1194,140 @@ function home() {
       entry("#/s/" + encodeURIComponent("我想去食堂"), "我想去食堂", "wǒ xiǎng qù shítáng")),
     el("p", { class: "sources" }, t("welcomeSources") + " ", el("a", { href: "#/about" }, t("navAbout")), LANG === "th" ? "" : ".")));
   document.title = t("pageTitle");
+}
+
+/* ---------- basic strokes (#/strokes) ---------- */
+
+/* The picture of a stroke: its outline cut out of an example character at build time
+   (tools/build_strokes.py), so it needs no font; a stroke without one shows its Unicode character. */
+function brush(row, cls) {
+  if (!row.g) return el("span", { class: cls + " brush-text", lang: "zh-CN", "aria-hidden": "true" }, row.u);
+  const svg = document.createElementNS(SVGNS, "svg");
+  svg.setAttribute("viewBox", row.g.vb.join(" "));
+  svg.setAttribute("class", cls);
+  svg.setAttribute("aria-hidden", "true");
+  svg.setAttribute("focusable", "false");
+  const path = document.createElementNS(SVGNS, "path");
+  path.setAttribute("d", row.g.d);
+  svg.append(path);
+  return svg;
+}
+
+const nameLine = (row) => [el("span", { class: "sn-zh", lang: "zh-CN" }, row.zh), el("span", { class: "sn-py" }, row.py)];
+
+async function strokesPage() {
+  const no = ++routeNo;
+  document.title = t("strokesTitle") + " · " + t("appName");
+  window.scrollTo(0, 0);
+  const card = el("section", { class: "card strokes-page" }, el("h2", {}, t("strokesTitle")),
+    el("p", { class: "lead" }, t("strokesLead")));
+  main.replaceChildren(card);
+  let data;
+  try {
+    data = await getJSON("data/strokes.json");
+  } catch (e) {
+    if (no === routeNo) card.append(el("p", { class: "hint" }, t("strokeLoadFail")));
+    return;
+  }
+  if (no !== routeNo) return;
+  const byN = Object.fromEntries(data.strokes.map((r) => [r.n, r]));
+  const lis = {}; // stroke number -> its card, for the circle
+  let openCard = null;
+
+  const closeDemo = () => {
+    stopWriter();
+    if (!openCard) return;
+    openCard.querySelector(".stroke-demo").replaceChildren();
+    openCard.querySelector(".stroke-demo").hidden = true;
+    openCard.querySelector(".stroke-play").setAttribute("aria-expanded", "false");
+    openCard = null;
+  };
+  // Draws the stroke on its example character: the other strokes are only outlines, this one is written.
+  async function showDemo(row, li) {
+    closeDemo();
+    openCard = li;
+    const demo = li.querySelector(".stroke-demo");
+    li.querySelector(".stroke-play").setAttribute("aria-expanded", "true");
+    demo.hidden = false;
+    const g = row.g;
+    let chData;
+    try {
+      chData = await getJSON(strokeURL(g.ch));
+    } catch (e) {
+      if (openCard === li) demo.replaceChildren(el("p", { class: "stroke-status" }, t("strokeLoadFail")));
+      return;
+    }
+    if (openCard !== li || no !== routeNo) return;
+    const size = 160;
+    const under = strokeBox(chData.strokes, g.i - 1);
+    under.setAttribute("class", "demo-under");
+    under.querySelector(".sg-now").setAttribute("class", "sg-after");
+    const holder = el("div", { class: "demo-writer" });
+    const box = el("div", { class: "demo-box", lang: "zh-CN" }, under, holder);
+    box.style.width = box.style.height = size + "px";
+    const again = el("button", { type: "button", class: "demo-again" }, t("strokesReplay"));
+    demo.replaceChildren(box, el("p", { class: "demo-caption" }, t("strokesIn", { ch: "" }),
+      el("a", { href: wordLink(g.ch), lang: "zh-CN" }, g.ch)), again);
+    const dark = matchMedia("(prefers-color-scheme: dark)").matches;
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const w = HanziWriter.create(holder, g.ch, {
+      width: size, height: size, padding: 0, showCharacter: false, showOutline: false,
+      strokeColor: dark ? "#ff8a80" : "#b3261e", strokeAnimationSpeed: reduced ? 20 : 0.6,
+      charDataLoader: () => chData,
+    });
+    writer = w;
+    const play = () => { w.hideCharacter({ duration: 0 }); w.animateStroke(g.i - 1); };
+    again.onclick = play;
+    play();
+  }
+  const toggle = (row, li, forceOpen) => {
+    if (!row.g) return; // 撇钩 has no example character in the stroke data to animate
+    if (openCard === li && !forceOpen) return closeDemo();
+    if (openCard !== li) showDemo(row, li);
+  };
+
+  // 1. the eight basic strokes in a circle
+  const ring = el("ul", { class: "ring" });
+  data.basic.forEach((b, i) => {
+    const row = byN[b.n];
+    const a = -Math.PI / 2 + (i * 2 * Math.PI) / data.basic.length;
+    const item = el("li", {}, el("button", { type: "button", class: "ring-item", "aria-label": b.zh + " " + b.py,
+      onclick: () => {
+        const li = lis[b.n];
+        toggle(row, li, true);
+        li.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+      } },
+      brush(row, "brush"), el("span", { class: "sn" }, nameLine(b))));
+    item.style.left = (50 + 38 * Math.cos(a)).toFixed(2) + "%";
+    item.style.top = (50 + 38 * Math.sin(a)).toFixed(2) + "%";
+    ring.append(item);
+  });
+  ring.append(el("li", { class: "ring-mid", "aria-hidden": "true" }, el("span", { class: "sn-zh", lang: "zh-CN" }, "笔画"), el("span", { class: "sn-py" }, "bǐhuà")));
+  card.append(el("h3", {}, t("strokesBasic")), ring, el("p", { class: "muted strokes-note" }, t("strokesFormNote")));
+
+  // 2. all strokes, grouped by class
+  card.append(el("h3", {}, t("strokesAll")));
+  data.classes.forEach((cls, ci) => {
+    const list = el("ul", { class: "stroke-list" });
+    data.strokes.filter((r) => r.cls === ci).forEach((row) => {
+      const how = row.how[LANG] || row.how.en;
+      const links = row.ex.length
+        ? row.ex.map((ch) => el("span", { class: "ex-item" }, el("a", { href: wordLink(ch), lang: "zh-CN" }, ch),
+          (row.exRare || []).includes(ch) ? el("small", {}, t("strokesRare")) : null))
+        : [el("span", { class: "muted" }, t("strokesNoExample"))];
+      const li = el("li", { class: "stroke-card", id: "stroke-" + row.n },
+        el("button", { type: "button", class: "stroke-play", "aria-expanded": "false",
+          "aria-label": t("strokesPlay", { name: row.zh + " " + row.py }), onclick: () => toggle(row, li) },
+          brush(row, "brush"), el("span", { class: "sn" }, nameLine(row)),
+          row.rare ? el("span", { class: "badge" }, t("strokesRare")) : null),
+        el("p", { class: "how" }, how),
+        el("p", { class: "stroke-ex" }, el("span", { class: "muted" }, t("strokesExamples") + " "), links),
+        el("div", { class: "stroke-demo", hidden: true, "aria-live": "polite" }));
+      lis[row.n] = li;
+      list.append(li);
+    });
+    card.append(el("h4", { class: "stroke-class" }, el("span", { lang: "zh-CN" }, cls.zh), " ", cls.py), list);
+  });
 }
 
 /* ---------- HSK word lists ---------- */
@@ -1538,6 +1676,7 @@ function route() {
   if (hash === "#/about") about();
   else if (/^#\/hsk(\/[1-7])?$/.test(hash)) hskPage(hash === "#/hsk" ? 0 : Number(hash.slice(6)));
   else if (hash === "#/cards") cardsPage();
+  else if (hash === "#/strokes") strokesPage();
   else home();
 }
 
