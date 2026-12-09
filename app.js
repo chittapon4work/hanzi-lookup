@@ -941,6 +941,7 @@ function meanings(word, rec, readings) {
       label("Français (CFDICT)"), cfdict(glosses)]));
 }
 
+const HSK_CHUNK = 500; // words per data/hsk file, same as tools/build.py
 let routeNo = 0;
 
 async function showWord(word) {
@@ -970,7 +971,8 @@ async function showWord(word) {
       readings.length ? [...new Set(readings.map((r) => erhua(sandhi(word, r[0].toLowerCase()))))].join(" / ") : null,
       readings.length ? " " : null, speakButton(word)),
     word === "不" || word === "一" ? el("p", { class: "muted tone-note" }, t(word === "不" ? "noteBu" : "noteYi")) : null,
-    rec && rec.hsk ? el("span", { class: "badge" }, "HSK " + (rec.hsk === 7 ? "7–9" : rec.hsk)) : null);
+    rec && rec.hsk ? el("a", { class: "badge", href: "#/hsk/" + rec.hsk, "aria-label": t("hskOpenLevel", { n: rec.hsk === 7 ? "7–9" : rec.hsk }) },
+      "HSK " + (rec.hsk === 7 ? "7–9" : rec.hsk)) : null);
 
   const parts = [head];
   if (tradOnly) {
@@ -1098,6 +1100,9 @@ function home() {
     el("ul", { class: "features" },
       feature("🖌️", "wfStrokes"), feature("🔤", "wfPinyin"), feature("✍️", "wfDraw"),
       feature("🌏", "wfMeaning"), feature("💬", "wfExamples")),
+    el("a", { class: "hsk-card", href: "#/hsk" },
+      el("span", { class: "icon", "aria-hidden": "true" }, "📚"),
+      el("span", {}, el("strong", {}, t("hskTitle")), el("br"), t("hskCardText"))),
     el("h3", {}, t("welcomeTry")),
     el("div", { class: "chips" },
       entry("#/w/" + encodeURIComponent("你好"), "你好", "nǐ hǎo"),
@@ -1105,6 +1110,73 @@ function home() {
       entry("#/s/" + encodeURIComponent("我想去食堂"), "我想去食堂", "wǒ xiǎng qù shítáng")),
     el("p", { class: "sources" }, t("welcomeSources") + " ", el("a", { href: "#/about" }, t("navAbout")), LANG === "th" ? "" : ".")));
   document.title = t("pageTitle");
+}
+
+/* ---------- HSK word lists ---------- */
+
+const hskName = (n) => (n === 7 ? t("hskLevel7") : t("hskLevel", { n }));
+// a row is [word, pinyin, English, Thai, Russian, French]: the short meaning in the page language
+const hskMeaning = (row) => (LANG === "en" ? row[2] : (({ th: row[3], ru: row[4], fr: row[5] })[LANG] || "") || row[2]);
+
+function hskPage(level) {
+  const bar = (current) => el("nav", { class: "hsk-levels", "aria-label": t("hskTitle") },
+    [1, 2, 3, 4, 5, 6, 7].map((n) => el("a", { class: "hsk-level" + (n === current ? " current" : ""), href: "#/hsk/" + n,
+      ...(n === current ? { "aria-current": "page" } : {}) },
+      el("strong", {}, hskName(n)), el("span", {}, t("hskCount", { n: ((metaNow && metaNow.hsk) || {})[n] || "" })))));
+  let metaNow = null;
+  const no = ++routeNo;
+  document.title = (level ? hskName(level) + " · " : "") + t("hskTitle") + " · " + t("appName");
+  const draw = () => {
+    if (no !== routeNo) return;
+    const head = [el("h2", {}, t("hskTitle")), level ? null : el("p", { class: "lead" }, t("hskLead")), bar(level)];
+    const card = el("section", { class: "card hsk" }, head);
+    main.replaceChildren(card);
+    return card;
+  };
+  const fail = () => no === routeNo && main.replaceChildren(el("section", { class: "card hsk" }, el("h2", {}, t("hskTitle")), el("p", { class: "hint" }, t("hskLoadFail"))));
+  meta().then((m) => {
+    if (no !== routeNo) return;
+    metaNow = m;
+    const card = draw();
+    window.scrollTo(0, 0);
+    if (!level || !card) return;
+    const total = (m.hsk || {})[level] || 0;
+    const chunks = Math.ceil(total / HSK_CHUNK);
+    const list = el("ol", { class: "hsk-words", start: "1" });
+    const more = el("button", { type: "button", class: "hsk-more" });
+    card.append(list, more);
+    let next = 0, shown = 0, busy = false;
+    const load = async () => {
+      if (busy || next >= chunks || no !== routeNo) return;
+      busy = true;
+      more.disabled = true;
+      try {
+        const rows = await getJSON(`data/hsk/${level}-${next}.json`);
+        if (no !== routeNo) return;
+        next++;
+        shown += rows.length;
+        list.append(...rows.map((row) => el("li", { class: "hsk-word" + (Array.from(row[0]).length > 2 ? " long" : "") },
+          el("a", { href: wordLink(row[0]) },
+            el("span", { class: "zh", lang: "zh-CN" }, row[0]),
+            el("span", { class: "hsk-py" }, row[1]),
+            el("span", { class: "hsk-mean" }, hskMeaning(row))))));
+        more.hidden = next >= chunks;
+        more.textContent = t("hskMore", { n: total - shown });
+        more.disabled = false;
+      } catch (e) {
+        more.textContent = t("hskLoadFail");
+        more.disabled = false;
+        more.hidden = false;
+      }
+      busy = false;
+      if (typeof IntersectionObserver === "function" && !more.hidden && no === routeNo) watch.observe(more);
+    };
+    const watch = typeof IntersectionObserver === "function"
+      ? new IntersectionObserver((hits) => { if (hits.some((h) => h.isIntersecting)) { watch.disconnect(); load(); } }, { rootMargin: "400px" })
+      : { observe() {}, disconnect() {} };
+    more.onclick = load;
+    load();
+  }).catch(fail);
 }
 
 function about() {
@@ -1190,6 +1262,7 @@ function route() {
   stopWriter();
   document.title = t("pageTitle");
   if (hash === "#/about") about();
+  else if (/^#\/hsk(\/[1-7])?$/.test(hash)) hskPage(hash === "#/hsk" ? 0 : Number(hash.slice(6)));
   else home();
 }
 

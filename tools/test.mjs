@@ -677,6 +677,34 @@ check("undo button shows a symbol and has a translated name",
   /id="pad-undo" aria-label="[^"]+" title="[^"]+"><svg [^>]*aria-hidden="true"/.test(read("index.html"))
   && !/\$\("pad-undo"\)\.textContent/.test(read("handwriting.js")));
 
+{
+  const src = read("app.js");
+  const m = JSON.parse(read("data/meta.json"));
+  check("hsk lists: meta has a word count for levels 1 to 7", [1, 2, 3, 4, 5, 6, 7].every((n) => m.hsk && m.hsk[n] > 400));
+  let rows = 0, biggest = 0, bad = 0, noEnglish = 0;
+  for (const [lv, n] of Object.entries(m.hsk || {})) {
+    let sum = 0;
+    for (let i = 0; i < Math.ceil(n / 500); i++) {
+      const f = path.join(root, `data/hsk/${lv}-${i}.json`);
+      const part = JSON.parse(fs.readFileSync(f, "utf8"));
+      sum += part.length;
+      biggest = Math.max(biggest, fs.statSync(f).size);
+      bad += part.filter((r) => r.length !== 6 || !r[0] || !r[1]).length;
+      noEnglish += part.filter((r) => !r[2]).length;
+    }
+    rows += sum;
+    if (sum !== n) bad++;
+  }
+  check("hsk lists: files match the counts, every row has word and pinyin, nearly all English", bad === 0 && rows > 10000 && noEnglish < rows / 100, `${bad} bad of ${rows}`);
+  check("hsk lists: a file stays under 400 KB so long levels load in chunks", biggest < 400 * 1024 && m.hsk[7] > 5000);
+  check("hsk lists: #/hsk and #/hsk/1..7 are routed", src.includes(String.raw`/^#\/hsk(\/[1-7])?$/`) && /function hskPage/.test(src));
+  check("hsk lists: long levels load chunk by chunk with a show-more button", src.includes("data/hsk/${level}-${next}.json") && /IntersectionObserver/.test(src) && /hskMore/.test(src));
+  check("hsk lists: the HSK badge on an entry opens its level", src.includes('class: "badge", href: "#/hsk/" + rec.hsk'));
+  check("hsk lists: the welcome page links to the lists", src.includes('class: "hsk-card", href: "#/hsk"'));
+  check("hsk lists: meaning falls back to English", /hskMeaning = .*\|\| row\[2\]/.test(src));
+  check("hsk lists: build step writes data/hsk and has --lists-only", /def build_hsk_lists/.test(read("tools/build.py")) && /--lists-only/.test(read("tools/build.py")));
+}
+
 const stamp = spawnSync("python", [path.join(root, "tools/stamp.py"), "--check"], { encoding: "utf8" });
 check("version numbers up to date", stamp.status === 0, stamp.stderr || String(stamp.error));
 
