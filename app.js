@@ -22,6 +22,9 @@ function el(tag, attrs, ...children) {
   return node;
 }
 
+const icon = (name) => el("img", { class: "ui-icon", src: "img/icons/icon-" + name + ".webp", width: "64", height: "64", alt: "", "aria-hidden": "true" });
+const artwork = (name, width, height, cls = "") => el("img", { class: "art " + cls, src: "img/" + name + ".webp", width, height, alt: "", "aria-hidden": "true", loading: name === "hero" ? "eager" : "lazy" });
+
 const zh = (text, cls, lang) => el("span", { class: "zh " + (cls || ""), lang: lang || "zh-CN" }, text);
 const wordLink = (word) => "#/w/" + encodeURIComponent(word);
 
@@ -64,7 +67,7 @@ function showSpeakButtons() {
 
 function speakButton(text) {
   const b = el("button", { type: "button", class: "speak", "aria-label": t("speak"), title: t("speak"),
-    hidden: !chineseVoice(), onclick: () => say(text) }, "🔊");
+    hidden: !chineseVoice(), onclick: () => say(text) }, icon("speaker"));
   speakButtons.add(b);
   return b;
 }
@@ -515,7 +518,7 @@ async function runSearch(openHanzi) {
     if (no !== searchNo) return;
     candidates = found;
     renderCandidates();
-    if (!found.length) message(t("noMatch", { q: raw }));
+    if (!found.length) message(t("noMatch", { q: raw }), true);
     else if (isHan && openHanzi) open(found[0].word, true);
     else if (!onPage()) {
       message(t("tapCandidate"));
@@ -526,10 +529,10 @@ async function runSearch(openHanzi) {
   }
 }
 
-function message(text) {
+function message(text, noResult = false) {
   stopWriter();
   routeNo++;
-  main.replaceChildren(el("p", { class: "hint" }, text));
+  main.replaceChildren(noResult ? el("div", { class: "empty-result" }, artwork("not-found", 600, 600), el("p", { class: "hint" }, text)) : el("p", { class: "hint" }, text));
 }
 
 // true while the page being opened was chosen from the search box
@@ -638,7 +641,7 @@ function strokeSection(chars) {
   const showGrid = (open) => {
     gridBody.hidden = !open;
     gridToggle.setAttribute("aria-expanded", String(open));
-    gridToggle.replaceChildren(el("span", {}, t("strokeGrid")), el("span", { "aria-hidden": "true" }, open ? "▲" : "▼"));
+    gridToggle.replaceChildren(el("span", {}, t("strokeGrid")), icon(open ? "chevron-up" : "chevron-down"));
   };
   gridToggle.onclick = () => {
     gridOpen = gridBody.hidden;
@@ -649,7 +652,7 @@ function strokeSection(chars) {
   const gridPart = el("div", { class: "sgrid-part", hidden: true }, gridToggle, gridBody);
   const section = el("section", { class: "card strokes" }, el("h2", {}, t("strokeOrder")),
     chars.length > 1 ? tabs : null, stage, info, buttons, status, gridPart,
-    el("p", { class: "strokes-link" }, el("a", { href: "#/strokes" }, "🖌️ " + t("strokesTitle"))));
+    el("p", { class: "strokes-link" }, el("a", { href: "#/strokes" }, icon("brush-draw"), " " + t("strokesTitle"))));
   let current = 0;
   let drawn = null; // character and size of the writer on screen
   // the card padding grows on wide screens, so measure it instead of assuming 16px a side
@@ -750,7 +753,7 @@ function strokeSection(chars) {
     let practiceButton = null;
     const practising = (on) => {
       setScrollLock(box, on);
-      practiceButton.textContent = t(on ? "stopPractice" : "practice");
+      practiceButton.replaceChildren(icon(on ? "stop-close" : "pencil-practise"), " " + t(on ? "stopPractice" : "practice"));
       practiceButton.setAttribute("aria-pressed", String(on));
     };
     let picked = 0; // counts taps on the boxes, so an older tap stops when a newer one comes
@@ -796,13 +799,13 @@ function strokeSection(chars) {
         onMistake: (s) => { status.textContent = t("practiceWrong", { i: s.strokeNum + 1 }); },
         onComplete: (s) => {
           practising(false);
-          status.textContent = t("practiceDone", { n: s.totalMistakes });
+          status.replaceChildren(icon("check-done"), " " + t("practiceDone", { n: s.totalMistakes }));
         },
       });
     };
-    practiceButton = el("button", { type: "button", "aria-pressed": "false", onclick: practice }, t("practice"));
+    practiceButton = el("button", { type: "button", "aria-pressed": "false", onclick: practice }, icon("pencil-practise"), " " + t("practice"));
     buttons.replaceChildren(
-      el("button", { type: "button", class: "primary", onclick: play }, t("play")),
+      el("button", { type: "button", class: "primary", onclick: play }, icon("play"), " " + t("play")),
       el("button", { type: "button", onclick: one }, t("step")),
       practiceButton);
     w.animateCharacter();
@@ -1057,7 +1060,7 @@ async function showWord(word) {
       rec.s.map((s, i) => [i ? " / " : "", el("a", { href: wordLink(s) }, zh(s))])));
   }
   if (!readings.length) {
-    parts.push(el("p", { class: "notice" }, t("notFound")));
+    parts.push(el("div", { class: "empty-result" }, artwork("not-found", 600, 600), el("p", { class: "notice" }, t("notFound"))));
   }
 
   const strokes = chars.length ? strokeSection(chars) : null;
@@ -1188,18 +1191,17 @@ function home() {
   const feature = (key) => el("li", {}, t(key));
   const entry = (hash, zh, py) => el("a", { class: "chip", href: hash }, el("span", { class: "zh", lang: "zh-CN" }, zh), el("span", {}, py));
   main.replaceChildren(el("section", { class: "card welcome" },
-    el("h2", {}, t("welcomeTitle")),
-    el("p", { class: "lead" }, t("welcomeLead")),
+    el("div", { class: "welcome-hero" }, artwork("hero", 1200, 675, "hero-art"), el("div", { class: "hero-copy" }, el("h2", {}, t("welcomeTitle")), el("p", { class: "lead" }, t("welcomeLead")))),
     el("ul", { class: "features" },
       feature("wfStrokes"), feature("wfPinyin"), feature("wfDraw"),
       feature("wfMeaning"), feature("wfExamples")),
     el("div", { class: "home-links" },
       el("a", { class: "hsk-card", href: "#/hsk" },
-        el("span", {}, el("strong", {}, t("hskTitle")), el("br"), t("hskCardText"))),
+        artwork("card-hsk", 800, 400, "home-art"), el("span", {}, el("strong", {}, t("hskTitle")), el("br"), t("hskCardText"))),
       el("a", { class: "hsk-card", href: "#/cards" },
-        el("span", {}, el("strong", {}, t("cardsTitle")), el("br"), t("cardsHomeText"))),
+        artwork("card-flashcards", 800, 400, "home-art"), el("span", {}, el("strong", {}, t("cardsTitle")), el("br"), t("cardsHomeText"))),
       el("a", { class: "hsk-card", href: "#/strokes" },
-        el("span", {},el("strong", {}, t("strokesTitle")), el("br"), t("strokesHomeText")))),
+        artwork("card-draw", 800, 400, "home-art"), el("span", {},el("strong", {}, t("strokesTitle")), el("br"), t("strokesHomeText")))),
     el("h3", {}, t("welcomeTry")),
     el("div", { class: "chips" },
       entry("#/w/" + encodeURIComponent("你好"), "你好", "nǐ hǎo"),
@@ -1365,7 +1367,7 @@ function hskPage(level) {
   const draw = () => {
     if (no !== routeNo) return;
     const head = [el("h2", {}, t("hskTitle")), level ? null : el("p", { class: "lead" }, t("hskLead")),
-      el("p", { class: "hsk-cards-link" }, el("a", { href: "#/cards" }, "🃏 " + t("cardsLinkText"))), bar(level)];
+      el("p", { class: "hsk-cards-link" }, el("a", { href: "#/cards" }, icon("flashcards"), " " + t("cardsLinkText"))), bar(level)];
     const card = el("section", { class: "card hsk" }, head);
     main.replaceChildren(card);
     return card;
@@ -1543,14 +1545,14 @@ function cardsPage() {
       cardKeys = null;
       const list = deck.filter((r) => missedNow.has(r[0]));
       card.replaceChildren(
-        el("h2", {}, t("cardsDone")),
+        artwork("done", 600, 600, "done-art"), el("h2", {}, t("cardsDone")),
         el("p", { class: "lead" }, t("cardsSummary", { n: total - list.length, total })),
         ...(list.length
           ? [el("h3", {}, t("cardsMissedTitle")),
              el("ul", { class: "missed-words" }, list.map((r) => el("li", {},
                el("a", { href: wordLink(r[0]) }, el("span", { class: "zh", lang: "zh-CN" }, r[0]),
                  el("span", { class: "hsk-py" }, r[1]), el("span", { class: "hsk-mean" }, hskMeaning(r))))))]
-          : [el("p", { class: "ok" }, "🎉 " + t("cardsNoMissed"))]),
+          : [el("p", { class: "ok" }, icon("celebration-small"), " " + t("cardsNoMissed"))]),
         el("div", { class: "card-actions" },
           el("button", { type: "button", class: "primary", onclick: () => (isReview ? start(missedRows()) : start(null)) }, t("cardsAgain")),
           el("button", { type: "button", onclick: settingsScreen }, t("cardsBack"))));
@@ -1581,9 +1583,9 @@ function cardsPage() {
         remember(row, ok);
         show();
       };
-      const known1 = el("button", { type: "button", class: "ok", onclick: () => mark(true) }, "✓ " + t("cardsKnown"));
+      const known1 = el("button", { type: "button", class: "ok", onclick: () => mark(true) }, icon("check-done"), " " + t("cardsKnown"));
       const actions = el("div", { class: "card-actions two", hidden: true },
-        el("button", { type: "button", class: "no", onclick: () => mark(false) }, "✗ " + t("cardsUnknown")), known1);
+        el("button", { type: "button", class: "no", onclick: () => mark(false) }, icon("wrong"), " " + t("cardsUnknown")), known1);
       const hint = el("p", { class: "muted card-hint" }, t("cardsFlip"));
       const bar = el("div", { class: "progress", role: "progressbar", "aria-valuemin": "0", "aria-valuemax": String(total), "aria-valuenow": String(known) },
         el("div", { class: "progress-fill", style: `width: ${total ? Math.round((known / total) * 100) : 0}%` }));
@@ -1727,7 +1729,7 @@ function applyFold() {
   $("fold").hidden = !page;
   $("top").classList.toggle("folded", f);
   $("fold").setAttribute("aria-expanded", String(!f));
-  $("fold-arrow").textContent = f ? "▼" : "▲";
+  $("fold-arrow").replaceChildren(icon(f ? "chevron-down" : "chevron-up"));
   for (const id of ["fold", "fold-word"]) {
     $(id).setAttribute("aria-label", t(f ? "foldOpen" : "foldClose"));
     $(id).setAttribute("title", t(f ? "foldOpen" : "foldClose"));

@@ -15,6 +15,10 @@ files remain MIT. The data files keep the licences listed below.
 
 | Files | Source | Licence |
 | --- | --- | --- |
+| `img/` | Artwork generated using AI image generation for this project | [MIT](LICENSE), the project's own licence |
+| `vendor/hw/rec.onnx`, `vendor/hw/labels.json` | PP-OCRv6 tiny by [PaddlePaddle](https://huggingface.co/PaddlePaddle/PP-OCRv6_tiny_rec_onnx); labels derived from the model's inference configuration | [Apache-2.0](licenses/PaddleOCR-Apache-2.0.txt) |
+| `vendor/hw/ort.wasm.bundle.min.mjs`, `vendor/hw/ort-wasm-simd-threaded.wasm` | [ONNX Runtime Web](https://github.com/microsoft/onnxruntime), Microsoft Corporation | [MIT](licenses/onnxruntime-web-MIT.txt) |
+| `vendor/hw/hsk.json` | Character levels derived from the HSK 3.0 word lists | [MIT](licenses/hsk30-MIT.txt) |
 | `data/strokes/*.json`, `icons/*.png` | [hanzi-writer-data](https://github.com/chanind/hanzi-writer-data), derived from [Make Me a Hanzi](https://github.com/skishore/makemeahanzi) and fonts by Arphic Technology | [Arphic Public License](data/strokes/ARPHICPL.TXT) |
 | `data/d/*.json`, `data/py/*.json`, `data-src/*.json` | [CC-CEDICT](https://www.mdbg.net/chinese/dictionary?page=cc-cedict) (MDBG and contributors), modified; Thai and Russian meanings are machine-assisted translations made for this project from CC-CEDICT senses (Russian not checked by a native speaker); `data-src/fr.json` holds French meanings for words that CFDICT lacks, also machine-assisted translations made for this project | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). These files are shared under the same licence. |
 | French meanings inside `data/d/*.json` (fields `frd` and `frx`) | CFDICT, le dictionnaire chinois-français libre, par [Chine Informations](https://chine.in/mandarin/dictionnaire/CFDICT/), fondateur David Houstin. Modified: reorganised by CC-CEDICT reading, measure-word notes and malformed lines left out | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/). Changes are shared under the same licence. |
