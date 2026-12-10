@@ -652,7 +652,13 @@ function strokeSection(chars) {
     el("p", { class: "strokes-link" }, el("a", { href: "#/strokes" }, "🖌️ " + t("strokesTitle"))));
   let current = 0;
   let drawn = null; // character and size of the writer on screen
-  const fit = () => Math.max(220, Math.min(320, section.clientWidth - 32));
+  // the card padding grows on wide screens, so measure it instead of assuming 16px a side
+  const pad = () => {
+    const cs = typeof getComputedStyle === "function" ? getComputedStyle(section) : null;
+    const p = cs ? (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0) : 0;
+    return p || 32;
+  };
+  const fit = () => Math.max(220, Math.min(320, section.clientWidth - pad()));
 
   async function show(ch) {
     const mine = ++current;
@@ -1067,7 +1073,7 @@ async function showWord(word) {
         speakButton(c));
     }));
     if (no !== routeNo) return;
-    parts.push(el("section", { class: "card" }, el("h2", {}, t("charsInWord")), el("div", { class: "chips" }, rows)));
+    parts.push(el("section", { class: "card chars" }, el("h2", {}, t("charsInWord")), el("div", { class: "chips" }, rows)));
   }
 
   // the parts card is loaded after the page is shown, so it never delays the entry
@@ -1075,7 +1081,7 @@ async function showWord(word) {
   if (holder) parts.push(holder);
 
   if (source.cl || source.cw) {
-    parts.push(el("section", { class: "card" }, el("h2", {}, t("usage")),
+    parts.push(el("section", { class: "card usage" }, el("h2", {}, t("usage")),
       source.cl ? el("p", { class: "cl" }, t("measureWords") + " ",
         source.cl.map(([c, py], i) => [i ? "、" : "", el("a", { href: wordLink(c) }, zh(c)), ` (${erhua(py)})`])) : null,
       source.cw ? [el("h3", {}, t("commonWords")),
@@ -1085,12 +1091,21 @@ async function showWord(word) {
 
   const examples = examplesFor(source, LANG);
   if (examples.length) {
-    parts.push(el("section", { class: "card" }, el("h2", {}, t("examples")),
+    parts.push(el("section", { class: "card examples-card" }, el("h2", {}, t("examples")),
       el("ul", { class: "examples" }, examples.map(sentence)),
       el("p", { class: "muted" }, t("pinyinNote"))));
   }
 
-  main.replaceChildren(...parts);
+  // wide screens: strokes, characters and parts on one side, meanings and examples on the other.
+  // On a phone both columns are display: contents and CSS order keeps the one-column order.
+  const cls = (p) => (p && (p.className || (p.getAttribute && p.getAttribute("class")))) || "";
+  const has = (p, ...names) => cls(p).split(" ").some((c) => names.includes(c));
+  const isSide = (p) => p === holder || has(p, "strokes", "chars");
+  const isTop = (p) => has(p, "head", "notice");
+  const cols = el("div", { class: "entry-cols" },
+    el("div", { class: "entry-side" }, parts.filter((p) => !isTop(p) && isSide(p))),
+    el("div", { class: "entry-body" }, parts.filter((p) => !isTop(p) && !isSide(p))));
+  main.replaceChildren(...parts.filter(isTop), cols);
   document.title = word + " · " + t("appName");
   if (strokes) strokes.start();
   if (holder) {
@@ -1178,15 +1193,16 @@ function home() {
     el("ul", { class: "features" },
       feature("🖌️", "wfStrokes"), feature("🔤", "wfPinyin"), feature("✍️", "wfDraw"),
       feature("🌏", "wfMeaning"), feature("💬", "wfExamples")),
-    el("a", { class: "hsk-card", href: "#/hsk" },
-      el("span", { class: "icon", "aria-hidden": "true" }, "📚"),
-      el("span", {}, el("strong", {}, t("hskTitle")), el("br"), t("hskCardText"))),
-    el("a", { class: "hsk-card", href: "#/cards" },
-      el("span", { class: "icon", "aria-hidden": "true" }, "🃏"),
-      el("span", {}, el("strong", {}, t("cardsTitle")), el("br"), t("cardsHomeText"))),
-    el("a", { class: "hsk-card", href: "#/strokes" },
-      el("span", { class: "icon", "aria-hidden": "true" }, "🖌️"),
-      el("span", {}, el("strong", {}, t("strokesTitle")), el("br"), t("strokesHomeText"))),
+    el("div", { class: "home-links" },
+      el("a", { class: "hsk-card", href: "#/hsk" },
+        el("span", { class: "icon", "aria-hidden": "true" }, "📚"),
+        el("span", {}, el("strong", {}, t("hskTitle")), el("br"), t("hskCardText"))),
+      el("a", { class: "hsk-card", href: "#/cards" },
+        el("span", { class: "icon", "aria-hidden": "true" }, "🃏"),
+        el("span", {}, el("strong", {}, t("cardsTitle")), el("br"), t("cardsHomeText"))),
+      el("a", { class: "hsk-card", href: "#/strokes" },
+        el("span", { class: "icon", "aria-hidden": "true" }, "🖌️"),
+        el("span", {}, el("strong", {}, t("strokesTitle")), el("br"), t("strokesHomeText")))),
     el("h3", {}, t("welcomeTry")),
     el("div", { class: "chips" },
       entry("#/w/" + encodeURIComponent("你好"), "你好", "nǐ hǎo"),
@@ -1307,6 +1323,8 @@ async function strokesPage() {
 
   // 2. all strokes, grouped by class
   card.append(el("h3", {}, t("strokesAll")));
+  const groups = el("div", { class: "stroke-groups" });
+  card.append(groups);
   data.classes.forEach((cls, ci) => {
     const list = el("ul", { class: "stroke-list" });
     data.strokes.filter((r) => r.cls === ci).forEach((row) => {
@@ -1326,7 +1344,10 @@ async function strokesPage() {
       lis[row.n] = li;
       list.append(li);
     });
-    card.append(el("h4", { class: "stroke-class" }, el("span", { lang: "zh-CN" }, cls.zh), " ", cls.py), list);
+    // on wide screens a small family takes only as many columns as it has strokes
+    const span = Math.max(1, Math.min(4, data.strokes.filter((r) => r.cls === ci).length));
+    groups.append(el("div", { class: "stroke-group", style: "--span:" + span },
+      el("h4", { class: "stroke-class" }, el("span", { lang: "zh-CN" }, cls.zh), " ", cls.py), list));
   });
 }
 

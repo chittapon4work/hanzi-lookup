@@ -53,7 +53,7 @@ button:active:not(:disabled), a.cand:active, a.chip:active, a.hsk-level:active, 
 .hsk-word a:active, .missed-words a:active, .pick:active, .sbox:active { transform: scale(.98); }
 button:disabled { cursor: default; }
 
-.wrap { width: 100%; max-width: 760px; margin: 0 auto; padding: 0 var(--s-4); }
+.wrap { width: 100%; max-width: var(--wrap, 760px); margin: 0 auto; padding: 0 var(--s-4); }
 
 /* skip link */
 .skip {
@@ -66,7 +66,7 @@ button:disabled { cursor: default; }
 /* top bar: a compact floating surface, translucent over a blur */
 header { position: sticky; top: 0; z-index: 5; padding: calc(env(safe-area-inset-top) + var(--s-3)) var(--s-3) var(--s-1); pointer-events: none; }
 header > .wrap {
-  pointer-events: auto; max-width: 736px; padding: var(--s-4); background: var(--glass); border: 1px solid var(--line); border-radius: var(--r-card);
+  pointer-events: auto; max-width: calc(var(--wrap, 760px) - 24px); padding: var(--s-4); background: var(--glass); border: 1px solid var(--line); border-radius: var(--r-card);
   -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
 }
 /* on a phone the header scrolls away so the entry gets the whole screen */
@@ -459,4 +459,54 @@ button.stroke-play .sn { justify-content: flex-start; flex-direction: column; al
   .ring li { position: static; width: auto; transform: none; }
   .ring li[style] { left: auto !important; top: auto !important; }
   .ring .ring-mid { display: none; }
+}
+
+/* entry page: one column on a phone in the old order, two columns on wide screens */
+.entry-cols { display: flex; flex-direction: column; }
+.entry-side, .entry-body { display: contents; }
+.entry-cols .strokes { order: 1; }
+.entry-cols .meanings { order: 2; }
+.entry-cols .chars { order: 3; }
+.entry-cols .parts, .entry-cols .entry-side > div[hidden] { order: 4; }
+.entry-cols .usage { order: 5; }
+.entry-cols .examples-card { order: 6; }
+
+/* wide screens: a real desktop and TV layout; long text keeps a readable line length */
+@media (min-width: 1024px) {
+  /* leave room on both sides for the fixed fold tab so it never covers the top bar */
+  :root { --wrap: min(1200px, calc(100vw - 176px)); }
+  .entry-cols { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: var(--s-6); align-items: start; }
+  .entry-side, .entry-body { display: block; min-width: 0; }
+  .entry-side .sgrid { grid-template-columns: repeat(auto-fill, minmax(56px, 1fr)); }
+  .lead, .welcome .lead, .strokes-note, .how, .own, .ex-tr, .hint { max-width: 70ch; }
+  /* sources: two readable columns instead of one long narrow strip */
+  .credits ul { columns: 2; column-gap: var(--s-8); }
+  .credits li { break-inside: avoid; }
+  .hint { margin-left: auto; margin-right: auto; }
+  .card { padding: var(--s-6); }
+  .card.cards { max-width: 880px; margin-left: auto; margin-right: auto; }
+  .flashcard { min-height: 400px; }
+  .card-hanzi { font-size: 128px; line-height: 144px; }
+  .ring { max-width: 680px; }
+  .stroke-groups { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); column-gap: var(--s-3); }
+  .stroke-group { grid-column: span var(--span, 4); min-width: 0; }
+  .stroke-group .stroke-list { grid-template-columns: repeat(var(--span, 4), minmax(0, 1fr)); }
+  .hsk-words { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
+  .features { grid-template-columns: repeat(6, 1fr); }
+  .features li { grid-column: span 2; }
+  .features li:nth-child(n+4) { grid-column: span 3; }
+  .home-links { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--s-3); margin: 0 0 var(--s-4); }
+  .home-links .hsk-card { margin: 0; }
+  .hsk-levels { grid-template-columns: repeat(7, 1fr); }
+}
+/* very large screens, a TV seen from the sofa: a bit wider and a step bigger, not more */
+@media (min-width: 1600px) {
+  :root { --wrap: min(1400px, calc(100vw - 176px)); }
+  body { font-size: 18px; line-height: 28px; }
+  .hint, .muted, .label, .about, #lang, .hsk-py, .hsk-mean { font-size: 16px; line-height: 24px; }
+  .head h1 { font-size: 72px; line-height: 88px; }
+  .ring { max-width: 760px; }
+  .ring .brush { width: 144px; height: 144px; }
+  .ring li { width: 168px; }
+  .flashcard { min-height: 460px; }
 }

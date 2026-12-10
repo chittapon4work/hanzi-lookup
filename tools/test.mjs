@@ -802,6 +802,23 @@ check("undo button shows a symbol and has a translated name",
   check("strokes: circle and cards use design tokens, buttons keep 44px targets", /\.ring-item \{[^}]*min-height: 64px/.test(read("style.css")) && /button\.stroke-play \{[^}]*min-height: 48px/.test(read("style.css")));
 }
 
+// wide screens: a real desktop/TV layout; phones keep the old single column
+{
+  const css = read("style.css").replace(/\/\*[\s\S]*?\*\//g, "");
+  const src = read("app.js");
+  const block = (q) => { const i = css.indexOf(q); if (i < 0) return ""; let d = 0, j = css.indexOf("{", i); const s = j; for (; j < css.length; j++) { if (css[j] === "{") d++; else if (css[j] === "}" && --d === 0) break; } return css.slice(s, j); };
+  const w1024 = block("@media (min-width: 1024px)"), w1600 = block("@media (min-width: 1600px)");
+  check("wide: container and top bar share one width token", /\.wrap \{[^}]*max-width: var\(--wrap, 760px\)/.test(css) && /header > \.wrap \{[^}]*max-width: calc\(var\(--wrap, 760px\) - 24px\)/.test(css));
+  check("wide: 1024px gives about 1200px, 1600px about 1400px, both leave room for the fold tab", /--wrap: min\(1200px, calc\(100vw - 176px\)\)/.test(w1024) && /--wrap: min\(1400px, calc\(100vw - 176px\)\)/.test(w1600));
+  check("wide: entry page has two columns, phone keeps the old order", /\.entry-cols \{ display: grid; grid-template-columns: minmax\(0, 5fr\) minmax\(0, 7fr\)/.test(w1024)
+    && /\.entry-side, \.entry-body \{ display: contents; \}/.test(css)
+    && ["strokes: 1", "meanings: 2", "chars: 3", "usage: 5", "examples-card: 6"].every((s) => { const [c, n] = s.split(": "); return new RegExp("\\.entry-cols \\." + c + " \\{ order: " + n + "; \\}").test(css); })
+    && /class: "entry-cols"/.test(src));
+  check("wide: long text keeps a readable line length (70ch)", /\.lead[^{]*\{ max-width: 70ch; \}/.test(w1024));
+  check("wide: no fixed min-widths of 400px+ outside wide media queries (no sideways scroll on a phone)", !/min-width: (?:[4-9]\d\d|\d{4,})px/.test(css.replace(/@media \([^)]*\)/g, "")));
+  check("wide: the stroke writer measures the card padding instead of assuming 16px", /paddingLeft/.test(src) && /section\.clientWidth - pad\(\)/.test(src));
+}
+
 const stamp = spawnSync("python", [path.join(root, "tools/stamp.py"), "--check"], { encoding: "utf8" });
 check("version numbers up to date", stamp.status === 0, stamp.stderr || String(stamp.error));
 
