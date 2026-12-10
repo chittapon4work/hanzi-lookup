@@ -708,6 +708,11 @@ check("undo button shows a symbol and has a translated name",
   check("hsk lists: a file stays under 400 KB so long levels load in chunks", biggest < 400 * 1024 && m.hsk[7] > 5000);
   check("hsk lists: #/hsk and #/hsk/1..7 are routed", src.includes(String.raw`/^#\/hsk(\/[1-7])?$/`) && /function hskPage/.test(src));
   check("hsk lists: long levels load chunk by chunk with a show-more button", src.includes("data/hsk/${level}-${next}.json") && /IntersectionObserver/.test(src) && /hskMore/.test(src));
+  {
+    const hc = read("style.css").replace(/\/\*[\s\S]*?\*\//g, "");
+    check("hsk lists: thin theme-coloured lines between columns, none outside the list", /\.hsk-word::before \{[^}]*border-left: 1px solid var\(--line\)/.test(hc) && /\.hsk-words \{[^}]*overflow-x: clip/.test(hc));
+    check("hsk lists: 3-character words keep word | pinyin side by side, only 4+ stack", src.includes('Array.from(row[0]).length > 3 ? " long"') && /\.hsk-word a \{[^}]*minmax\(64px, max-content\)/.test(hc));
+  }
   check("hsk lists: the HSK badge on an entry opens its level", src.includes('class: "badge", href: "#/hsk/" + rec.hsk'));
   check("hsk lists: the welcome page links to the lists", src.includes('class: "hsk-card", href: "#/hsk"'));
   check("hsk lists: meaning falls back to English", /hskMeaning = .*\|\| row\[2\]/.test(src));

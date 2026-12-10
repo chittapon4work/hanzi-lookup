@@ -1392,7 +1392,7 @@ function hskPage(level) {
         if (no !== routeNo) return;
         next++;
         shown += rows.length;
-        list.append(...rows.map((row) => el("li", { class: "hsk-word" + (Array.from(row[0]).length > 2 ? " long" : "") },
+        list.append(...rows.map((row) => el("li", { class: "hsk-word" + (Array.from(row[0]).length > 3 ? " long" : "") },
           el("a", { href: wordLink(row[0]) },
             el("span", { class: "zh", lang: "zh-CN" }, row[0]),
             el("span", { class: "hsk-py" }, row[1]),
