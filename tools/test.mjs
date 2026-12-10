@@ -488,8 +488,8 @@ check("the model runs on one thread (GitHub Pages)", /numThreads = 1/.test(read(
 // the ink on the drawing pad: smooth to look at, the same points for the matcher
 {
   const nodes = {};
-  const node = (id) => nodes[id] ??= { id, hidden: false, value: "", children: [], listeners: {}, attrs: {}, replaceChildren() {}, blur() {}, setAttribute(k, v) { this.attrs[k] = v; },
-    addEventListener(type, f) { this.listeners[type] = f; }, classList: { toggle() {}, add() {}, remove() {} } };
+  const node = (id) => nodes[id] ??= { id, hidden: false, value: "", children: [], listeners: {}, options: {}, attrs: {}, replaceChildren() {}, blur() {}, setAttribute(k, v) { this.attrs[k] = v; },
+    addEventListener(type, f, options) { this.listeners[type] = f; this.options[type] = options; }, classList: { toggle() {}, add() {}, remove() {} } };
   const calls = [];
   const paintCalls = () => calls.splice(0).map((c) => c[0]);
   const pen = { setTransform: (...a) => calls.push(["setTransform", ...a]), clearRect() {}, beginPath: () => calls.push(["beginPath"]),
@@ -541,6 +541,14 @@ check("the model runs on one thread (GitHub Pages)", /numThreads = 1/.test(read(
   check("ink: one canvas pixel for each screen pixel", canvas.width === 900 && canvas.height === 900, canvas.width);
   hw.window.devicePixelRatio = 1; L.pointerdown(ev(5, 5)); L.pointerup(ev(5, 5));
   check("ink: a plain screen keeps 768", canvas.width === 768, canvas.width);
+  // A stroke the browser may take as a page gesture becomes a fling, and the next tap on any
+  // button only stops it: buttons needed two taps after drawing. The pad cancels its touches.
+  const cancelled = ["touchstart", "touchmove"].filter((type) => {
+    let stopped = false;
+    if (L[type]) L[type]({ cancelable: true, preventDefault() { stopped = true; } });
+    return stopped && canvas.options[type] && canvas.options[type].passive === false;
+  });
+  check("pad: its touches are cancelled (not passive), so the next tap is not lost", cancelled.length === 2, cancelled);
 }
 check("handwriting data has its own cache", /k !== HW\)/.test(read("sw.js")) && /const HW_VERSION = "\w{10}";/.test(read("sw.js")));
 
