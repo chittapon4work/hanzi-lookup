@@ -269,6 +269,14 @@ function endStroke(e) {
 canvas.addEventListener("pointerup", endStroke);
 canvas.addEventListener("pointercancel", endStroke);
 
+// A stroke belongs to the pad, not to the page. touch-action: none (style.css) stops the scroll,
+// but Chrome still took a quick stroke for a fling and spent the next tap anywhere on the page on
+// stopping it, so after drawing every button needed two taps. Cancelling the touches keeps the
+// browser's gestures out; the pointer events above still come. (The practice board does the same.)
+for (const type of ["touchstart", "touchmove"]) {
+  canvas.addEventListener(type, (e) => { if (e.cancelable) e.preventDefault(); }, { passive: false });
+}
+
 $("pad-undo").addEventListener("click", () => {
   strokes.pop();
   inks.pop();
