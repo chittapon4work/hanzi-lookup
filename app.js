@@ -1188,7 +1188,7 @@ async function showSentence(words, link) {
 /* ---------- other pages ---------- */
 
 function home() {
-  const feature = (key) => el("li", {}, key === "wfDraw" ? icon("brush-draw") : null, key === "wfDraw" ? " " : "", t(key));
+  const feature = (key) => el("li", {}, t(key));
   const entry = (hash, zh, py) => el("a", { class: "chip", href: hash }, el("span", { class: "zh", lang: "zh-CN" }, zh), el("span", {}, py));
   main.replaceChildren(el("section", { class: "card welcome" },
     el("div", { class: "welcome-hero" }, artwork("hero", 1200, 675, "hero-art"), el("div", { class: "hero-copy" }, el("h2", {}, t("welcomeTitle")), el("p", { class: "lead" }, t("welcomeLead")))),
@@ -1199,7 +1199,7 @@ function home() {
       el("a", { class: "hsk-card", href: "#/hsk" },
         artwork("card-hsk", 800, 400, "home-art"), el("span", {}, el("strong", {}, t("hskTitle")), el("br"), t("hskCardText"))),
       el("a", { class: "hsk-card", href: "#/cards" },
-        artwork("card-lookup", 800, 400, "home-art"), el("span", {}, el("strong", {}, t("cardsTitle")), el("br"), t("cardsHomeText"))),
+        artwork("card-flashcards", 800, 400, "home-art"), el("span", {}, el("strong", {}, t("cardsTitle")), el("br"), t("cardsHomeText"))),
       el("a", { class: "hsk-card", href: "#/strokes" },
         artwork("card-draw", 800, 400, "home-art"), el("span", {},el("strong", {}, t("strokesTitle")), el("br"), t("strokesHomeText")))),
     el("h3", {}, t("welcomeTry")),

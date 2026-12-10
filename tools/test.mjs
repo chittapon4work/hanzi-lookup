@@ -863,7 +863,7 @@ check("undo button shows a symbol and has a translated name",
 {
   const icons = ["speaker", "play", "stop-close", "clear", "brush-draw", "pencil-practise", "check-done", "wrong", "chevron-up", "chevron-down", "flashcards", "celebration-small"];
   check("art: each offline icon exists and is in the worker list", icons.every((name) => fs.existsSync(path.join(root, "img/icons/icon-" + name + ".webp")) && read("sw.js").includes('"' + name + '"')));
-  check("art: each illustration and social sharing image exists", ["hero.webp", "done.webp", "not-found.webp", "card-lookup.webp", "card-draw.webp", "card-hsk.webp", "og-share.webp", "og-share.png"].every((name) => fs.existsSync(path.join(root, "img", name))));
+  check("art: each illustration and social sharing image exists", ["hero.webp", "done.webp", "not-found.webp", "card-flashcards.webp", "card-draw.webp", "card-hsk.webp", "og-share.webp", "og-share.png"].every((name) => fs.existsSync(path.join(root, "img", name))));
   check("art: translated strings contain no old pictograms", !/[▶✎✕✓✍]/u.test(read("i18n.js")));
 }
 const stamp = spawnSync("python", [path.join(root, "tools/stamp.py"), "--check"], { encoding: "utf8" });
