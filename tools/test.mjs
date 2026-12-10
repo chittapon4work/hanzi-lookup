@@ -400,6 +400,11 @@ check("practice hint plays as slowly as the stroke order", /strokeHighlightSpeed
   for (const h of hrefs.filter((x) => x.startsWith("#/w/"))) check(`welcome: ${h.slice(4)} is in the dictionary`, (await app(`lookup(${JSON.stringify(h.slice(4))})`)) != null);
   check("welcome: the sentence is cut into words that join back", app(`HanziIME.segment("我想去食堂").map((x) => x.w).join("")`) === "我想去食堂", app(`HanziIME.segment("我想去食堂")`));
   check("welcome: the home page builds without error", (app("home()"), true));
+  {
+    const wcss = read("style.css").replace(/\/\*[\s\S]*?\*\//g, "");
+    const rules = [...wcss.matchAll(/\.features[^{]*\{[^}]*\}/g)].map((m) => m[0]).join("\n");
+    check("welcome: the five features are a plain list, not cards", !/border|background|grid-column|grid-template/.test(rules) && /\.features \{[^}]*max-width: 70ch/.test(rules), rules);
+  }
 }
 
 {

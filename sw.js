@@ -8,7 +8,7 @@
    - The handwriting data is large and rarely changes: it is fetched only when
      the drawing pad is first opened, and kept in its own versioned cache.
    tools/stamp.py writes the version numbers. */
-const APP_VERSION = "5ca6459431";
+const APP_VERSION = "de03acc2aa";
 const DATA_VERSION = "898010ff60";
 
 const HW_VERSION = "287943446f";
