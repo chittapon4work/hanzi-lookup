@@ -311,8 +311,11 @@ a.badge:hover, a.badge:focus-visible { text-decoration: underline; }
 .hsk-level:hover { background: var(--accent-soft); border-color: var(--muted); }
 .hsk-level span { font-size: 12px; line-height: 16px; color: var(--muted); }
 .hsk-level.current { background: var(--accent-soft); border-color: var(--text); }
-.hsk-words { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: var(--s-1) var(--s-4); }
-.hsk-word a { display: grid; grid-template-columns: 64px 1fr; grid-template-rows: auto auto; column-gap: var(--s-4); align-items: center; min-height: 52px; padding: var(--s-2) var(--s-3); border-radius: var(--r-inner); color: inherit; text-decoration: none; }
+.hsk-words { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: var(--s-1) var(--s-6); overflow-x: clip; }
+/* a thin line between columns: each word draws one on its left, halfway into the gap; the first column's line falls outside the list and is clipped, so one column shows none */
+.hsk-word { position: relative; min-width: 0; }
+.hsk-word::before { content: ""; position: absolute; top: 0; bottom: calc(-1 * var(--s-1)); left: calc(-1 * var(--s-6) / 2); border-left: 1px solid var(--line); pointer-events: none; }
+.hsk-word a { display: grid; grid-template-columns: minmax(64px, max-content) minmax(0, 1fr); grid-template-rows: auto auto; column-gap: var(--s-4); align-items: center; min-height: 52px; padding: var(--s-2) var(--s-3); border-radius: var(--r-inner); color: inherit; text-decoration: none; }
 .hsk-word a:hover, .hsk-word a:focus-visible { background: var(--accent-soft); }
 .hsk-word .zh { grid-row: 1 / 3; font-size: 24px; line-height: 32px; overflow-wrap: anywhere; }
 .hsk-py { font-size: 14px; line-height: 20px; }
