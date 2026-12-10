@@ -1,10 +1,12 @@
 "use strict";
 
-/* Draw a character to search for it. The matching is done by HanziLookupJS
-   (vendor/hanzilookup.js, GPL-3.0); its data is loaded when the pad first opens. */
+/* Draw a character to search for it. Two matchers look at the drawing and their lists are
+   merged (hwmatch.js): HanziLookupJS (vendor/hanzilookup.js, GPL-3.0), which follows the strokes
+   in order, and a shape matcher that ignores the order. Common (HSK) characters move up a little.
+   The data is loaded when the pad first opens. */
 
 // written by tools/stamp.py
-const HW_VERSION = "287943446f";
+const HW_VERSION = "6aecca86b0";
 const HW_LIMIT = 10;
 const HW_SIZE = 256; // the coordinates that the matcher expects
 
@@ -16,6 +18,8 @@ let stroke = null;
 let inks = []; // the same strokes as they are drawn: exact positions, every sample the device gave
 let inkNow = null;
 let matcher = null;
+let shapes = null; // the shape matcher, built from the same data a slice at a time
+let levels = null; // character -> HSK level
 let loading = false;
 let status = "";
 
@@ -47,7 +51,9 @@ function loadMatcher() {
     if (ok) matcher = new HanziLookup.Matcher("mmah");
     else return showStatus("drawFail");
     recognise();
+    buildShapes();
   };
+  loadLevels();
   try {
     HanziLookup.init("mmah", `vendor/mmah.json?v=${HW_VERSION}`, done);
   } catch (err) {
@@ -56,10 +62,44 @@ function loadMatcher() {
   }
 }
 
-function matches(drawn) {
+function loadLevels() {
+  try {
+    fetch(`vendor/hw/hsk.json?v=${HW_VERSION}`).then((r) => (r.ok ? r.json() : null)).then((list) => {
+      if (!list) return;
+      levels = new Map();
+      list.forEach((chars, i) => { for (const ch of chars) levels.set(ch, i + 1); });
+      recognise();
+    }, () => {});
+  } catch (err) { /* without levels the lists are only not re-ordered */ }
+}
+
+// about 9,000 shapes: a slice per frame, so the pad keeps drawing meanwhile
+function buildShapes() {
+  const data = HanziLookup.data && HanziLookup.data.mmah;
+  if (shapes || !data) return;
+  shapes = new HwMatch.Shapes(data);
+  const step = () => {
+    if (shapes.build(400)) recognise();
+    else setTimeout(step, 0);
+  };
+  step();
+}
+
+// HanziLookupJS on the stroke corners; it throws on a drawing it cannot take, which shows nothing
+function engine(drawn) {
   let out = [];
-  matcher.match(new HanziLookup.AnalyzedCharacter(drawn), HW_LIMIT, (found) => { out = found.map((m) => m.character); });
+  try {
+    matcher.match(new HanziLookup.AnalyzedCharacter(HwMatch.smooth(drawn)), HwMatch.DEPTH,
+      (found) => { out = found.map((m) => [m.character, m.score]); });
+  } catch (err) {
+    console.warn(err);
+  }
   return out;
+}
+
+function matches(drawn) {
+  const shape = shapes && shapes.ready() ? shapes.match(drawn, HwMatch.DEPTH) : [];
+  return HwMatch.withoutModel(engine(drawn), shape, levels).slice(0, HW_LIMIT).map(([ch]) => ch);
 }
 
 function recognise() {

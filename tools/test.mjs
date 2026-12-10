@@ -383,6 +383,18 @@ for (const [ch, strokes] of Object.entries(drawn)) {
   const found = app(`(() => { let out; new HanziLookup.Matcher("mmah").match(new HanziLookup.AnalyzedCharacter(${JSON.stringify(strokes)}), 10, (f) => { out = f.map((m) => m.character); }); return out; })()`);
   check(`drawing ${ch} offers it in the first three`, found.slice(0, 3).includes(ch), found);
 }
+// the merged lists the pad shows (hwmatch.js): strokes smoothed, an order-free shape matcher, HSK first
+vm.runInContext(read("hwmatch.js"), ctx);
+app(`globalThis.shapes = new HwMatch.Shapes(HanziLookup.data.mmah); shapes.build()`);
+const step1 = (strokes) => app(`(() => { const s = ${JSON.stringify(strokes)}; let e = [];
+  try { new HanziLookup.Matcher("mmah").match(new HanziLookup.AnalyzedCharacter(HwMatch.smooth(s)), 50, (f) => { e = f.map((m) => [m.character, m.score]); }); } catch (err) { e = []; }
+  return HwMatch.withoutModel(e, shapes.match(s, 50), new Map([["口", 1]])).slice(0, 10).map(([c]) => c); })()`);
+const fine = (s) => s.map((st) => st.slice(1).reduce((out, b) => { const a = out.at(-1), n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]));
+  for (let k = 1; k <= n; k++) out.push([Math.round(a[0] + (b[0] - a[0]) * k / n), Math.round(a[1] + (b[1] - a[1]) * k / n)]); return out; }, [st[0]]));
+check("drawing 口 with the strokes out of order still offers it (囗 looks the same)", step1([drawn.口[2], drawn.口[0], drawn.口[1]]).includes("口"), step1([drawn.口[2], drawn.口[0], drawn.口[1]]));
+const slowly = fine(drawn.人.map((s) => s.filter((p, i) => i % 8 === 0 || i === s.length - 1)));
+check("drawing 人 slowly (a point every pixel) offers it first", step1(slowly)[0] === "人", step1(slowly));
+check("shape matcher alone finds 口", app(`shapes.match(${JSON.stringify(drawn.口)}, 5).map(([c]) => c)`).includes("口"));
 check("stroke order plays slowly enough to follow", /strokeAnimationSpeed: 0\.5,/.test(read("app.js")) && /delayBetweenStrokes: 600,/.test(read("app.js")));
 
 check("practice hint plays as slowly as the stroke order", /strokeHighlightSpeed: 0[.]5,/.test(read("app.js")) && !/strokeHighlightDuration/.test(read("app.js")));
@@ -492,6 +504,7 @@ check("handwriting data is not loaded with the page", !read("index.html").includ
       AnalyzedCharacter: class { constructor(strokes) { this.strokes = strokes; } } },
   });
   node("pad").hidden = true;
+  vm.runInContext(read("hwmatch.js"), hw);
   vm.runInContext(read("handwriting.js"), hw);
   const L = canvas.listeners;
   const ev = (x, y, more = []) => ({ isPrimary: true, button: 0, pointerId: 1, clientX: x, clientY: y, preventDefault() {},
@@ -502,8 +515,8 @@ check("handwriting data is not loaded with the page", !read("index.html").includ
   L.pointerdown(ev(...path[0]));
   for (const [i, [x, y]] of path.slice(1).entries()) L.pointermove(ev(x, y, [[x - 2, y - 2], [x - 1, y - 1], [x, y]]));
   L.pointerup(ev(...path[3]));
-  const want = path.map(([x, y]) => [Math.round(x * 256 / 300), Math.round(y * 256 / 300)]);
-  check("ink: the matcher gets one whole-number point for each event, as before", JSON.stringify(sent.at(-1)[0]) === JSON.stringify(want), sent.at(-1));
+  const want = hw.HwMatch.rdp(path.map(([x, y]) => [Math.round(x * 256 / 300), Math.round(y * 256 / 300)]), 8);
+  check("ink: the matcher gets the corners of the stroke, as whole numbers", JSON.stringify(sent.at(-1)[0]) === JSON.stringify(want), sent.at(-1));
   const first = paintCalls();
   const painted = first.slice(first.lastIndexOf("setTransform"));
   check("ink: drawn with curves, every kept step used", painted.filter((c) => c === "quadraticCurveTo").length === 1 + 9 - 2, painted);
