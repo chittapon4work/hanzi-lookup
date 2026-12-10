@@ -38,15 +38,15 @@ function padStrings() {
   canvas.setAttribute("aria-label", t("drawHint"));
   $("pad-undo").setAttribute("aria-label", t("undo"));
   $("pad-undo").setAttribute("title", t("undo"));
-  $("pad-clear").textContent = t("clear");
-  $("pad-close").textContent = t("close");
+  $("pad-clear").replaceChildren(icon("clear"), " " + t("clear"));
+  $("pad-close").replaceChildren(icon("stop-close"), " " + t("close"));
   showStatus(status);
 }
 
 // the line above the pad when there is no candidate to show
 function showStatus(key) {
   status = key;
-  $("pad-status").textContent = key ? t(key) : "";
+  $("pad-status").replaceChildren(...(key === "drawFail" ? [icon("brush-draw"), " "] : []), key ? t(key) : "");
   $("pad-status").hidden = !key;
 }
 

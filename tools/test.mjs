@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const read = (f) => fs.readFileSync(path.join(root, f), "utf8");
 
-const stub = () => ({ value: "", children: [], addEventListener() {}, setAttribute() {}, getAttribute: () => "false", replaceChildren() {}, append() {}, classList: { toggle() {}, add() {}, remove() {} } });
+const stub = () => ({ value: "", children: [], attrs: {}, addEventListener() {}, setAttribute(k, v) { this.attrs[k] = v; }, getAttribute(k) { return this.attrs[k] ?? "false"; }, replaceChildren() {}, append() {}, classList: { toggle() {}, add() {}, remove() {} } });
 const ctx = vm.createContext({
   console,
   document: { getElementById: stub, createElement: stub, createElementNS: stub, title: "" },
@@ -500,7 +500,7 @@ check("the model runs on one thread (GitHub Pages)", /numThreads = 1/.test(read(
     getContext: () => pen, getBoundingClientRect: () => ({ left: 0, top: 0 }), setPointerCapture() {} });
   const sent = [];
   const hw = vm.createContext({
-    $: node, el: () => ({}), t: (k) => k, input: node("q"), HAN: /./, splitTyped: () => null, synced: "", timer: 0, runSearch() {},
+    $: node, el: () => ({}), icon: () => ({}), t: (k) => k, input: node("q"), HAN: /./, splitTyped: () => null, synced: "", timer: 0, runSearch() {},
     getComputedStyle: () => ({ color: "#000" }), clearTimeout,
     window: { devicePixelRatio: 1, addEventListener() {} },
     HanziLookup: { init: (name, url, done) => done(true),
@@ -669,7 +669,7 @@ for (const [caches_, want] of [
 
 // the tab that folds the top area away
 {
-  const node = () => ({ hidden: false, textContent: "", attrs: {}, clicks: 0, setAttribute(k, v) { this.attrs[k] = v; },
+  const node = () => ({ hidden: false, textContent: "", attrs: {}, clicks: 0, setAttribute(k, v) { this.attrs[k] = v; }, replaceChildren(child) { this.textContent = child.getAttribute("src"); },
     classList: { on: new Set(), toggle(n, on) { on ? this.on.add(n) : this.on.delete(n); }, add() {}, remove() {} }, addEventListener() {}, click() { this.clicks++; } });
   const ids = ["top", "top-body", "fold-line", "fold", "fold-arrow", "fold-word", "pad", "pad-close"];
   const n = Object.fromEntries(ids.map((id) => [id, node()]));
@@ -682,11 +682,11 @@ for (const [caches_, want] of [
   const L = { foldClose: vm.runInContext('t("foldClose")', ctx), foldOpen: vm.runInContext('t("foldOpen")', ctx) };
   app("folded = false");
   n.pad.hidden = true;
-  same("fold: open on an entry", show("#/w/%E6%88%91%E4%BB%AC"), { body: true, line: false, tab: true, word: "", open: "true", arrow: "▲", label: L.foldClose });
+  same("fold: open on an entry", show("#/w/%E6%88%91%E4%BB%AC"), { body: true, line: false, tab: true, word: "", open: "true", arrow: "img/icons/icon-chevron-up.webp", label: L.foldClose });
   app("toggleFold()");
-  same("fold: folded keeps the word and the tab", state(), { body: false, line: true, tab: true, word: "我们", open: "false", arrow: "▼", label: L.foldOpen });
+  same("fold: folded keeps the word and the tab", state(), { body: false, line: true, tab: true, word: "我们", open: "false", arrow: "img/icons/icon-chevron-down.webp", label: L.foldOpen });
   check("fold: remembered for the next visit", ctx.localStorage.saved["hanzi-fold"] === "1" && /localStorage\.getItem\(FOLD\) === "1"/.test(read("app.js")));
-  same("fold: the home page keeps the search box and has no tab", show("#/"), { body: true, line: false, tab: false, word: "", open: "true", arrow: "▲", label: L.foldClose });
+  same("fold: the home page keeps the search box and has no tab", show("#/"), { body: true, line: false, tab: false, word: "", open: "true", arrow: "img/icons/icon-chevron-up.webp", label: L.foldClose });
   check("fold: the sources page keeps the search box", show("#/about").body === true);
   check("fold: a sentence shows its words in one line", show("#/s/" + encodeURIComponent("我 不要")).word === "我不要");
   check("fold: a folded page stays folded after a link", show("#/w/%E5%A4%A7").word === "大" && state().line === true);
@@ -860,6 +860,12 @@ check("undo button shows a symbol and has a translated name",
   check("wide: the stroke writer measures the card padding instead of assuming 16px", /paddingLeft/.test(src) && /section\.clientWidth - pad\(\)/.test(src));
 }
 
+{
+  const icons = ["speaker", "play", "stop-close", "clear", "brush-draw", "pencil-practise", "check-done", "wrong", "chevron-up", "chevron-down", "flashcards", "celebration-small"];
+  check("art: each offline icon exists and is in the worker list", icons.every((name) => fs.existsSync(path.join(root, "img/icons/icon-" + name + ".webp")) && read("sw.js").includes('"' + name + '"')));
+  check("art: each illustration and social sharing image exists", ["hero.webp", "done.webp", "not-found.webp", "card-lookup.webp", "card-draw.webp", "card-hsk.webp", "og-share.webp", "og-share.png"].every((name) => fs.existsSync(path.join(root, "img", name))));
+  check("art: translated strings contain no old pictograms", !/[▶✎✕✓✍]/u.test(read("i18n.js")));
+}
 const stamp = spawnSync("python", [path.join(root, "tools/stamp.py"), "--check"], { encoding: "utf8" });
 check("version numbers up to date", stamp.status === 0, stamp.stderr || String(stamp.error));
 

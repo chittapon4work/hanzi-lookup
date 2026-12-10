@@ -5,13 +5,16 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Hanzi lookup</title>
 <meta name="description" id="description" content="Look up Chinese characters and words by pinyin, watch the stroke order and practise writing.">
+<meta property="og:image" content="https://chittapon4work.github.io/hanzi-lookup/img/og-share.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://chittapon4work.github.io/hanzi-lookup/img/og-share.png">
 <meta name="theme-color" content="#b3261e">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" id="app-title" content="Hanzi">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=16914e4f1f">
+<link rel="stylesheet" href="style.css?v=dc5b3b23e2">
 </head>
 <body>
 <a class="skip" id="skip" href="#main">Skip to content</a>
@@ -36,8 +39,8 @@
     <form id="form" role="search" autocomplete="off">
       <input id="q" type="text" inputmode="text" autocapitalize="off" autocorrect="off" spellcheck="false"
              enterkeyhint="search" aria-label="Pinyin or Chinese characters" placeholder="Pinyin, or paste Chinese">
-      <button type="button" id="clear" aria-label="Clear" hidden>✕</button>
-      <button type="button" id="draw" aria-label="Draw a character" aria-expanded="false" aria-controls="pad">✍</button>
+      <button type="button" id="clear" aria-label="Clear" hidden><img class="ui-icon" src="img/icons/icon-clear.webp" width="64" height="64" alt="" aria-hidden="true"></button>
+      <button type="button" id="draw" aria-label="Draw a character" aria-expanded="false" aria-controls="pad"><img class="ui-icon" src="img/icons/icon-brush-draw.webp" width="64" height="64" alt="" aria-hidden="true"></button>
     </form>
     <div id="pad" hidden>
       <p id="pad-status" class="muted" role="status"></p>
@@ -55,17 +58,17 @@
     </div>
     </div>
   </div>
-  <button type="button" id="fold" aria-expanded="true" aria-controls="top-body" aria-label="Fold the top bar" title="Fold the top bar" hidden><span id="fold-arrow" aria-hidden="true">▲</span></button>
+  <button type="button" id="fold" aria-expanded="true" aria-controls="top-body" aria-label="Fold the top bar" title="Fold the top bar" hidden><span id="fold-arrow" aria-hidden="true"><img class="ui-icon" src="img/icons/icon-chevron-up.webp" width="64" height="64" alt="" aria-hidden="true"></span></button>
 </header>
 <main id="main" class="wrap" tabindex="-1"></main>
 <noscript><p class="wrap">Please turn on JavaScript. · <span lang="th">ต้องเปิด JavaScript จึงจะใช้งานได้</span> · <span lang="ru">Включите JavaScript.</span> · <span lang="fr">Activez JavaScript.</span></p></noscript>
-<script src="vendor/hanzi-writer.min.js?v=16914e4f1f"></script>
+<script src="vendor/hanzi-writer.min.js?v=dc5b3b23e2"></script>
 <script src="data/version.js?v=898010ff60"></script>
-<script src="vendor/hanzilookup.js?v=16914e4f1f"></script>
-<script src="i18n.js?v=16914e4f1f"></script>
-<script src="ime.js?v=16914e4f1f"></script>
-<script src="app.js?v=16914e4f1f"></script>
-<script src="hwmatch.js?v=16914e4f1f"></script>
-<script src="handwriting.js?v=16914e4f1f"></script>
+<script src="vendor/hanzilookup.js?v=dc5b3b23e2"></script>
+<script src="i18n.js?v=dc5b3b23e2"></script>
+<script src="ime.js?v=dc5b3b23e2"></script>
+<script src="app.js?v=dc5b3b23e2"></script>
+<script src="hwmatch.js?v=dc5b3b23e2"></script>
+<script src="handwriting.js?v=dc5b3b23e2"></script>
 </body>
 </html>

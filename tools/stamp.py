@@ -42,6 +42,9 @@ def main():
     for name in CODE:
         body = filled.get(name)
         digest.update(name.encode() + (read(name) if body is None else body))
+    for path in sorted((ROOT / "img").rglob("*")):
+        if path.is_file():
+            digest.update(path.relative_to(ROOT).as_posix().encode() + path.read_bytes())
     app = digest.hexdigest()[:10]
 
     def asset(m):

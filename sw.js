@@ -8,7 +8,7 @@
    - The handwriting data is large and rarely changes: it is fetched only when
      the drawing pad is first opened, and kept in its own versioned cache.
    tools/stamp.py writes the version numbers. */
-const APP_VERSION = "16914e4f1f";
+const APP_VERSION = "dc5b3b23e2";
 const DATA_VERSION = "898010ff60";
 
 const HW_VERSION = "462ae24d15";
@@ -22,6 +22,9 @@ const ASSETS = [
   `hwmatch.js?v=${APP_VERSION}`, `handwriting.js?v=${APP_VERSION}`, `vendor/hanzilookup.js?v=${APP_VERSION}`,
   `vendor/hanzi-writer.min.js?v=${APP_VERSION}`, `data/version.js?v=${DATA_VERSION}`,
   "manifest.webmanifest", "icons/icon-192.png",
+  ...["speaker", "play", "stop-close", "clear", "brush-draw", "pencil-practise",
+    "check-done", "wrong", "chevron-up", "chevron-down", "flashcards", "celebration-small"]
+    .map((name) => `img/icons/icon-${name}.webp`),
 ];
 const ROOT = new URL("./", self.location).pathname;
 
@@ -100,6 +103,15 @@ async function shell(request, key) {
   return (await cache.match(key)) || fetch(request);
 }
 
+async function illustration(request) {
+  const cache = await caches.open(SHELL);
+  const hit = await cache.match(request);
+  if (hit) return hit;
+  const response = await fetch(request);
+  if (response.ok) await cache.put(request, response.clone());
+  return response;
+}
+
 self.addEventListener("fetch", (event) => {
   const { request } = event;
   const url = new URL(request.url);
@@ -111,6 +123,8 @@ self.addEventListener("fetch", (event) => {
     if (!url.searchParams.has("now")) event.respondWith(data(request, url.searchParams.get("v")));
   } else if (url.pathname === ROOT + "vendor/mmah.json" || url.pathname.startsWith(ROOT + "vendor/hw/")) {
     event.respondWith(handwriting(request, url.searchParams.get("v")));
+  } else if (url.pathname.startsWith(ROOT + "img/") && !url.pathname.startsWith(ROOT + "img/icons/")) {
+    event.respondWith(illustration(request));
   } else {
     event.respondWith(shell(request, request));
   }
