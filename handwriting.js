@@ -1,10 +1,15 @@
 "use strict";
 
-/* Draw a character to search for it. The matching is done by HanziLookupJS
-   (vendor/hanzilookup.js, GPL-3.0); its data is loaded when the pad first opens. */
+/* Draw a character to search for it. Two matchers look at the drawing and their lists are
+   merged (hwmatch.js): HanziLookupJS (vendor/hanzilookup.js, GPL-3.0), which follows the strokes
+   in order, and a shape matcher that ignores the order. Common (HSK) characters move up a little.
+   The PP-OCRv6 tiny model (PaddleOCR, Apache-2.0), run by onnxruntime-web (MIT), also reads the
+   drawing as a picture once it is loaded; its list is merged in too.
+   The data is loaded when the pad first opens; the model (about 8 MB) after it, in the background.
+   The service worker keeps both, so the pad works offline afterwards. */
 
 // written by tools/stamp.py
-const HW_VERSION = "287943446f";
+const HW_VERSION = "462ae24d15";
 const HW_LIMIT = 10;
 const HW_SIZE = 256; // the coordinates that the matcher expects
 
@@ -16,6 +21,13 @@ let stroke = null;
 let inks = []; // the same strokes as they are drawn: exact positions, every sample the device gave
 let inkNow = null;
 let matcher = null;
+let shapes = null; // the shape matcher, built from the same data a slice at a time
+let levels = null; // character -> HSK level
+let model = null; // { ort, session, labels } once the picture model is ready
+let modelState = ""; // "", "loading", "ready" or "failed"
+let modelRun = Promise.resolve(); // one reading at a time
+let asked = 0; // the newest drawing; older answers are dropped
+let known = null; // the characters HanziLookupJS has, the only ones the model may offer
 let loading = false;
 let status = "";
 
@@ -47,7 +59,9 @@ function loadMatcher() {
     if (ok) matcher = new HanziLookup.Matcher("mmah");
     else return showStatus("drawFail");
     recognise();
+    buildShapes();
   };
+  loadLevels();
   try {
     HanziLookup.init("mmah", `vendor/mmah.json?v=${HW_VERSION}`, done);
   } catch (err) {
@@ -56,19 +70,104 @@ function loadMatcher() {
   }
 }
 
-function matches(drawn) {
+function loadLevels() {
+  try {
+    fetch(`vendor/hw/hsk.json?v=${HW_VERSION}`).then((r) => (r.ok ? r.json() : null)).then((list) => {
+      if (!list) return;
+      levels = new Map();
+      list.forEach((chars, i) => { for (const ch of chars) levels.set(ch, i + 1); });
+      recognise();
+    }, () => {});
+  } catch (err) { /* without levels the lists are only not re-ordered */ }
+}
+
+// about 9,000 shapes: a slice per frame, so the pad keeps drawing meanwhile
+function buildShapes() {
+  const data = HanziLookup.data && HanziLookup.data.mmah;
+  if (shapes || !data) return;
+  shapes = new HwMatch.Shapes(data);
+  const step = () => {
+    if (shapes.build(400)) recognise();
+    else setTimeout(step, 0);
+  };
+  step();
+}
+
+// HanziLookupJS on the stroke corners; it throws on a drawing it cannot take, which shows nothing
+function engine(drawn) {
   let out = [];
-  matcher.match(new HanziLookup.AnalyzedCharacter(drawn), HW_LIMIT, (found) => { out = found.map((m) => m.character); });
+  try {
+    matcher.match(new HanziLookup.AnalyzedCharacter(HwMatch.smooth(drawn)), HwMatch.DEPTH,
+      (found) => { out = found.map((m) => [m.character, m.score]); });
+  } catch (err) {
+    console.warn(err);
+  }
   return out;
 }
 
-function recognise() {
-  if (!matcher) return;
-  const found = strokes.length ? matches(strokes) : [];
+function matches(drawn) {
+  const shape = shapes && shapes.ready() ? shapes.match(drawn, HwMatch.DEPTH) : [];
+  return HwMatch.withoutModel(engine(drawn), shape, levels);
+}
+
+// loads the picture model the first time the pad opens; without it the pad still works
+async function loadModel() {
+  if (modelState) return;
+  modelState = "loading";
+  try {
+    const started = performance.now();
+    const base = new URL("vendor/hw/", document.baseURI).href;
+    const ort = await import(`${base}ort.wasm.bundle.min.mjs?v=${HW_VERSION}`);
+    ort.env.wasm.numThreads = 1; // GitHub Pages cannot turn on the browser's shared memory
+    ort.env.wasm.wasmPaths = { wasm: `${base}ort-wasm-simd-threaded.wasm?v=${HW_VERSION}` };
+    const [session, labels] = await Promise.all([
+      ort.InferenceSession.create(`${base}rec.onnx?v=${HW_VERSION}`),
+      fetch(`${base}labels.json?v=${HW_VERSION}`).then((r) => r.json()),
+    ]);
+    model = { ort, session, labels };
+    modelState = "ready";
+    console.info(`handwriting model ready in ${Math.round(performance.now() - started)} ms`);
+    recognise();
+  } catch (err) {
+    console.warn(err);
+    modelState = "failed";
+  }
+}
+
+async function readPicture(drawn) {
+  const { ort, session, labels } = model;
+  if (!known) known = new Set(HanziLookup.data.mmah.chars.map((c) => c[0]));
+  const out = await session.run({
+    [session.inputNames[0]]: new ort.Tensor("float32", HwMatch.picture(drawn), [1, 3, HwMatch.SIDE, HwMatch.SIDE]),
+  });
+  const scores = out[session.outputNames[0]];
+  return HwMatch.readModel(scores.data, scores.dims, labels, (ch) => known.has(ch), HwMatch.DEPTH);
+}
+
+function showCands(list) {
+  const found = list.slice(0, HW_LIMIT).map(([ch]) => ch);
   $("pad-cands").replaceChildren(...found.map((ch) =>
     el("button", { type: "button", class: "pad-cand zh", lang: "zh-CN" }, ch)));
   $("pad-cands").scrollLeft = 0;
   showStatus(found.length ? "" : strokes.length ? "drawNone" : "drawHint");
+}
+
+function recognise() {
+  if (!matcher) return;
+  const id = ++asked, drawn = strokes.slice();
+  const list = drawn.length ? matches(drawn) : [];
+  if (!list.length || !model) return showCands(list);
+  // with the model the list is shown once, when its reading is in (a few ms on a computer)
+  modelRun = modelRun.then(async () => {
+    if (id !== asked) return;
+    let merged = list;
+    try {
+      merged = HwMatch.withModel(await readPicture(drawn), list, levels);
+    } catch (err) {
+      console.warn(err);
+    }
+    if (id === asked) showCands(merged);
+  });
 }
 
 // a curve through the middle of each pair of samples, so corners between them are rounded off
@@ -114,6 +213,7 @@ function setPad(open) {
   input.blur(); // keeps the phone keyboard away
   clearPad();
   loadMatcher();
+  loadModel();
 }
 
 // where the pointer is in the 256 box, not rounded

@@ -16,8 +16,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 CODE = ["index.html", "sw.js", "i18n.js", "ime.js", "app.js", "style.css", "manifest.webmanifest",
         "vendor/hanzi-writer.min.js", "icons/icon-192.png",
-        "handwriting.js", "vendor/hanzilookup.js"]
-ASSET = re.compile(r'((?:src|href)="(?:i18n\.js|ime\.js|app\.js|handwriting\.js|style\.css|vendor/hanzi-writer\.min\.js|vendor/hanzilookup\.js|data/version\.js))(?:\?v=\w*)?"')
+        "hwmatch.js", "handwriting.js", "vendor/hanzilookup.js"]
+ASSET = re.compile(r'((?:src|href)="(?:i18n\.js|ime\.js|app\.js|hwmatch\.js|handwriting\.js|style\.css|vendor/hanzi-writer\.min\.js|vendor/hanzilookup\.js|data/version\.js))(?:\?v=\w*)?"')
 CONSTANT = re.compile(r'^(const (APP_VERSION|DATA_VERSION|HW_VERSION) = ")\w*(";)$', re.M)
 
 
@@ -26,7 +26,12 @@ def read(name):
 
 
 def main():
-    hand = hashlib.sha256(read("vendor/mmah.json")).hexdigest()[:10]
+    # the handwriting data: mmah.json and the files in vendor/hw (HSK levels, the picture model)
+    hw = hashlib.sha256(read("vendor/mmah.json"))
+    for f in sorted((ROOT / "vendor/hw").glob("*")):
+        if f.is_file():
+            hw.update(f.name.encode() + f.read_bytes())
+    hand = hw.hexdigest()[:10]
     pad = CONSTANT.sub(lambda m: m[1] + hand + m[3], read("handwriting.js").decode("utf-8"))
     data = json.loads(read("data/meta.json"))["version"]
     page = ASSET.sub(r'\1"', read("index.html").decode("utf-8"))
