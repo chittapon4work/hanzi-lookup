@@ -1185,24 +1185,21 @@ async function showSentence(words, link) {
 /* ---------- other pages ---------- */
 
 function home() {
-  const feature = (icon, key) => el("li", {}, el("span", { class: "icon", "aria-hidden": "true" }, icon), el("span", {}, t(key)));
+  const feature = (key) => el("li", {}, t(key));
   const entry = (hash, zh, py) => el("a", { class: "chip", href: hash }, el("span", { class: "zh", lang: "zh-CN" }, zh), el("span", {}, py));
   main.replaceChildren(el("section", { class: "card welcome" },
     el("h2", {}, t("welcomeTitle")),
     el("p", { class: "lead" }, t("welcomeLead")),
     el("ul", { class: "features" },
-      feature("🖌️", "wfStrokes"), feature("🔤", "wfPinyin"), feature("✍️", "wfDraw"),
-      feature("🌏", "wfMeaning"), feature("💬", "wfExamples")),
+      feature("wfStrokes"), feature("wfPinyin"), feature("wfDraw"),
+      feature("wfMeaning"), feature("wfExamples")),
     el("div", { class: "home-links" },
       el("a", { class: "hsk-card", href: "#/hsk" },
-        el("span", { class: "icon", "aria-hidden": "true" }, "📚"),
         el("span", {}, el("strong", {}, t("hskTitle")), el("br"), t("hskCardText"))),
       el("a", { class: "hsk-card", href: "#/cards" },
-        el("span", { class: "icon", "aria-hidden": "true" }, "🃏"),
         el("span", {}, el("strong", {}, t("cardsTitle")), el("br"), t("cardsHomeText"))),
       el("a", { class: "hsk-card", href: "#/strokes" },
-        el("span", { class: "icon", "aria-hidden": "true" }, "🖌️"),
-        el("span", {}, el("strong", {}, t("strokesTitle")), el("br"), t("strokesHomeText")))),
+        el("span", {},el("strong", {}, t("strokesTitle")), el("br"), t("strokesHomeText")))),
     el("h3", {}, t("welcomeTry")),
     el("div", { class: "chips" },
       entry("#/w/" + encodeURIComponent("你好"), "你好", "nǐ hǎo"),

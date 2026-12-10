@@ -261,9 +261,10 @@ summary { min-height: 44px; display: flex; align-items: center; cursor: pointer;
 }
 @media (prefers-color-scheme: dark) { .welcome h2 { background-image: linear-gradient(90deg, #ffffff, #9b9b9b); } }
 .welcome .lead { max-width: 680px; margin: 0 0 var(--s-5); color: var(--muted); }
-.features { list-style: none; margin: 0 0 var(--s-3); padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: var(--s-3); }
-.features li { display: flex; align-items: center; gap: var(--s-4); padding: var(--s-4); border: 1px solid var(--line); border-radius: var(--r-inner); }
-.features .icon { font-size: 24px; line-height: 32px; flex: none; }
+/* Five features: a plain list, a small round dot as the bullet (centred on the first 28px line), one item per line. */
+.features { list-style: none; margin: 0 0 var(--s-4); padding: 0; display: flex; flex-direction: column; gap: var(--s-3); max-width: 70ch; }
+.features li { position: relative; padding-left: var(--s-6); line-height: 28px; }
+.features li::before { content: ""; position: absolute; left: var(--s-2); top: 11px; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
 .welcome .sources { margin: var(--s-5) 0 0; font-size: 14px; line-height: 20px; color: var(--muted); }
 .credits li { margin-bottom: var(--s-4); }
 .credits ul { padding-left: var(--s-6); }
@@ -301,7 +302,6 @@ summary { min-height: 44px; display: flex; align-items: center; cursor: pointer;
 
 /* HSK word lists */
 .hsk-card { display: flex; align-items: center; gap: var(--s-4); margin: 0 0 var(--s-4); padding: var(--s-4); border: 1px solid var(--line); border-radius: var(--r-inner); color: inherit; text-decoration: none; min-height: 44px; }
-.hsk-card .icon { font-size: 24px; line-height: 32px; flex: none; }
 .hsk-card:hover, .hsk-card:focus-visible { background: var(--accent-soft); border-color: var(--muted); }
 a.badge { color: inherit; text-decoration: none; }
 a.badge:hover, a.badge:focus-visible { text-decoration: underline; }
@@ -492,9 +492,6 @@ button.stroke-play .sn { justify-content: flex-start; flex-direction: column; al
   .stroke-group { grid-column: span var(--span, 4); min-width: 0; }
   .stroke-group .stroke-list { grid-template-columns: repeat(var(--span, 4), minmax(0, 1fr)); }
   .hsk-words { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
-  .features { grid-template-columns: repeat(6, 1fr); }
-  .features li { grid-column: span 2; }
-  .features li:nth-child(n+4) { grid-column: span 3; }
   .home-links { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--s-3); margin: 0 0 var(--s-4); }
   .home-links .hsk-card { margin: 0; }
   .hsk-levels { grid-template-columns: repeat(7, 1fr); }
