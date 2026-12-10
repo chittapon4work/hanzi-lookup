@@ -1,7 +1,9 @@
 // Engine adapter for tools/hw-bench.mjs: the draw pad as it is now, with the same code (hwmatch.js).
 //   without --model: HanziLookupJS on the smoothed strokes + the shape matcher + HSK, merged
 //   with --model:    the same list merged with the PP-OCRv6 tiny model (vendor/hw), run by the
-//                    onnxruntime-web build the site ships, in Node
+//                    onnxruntime-web build the site ships, in Node. In Node that build also wants the
+//                    package's ort-wasm-simd-threaded.mjs, which the site does not need: set
+//                    ORT_WEB_DIST to the dist folder of onnxruntime-web 1.31.1 (npm pack onnxruntime-web@1.31.1).
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { createRequire } from "node:module";
@@ -35,6 +37,7 @@ export async function load(root, { model = false } = {}) {
 
   const ort = await import(pathToFileURL(join(root, "vendor/hw/ort.wasm.bundle.min.mjs")).href);
   ort.env.wasm.numThreads = 1;
+  if (process.env.ORT_WEB_DIST) ort.env.wasm.wasmPaths = pathToFileURL(process.env.ORT_WEB_DIST).href.replace(/\/?$/, "/");
   t = performance.now();
   const session = await ort.InferenceSession.create(readFileSync(join(root, "vendor/hw/rec.onnx")));
   const loadMs = performance.now() - t;

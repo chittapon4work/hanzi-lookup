@@ -128,6 +128,50 @@ export const VARIANTS = {
   },
 };
 
+// ---------- fair set: so a matcher built from the same strokes cannot just recognise its own templates ----------
+// the whole character goes through a smooth random warp, each stroke is rebuilt from a few jittered
+// control points (corners kept, everything else re-drawn as a curve), then turned, stretched and moved on its own
+function catmull(pts, step = 2) {
+  const out = [];
+  for (let i = 0; i < pts.length - 1; i++) {
+    const p0 = pts[Math.max(0, i - 1)], p1 = pts[i], p2 = pts[i + 1], p3 = pts[Math.min(pts.length - 1, i + 2)];
+    const n = Math.max(2, Math.ceil(dist(p1, p2) / step));
+    for (let k = 0; k < n; k++) {
+      const t = k / n, t2 = t * t, t3 = t2 * t;
+      out.push([0, 1].map((j) => 0.5 * (2 * p1[j] + (-p0[j] + p2[j]) * t + (2 * p0[j] - 5 * p1[j] + 4 * p2[j] - p3[j]) * t2 + (-p0[j] + 3 * p1[j] - 3 * p2[j] + p3[j]) * t3)));
+    }
+  }
+  out.push(pts[pts.length - 1]);
+  return out;
+}
+export function distort(st, r) {
+  const all = st.flat(), xs = all.map((p) => p[0]), ys = all.map((p) => p[1]);
+  const S = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys), 30);
+  const waves = [0, 1].map(() => Array.from({ length: 3 }, () => ({ a: r.range(-1, 1), fx: r.range(-1.5, 1.5) * 2 * Math.PI / S, fy: r.range(-1.5, 1.5) * 2 * Math.PI / S, ph: r.range(0, 7) })));
+  const A = 0.045 * S;
+  const warp = ([x, y]) => [0, 1].map((j) => [x, y][j] + A * waves[j].reduce((t, w) => t + w.a * Math.sin(w.fx * x + w.fy * y + w.ph), 0) / 1.5);
+  return st.map((stroke) => {
+    const rs = resample(stroke, 2);
+    if (rs.length < 3) return rs.map(warp);
+    // control points: both ends, sharp corners, and 1-3 points between
+    const idx = new Set([0, rs.length - 1]);
+    for (let i = 2; i < rs.length - 2; i++) {
+      const a = Math.atan2(rs[i][1] - rs[i - 2][1], rs[i][0] - rs[i - 2][0]), b = Math.atan2(rs[i + 2][1] - rs[i][1], rs[i + 2][0] - rs[i][0]);
+      let d = Math.abs(a - b) * 180 / Math.PI; if (d > 180) d = 360 - d;
+      if (d > 50 && ![...idx].some((j) => Math.abs(j - i) < 4)) idx.add(i);
+    }
+    const extra = r.int(1, 3);
+    for (let k = 1; k <= extra; k++) idx.add(Math.round((rs.length - 1) * k / (extra + 1)));
+    let ctrl = [...idx].sort((a, b) => a - b).map((i) => rs[i]).map(([x, y]) => [x + r.gauss() * 0.025 * S, y + r.gauss() * 0.025 * S]);
+    let p = catmull(ctrl).map(warp);
+    const mx = p.reduce((t, q) => t + q[0], 0) / p.length, my = p.reduce((t, q) => t + q[1], 0) / p.length;
+    const th = r.range(-7, 7) * Math.PI / 180, sc = r.range(0.85, 1.15), sx = r.gauss() * 0.03 * S, sy = r.gauss() * 0.03 * S;
+    return p.map(([x, y]) => { const u = (x - mx) * sc, v = (y - my) * sc; return [mx + u * Math.cos(th) - v * Math.sin(th) + sx, my + u * Math.sin(th) + v * Math.cos(th) + sy]; });
+  });
+}
+const FAIR = Boolean(args.fair);
+const prep = (st, r) => (FAIR ? distort(st, r) : st);
+
 // ---------- learner noise ----------
 export const NOISE = {
   // step: units the finger moves between two pointermove events (60–120 Hz, a stroke takes ~0.2–0.5 s)
@@ -300,7 +344,7 @@ async function main() {
     for (const [v, make] of Object.entries(VARIANTS)) {
       for (let k = 0; k < SAMPLES; k++) {
         const r = rng(hashStr(`${ch}|${v}|${k}|${SEED}`));
-        const changed = make(st, r);
+        const changed = make(prep(st, r), r);
         if (!changed) continue;
         const drawn = draw(changed, r, NOISE.normal);
         for (const t of tweakNames) {
@@ -325,7 +369,7 @@ async function main() {
   for (const t of tweakNames) wo[t] = [];
   const woStrokes = medians("我");
   for (let k = 0; k < 40; k++) {
-    const drawn = draw(woStrokes, rng(hashStr(`我|loose|${k}|${SEED}`)), NOISE.loose);
+    const rw = rng(hashStr(`我|loose|${k}|${SEED}`)), drawn = draw(prep(woStrokes, rw), rw, NOISE.loose);
     for (const t of tweakNames) wo[t].push(rankOf(await TWEAKS[t](eng, drawn, ctx), "我"));
   }
 
@@ -333,7 +377,7 @@ async function main() {
   const slow = Object.fromEntries(tweakNames.map((t) => [t, []]));
   let slowCrash = 0;
   for (const ch of chars) {
-    const drawn = draw(medians(ch), rng(hashStr(`${ch}|slow|${SEED}`)), NOISE.slow);
+    const rs = rng(hashStr(`${ch}|slow|${SEED}`)), drawn = draw(prep(medians(ch), rs), rs, NOISE.slow);
     for (const t of tweakNames) {
       const c0 = crashes.n;
       slow[t].push(rankOf(await TWEAKS[t](eng, drawn, ctx), ch));
@@ -342,7 +386,7 @@ async function main() {
   }
   const woSlow = Object.fromEntries(tweakNames.map((t) => [t, []]));
   for (let k = 0; k < 40; k++) {
-    const drawn = draw(woStrokes, rng(hashStr(`我|slowloose|${k}|${SEED}`)), { ...NOISE.loose, step: NOISE.slow.step });
+    const rw = rng(hashStr(`我|slowloose|${k}|${SEED}`)), drawn = draw(prep(woStrokes, rw), rw, { ...NOISE.loose, step: NOISE.slow.step });
     for (const t of tweakNames) woSlow[t].push(rankOf(await TWEAKS[t](eng, drawn, ctx), "我"));
   }
 
@@ -356,7 +400,7 @@ async function main() {
       const st = medians(ch);
       for (const v of ["correct", "swap1", "missing"]) {
         const r = rng(hashStr(`${ch}|ctl|${v}|${SEED}`));
-        const changed = VARIANTS[v](st, r); if (!changed) continue;
+        const changed = VARIANTS[v](prep(st, r), r); if (!changed) continue;
         const drawn = draw(changed, r, NOISE.normal);
         for (const t of tweakNames) control[t].push(rankOf(await TWEAKS[t](eng, drawn, ctx), ch));
       }
@@ -366,7 +410,7 @@ async function main() {
   // ---------- report ----------
   const L = [];
   L.push(`# Handwriting benchmark`, ``);
-  L.push(`Engine: ${eng.name}. ${chars.length} characters from HSK 1–3 (seeded sample, seed ${SEED}), ${SAMPLES} drawings per kind, ${((Date.now() - t0) / 1000).toFixed(0)} s.`, ``);
+  L.push(`Engine: ${eng.name}.${FAIR ? " Fair set: every drawing warped and its strokes re-drawn first (see distort())." : ""} ${chars.length} characters from HSK 1–3 (seeded sample, seed ${SEED}), ${SAMPLES} drawings per kind, ${((Date.now() - t0) / 1000).toFixed(0)} s.`, ``);
   L.push(`## Current engine (as the site calls it)`, ``, `| Drawing | n | Top-1 | Top-5 | Top-10 |`, `|---|---:|---:|---:|---:|`);
   const allBase = [];
   for (const [v, list] of Object.entries(ranks.baseline)) { const s = tally(list); allBase.push(...list); L.push(`| ${v} | ${s.n} | ${pct(s.top1)}% | ${pct(s.top5)}% | ${pct(s.top10)}% |`); }

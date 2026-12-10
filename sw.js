@@ -8,10 +8,10 @@
    - The handwriting data is large and rarely changes: it is fetched only when
      the drawing pad is first opened, and kept in its own versioned cache.
    tools/stamp.py writes the version numbers. */
-const APP_VERSION = "ffcfc96a41";
+const APP_VERSION = "5332c7130d";
 const DATA_VERSION = "898010ff60";
 
-const HW_VERSION = "6aecca86b0";
+const HW_VERSION = "462ae24d15";
 
 // "app2": its pages have newVersion(); those of "hanzi-app-" caches do not
 const SHELL = "hanzi-app2-" + APP_VERSION;
@@ -19,7 +19,7 @@ const DATA = "hanzi-words-" + DATA_VERSION;
 const HW = "hanzi-hw-" + HW_VERSION;
 const ASSETS = [
   `style.css?v=${APP_VERSION}`, `i18n.js?v=${APP_VERSION}`, `ime.js?v=${APP_VERSION}`, `app.js?v=${APP_VERSION}`,
-  `handwriting.js?v=${APP_VERSION}`, `vendor/hanzilookup.js?v=${APP_VERSION}`,
+  `hwmatch.js?v=${APP_VERSION}`, `handwriting.js?v=${APP_VERSION}`, `vendor/hanzilookup.js?v=${APP_VERSION}`,
   `vendor/hanzi-writer.min.js?v=${APP_VERSION}`, `data/version.js?v=${DATA_VERSION}`,
   "manifest.webmanifest", "icons/icon-192.png",
 ];
@@ -109,7 +109,7 @@ self.addEventListener("fetch", (event) => {
     if (url.pathname === ROOT || url.pathname === ROOT + "index.html") event.respondWith(shell(request, "index.html"));
   } else if (/\/data\/((d|py|strokes|ime)\/[^/]+|meta|strokes)\.json$/.test(url.pathname)) {
     if (!url.searchParams.has("now")) event.respondWith(data(request, url.searchParams.get("v")));
-  } else if (url.pathname === ROOT + "vendor/mmah.json") {
+  } else if (url.pathname === ROOT + "vendor/mmah.json" || url.pathname.startsWith(ROOT + "vendor/hw/")) {
     event.respondWith(handwriting(request, url.searchParams.get("v")));
   } else {
     event.respondWith(shell(request, request));

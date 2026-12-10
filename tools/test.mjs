@@ -480,6 +480,10 @@ check("practice hint plays as slowly as the stroke order", /strokeHighlightSpeed
   check("speech: no outside audio service", !/new Audio|https?:\/\/[^"' ]*(tts|speech|audio)/i.test(src));
 }
 check("handwriting data is not loaded with the page", !read("index.html").includes("mmah"));
+check("the handwriting model is not loaded with the page", !/rec\.onnx|ort\./.test(read("index.html")) && /loadMatcher\(\);\n  loadModel\(\);/.test(read("handwriting.js")));
+check("the handwriting model files are there", ["rec.onnx", "labels.json", "ort.wasm.bundle.min.mjs", "ort-wasm-simd-threaded.wasm"].every((f) => fs.existsSync(path.join(root, "vendor/hw", f))));
+check("the model's licences are on the Sources page", ["licenses/PaddleOCR-Apache-2.0.txt", "licenses/onnxruntime-web-MIT.txt"].every((f) => fs.existsSync(path.join(root, f)) && read("app.js").includes(f)));
+check("the model runs on one thread (GitHub Pages)", /numThreads = 1/.test(read("handwriting.js")));
 
 // the ink on the drawing pad: smooth to look at, the same points for the matcher
 {
@@ -558,16 +562,18 @@ check("handwriting data has its own cache", /k !== HW\)/.test(read("sw.js")) && 
   });
   vm.runInContext(read("sw.js"), sw);
   const version = read("sw.js").match(/HW_VERSION = "(\w+)"/)[1];
-  const get = () => new Promise((done, fail) => on.fetch({
-    request: { method: "GET", mode: "cors", url: `https://x.test/hanzi-lookup/vendor/mmah.json?v=${version}` },
+  const get = (file = "mmah.json") => new Promise((done, fail) => on.fetch({
+    request: { method: "GET", mode: "cors", url: `https://x.test/hanzi-lookup/vendor/${file}?v=${version}` },
     respondWith: (p) => p.then(done, fail),
   }));
   const first = await get();
+  const picture = await get("hw/rec.onnx");
   await open("hanzi-hw-old");
   await new Promise((done) => on.activate({ waitUntil: (p) => p.then(done) }));
   online = false;
   check("handwriting data works offline after an update", (await get()) === first);
   check("old handwriting data is removed", !stores.has("hanzi-hw-old"));
+  check("the handwriting model works offline after an update", (await get("hw/rec.onnx")) === picture);
 }
 
 // a page whose data is gone from the site moves to the new version by itself
