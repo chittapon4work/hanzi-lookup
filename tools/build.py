@@ -938,6 +938,13 @@ def main():
                     translations[lang][sid] = (texts[tid], int(tid))
                     break
 
+    # machine-translated Thai for sentences shown under HSK words; a human
+    # Tatoeba translation wins, and translation id 0 marks the machine one
+    machine = SRC / "th-sentences.json"
+    for sid, text in json.loads(machine.read_text(encoding="utf-8")).items():
+        if sid in sentences:
+            translations["th"].setdefault(sid, (text, 0))
+
     usable = []                      # (quality key, sentence id)
     for sid, text in sentences.items():
         n = len(HAN.findall(text))
