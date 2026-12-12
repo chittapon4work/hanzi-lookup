@@ -848,11 +848,13 @@ function examplesFor(rec, lang) {
   return (((rec && rec.xl) || {})[lang] || []).map((i) => {
     const [text, pinyin, translations, id] = rec.ex[i];
     const used = translations[lang] ? lang : "en";
-    return { text, pinyin, id, lang: used, translated: translations[used][0] };
+    // translation id 0 marks a machine translation (data-src/th-sentences.json)
+    const [translated, translationId] = translations[used];
+    return { text, pinyin, id, lang: used, translated, machine: !translationId };
   });
 }
 
-function sentence({ text, pinyin, id, lang, translated }) {
+function sentence({ text, pinyin, id, lang, translated, machine }) {
   const line = el("p", { class: "ex-zh", lang: "zh-CN" });
   for (const cells of sentenceCells(words(text), pinyin)) {
     if (!cells.length) continue;
@@ -863,7 +865,7 @@ function sentence({ text, pinyin, id, lang, translated }) {
   }
   return el("li", {}, el("div", { class: "ex-line" }, line, speakButton(text)),
     el("p", { class: "ex-tr", lang }, translated),
-    el("p", { class: "ex-src" }, t(lang === LANG ? "translation" : "translationFallback") + " · ",
+    el("p", { class: "ex-src" }, t(machine ? "translationMachine" : lang === LANG ? "translation" : "translationFallback") + " · ",
       el("a", { href: `https://tatoeba.org/sentences/show/${id}`, target: "_blank", rel: "noopener" }, `Tatoeba #${id}`)));
 }
 
