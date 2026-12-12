@@ -959,11 +959,12 @@ def main():
     usable.sort()
 
     def pick_examples(lang):
-        """Up to 3 sentences per word, those translated into `lang` first, the
-        rest with an English translation."""
+        """Up to 3 sentences per word: those a person translated into `lang` first,
+        then machine-translated ones (id 0), the rest with an English translation."""
         own, english = translations[lang], translations["en"]
-        order = [sid for _, sid in usable if sid in own]
-        order += [sid for _, sid in usable if sid not in own and sid in english]
+        human = [sid for _, sid in usable if sid in own and own[sid][1]]
+        machine = [sid for _, sid in usable if sid in own and not own[sid][1]]
+        rest = [sid for _, sid in usable if sid not in own and sid in english]
         chosen = collections.defaultdict(list)
         seen_text = collections.defaultdict(set)
 
@@ -974,8 +975,7 @@ def main():
                 chosen[word].append(sid)
 
         # in each group: whole words first, then characters inside words
-        split = sum(1 for sid in order if sid in own)
-        for group in (order[:split], order[split:]):
+        for group in (human, machine, rest):
             for sid in group:
                 for _, w in tokens_of[sid]:
                     if w:
