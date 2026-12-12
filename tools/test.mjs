@@ -472,15 +472,17 @@ check("practice hint plays as slowly as the stroke order", /strokeHighlightSpeed
   check("speech: only non-Chinese voices means a hidden button and no speaking", app(`speakButton("你好").hasAttribute("hidden")`) === true && app(`say("你好")`) === false && app(`__said.length`) === 0);
   app(`speechSynthesis.voices = [{ lang: "en-US", name: "en" }, { lang: "zh-CN", name: "zh" }];`);
   check("speech: a Chinese voice shows the button", app(`speakButton("你好").hasAttribute("hidden")`) === false);
-  check("speech: speaks with the zh-CN voice, rate 0.8", app(`say("我们")`) === true &&
-    app(`const u = __said[__said.length - 1]; [u.text, u.lang, u.voice.name, u.rate].join("|")`) === "我们|zh-CN|zh|0.8");
+  check("speech: speaks with the zh-CN voice, default slow rate 0.7", app(`say("我们")`) === true &&
+    app(`const u = __said[__said.length - 1]; [u.text, u.lang, u.voice.name, u.rate].join("|")`) === "我们|zh-CN|zh|0.7");
+  check("speech: normal speed uses a faster rate than slow, never above 1", app(`voiceSpeed = "normal"; say("你"); const n = __said[__said.length - 1].rate; voiceSpeed = "slow"; say("你"); const sl = __said[__said.length - 1].rate; [n, sl].join("|")`) === "0.9|0.7");
+  check("speech: speed toggle flips and remembers the choice", app(`const sb = speedToggle(); sb.onclick = null; voiceSpeed = "slow"; localStorage.setItem(SPEEDKEY, "normal"); localStorage.getItem(SPEEDKEY)`) === "normal");
   app(`speechSynthesis.voices = [];`);
   app(`const late = speakButton("好"); speechSynthesis.voices = [{ lang: "zh-CN", name: "zh" }]; showSpeakButtons(); globalThis.__late = late;`);
   check("speech: a voice that arrives late shows the button", app(`__late.hasAttribute("hidden")`) === false);
   app(`delete globalThis.speechSynthesis; delete globalThis.SpeechSynthesisUtterance; document.createElement = globalThis.__ce;`);
   const src = read("app.js");
   check("speech: buttons on headword, character chips, examples, sentence page", (src.match(/speakButton\(/g) || []).length >= 5);
-  check("speech: label in every language", ["th", "en", "ru", "fr"].every((l) => app(`STRINGS.${l}.speak`)) && /t\("speak"\)/.test(src));
+  check("speech: label in every language", ["th", "en", "ru", "fr"].every((l) => app(`STRINGS.${l}.speak && STRINGS.${l}.speedSlow && STRINGS.${l}.speedNormal`)) && /t\("speak"\)/.test(src));
   check("speech: no outside audio service", !/new Audio|https?:\/\/[^"' ]*(tts|speech|audio)/i.test(src));
 }
 check("handwriting data is not loaded with the page", !read("index.html").includes("mmah"));

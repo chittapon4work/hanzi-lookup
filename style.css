@@ -314,6 +314,9 @@ summary { min-height: 44px; display: flex; align-items: center; cursor: pointer;
 .speak { min-width: 36px; min-height: 36px; padding: 0; border: 1px solid var(--line); border-radius: var(--r-full); background: var(--card); font-size: 16px; line-height: 24px; cursor: pointer; vertical-align: middle; }
 .speak:hover { background: var(--accent-soft); }
 .speak[hidden] { display: none; }
+.speed { min-height: 36px; margin-left: var(--s-2); padding: 0 var(--s-3); border: 1px solid var(--line); border-radius: var(--r-full); background: var(--card); color: inherit; font: inherit; font-size: 14px; cursor: pointer; vertical-align: middle; }
+.speed:hover { background: var(--accent-soft); }
+.speed[hidden] { display: none; }
 .say { margin: var(--s-2) 0 0; }
 .pinyin .speak { margin-left: var(--s-2); }
 .chip-say { display: inline-flex; align-items: center; gap: var(--s-2); }
