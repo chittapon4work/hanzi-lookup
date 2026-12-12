@@ -37,6 +37,9 @@ POINTS = re.compile(r"\b(?:variant of|see|same as|alternative|euphemistic|substi
 
 # Also used in an ordinary way: the word stays, its vulgar senses go.
 KEEP = set("鸡儿 雞兒 滚开 滾開 靠腰 坑爹 洨".split())
+# Ordinary words the owner wants kept, though every sense CC-CEDICT gives them is
+# marked vulgar: they stay with these meanings instead.
+REWRITE = {"你妈": ["your mom"], "狗吃屎": ["to fall flat on one's face"]}
 # Insults and slurs CC-CEDICT does not mark (or not in half of their senses).
 HAND = set("王八蛋 婊子 贱货 賤貨 混蛋 浑蛋 渾蛋 黑鬼 黄祸 黃禍 虫豸 蟲豸 淫穴 小婊砸 绿茶婊 綠茶婊 圣母婊 聖母婊".split())
 # every word that contains one of these goes too
@@ -96,6 +99,9 @@ def clean_sense(d, gone):
     """The sense without vulgar content, or None if nothing should be shown."""
     if SENSE.search(d) or d == "WTF":
         return None
+    # 尼玛 "alternative for 你妈" stands in for the swear, not for "your mom"
+    if POINTS.search(d) and "你妈[" in d:
+        return None
 
     def names_gone(text):
         return any(part in gone or (len(part) == 1 and part in CHARS)
@@ -135,7 +141,7 @@ def clean_french(value):
 
 def find_removed(records, listed):
     """Every word to remove, given the entries and the list of earlier removals."""
-    gone = set(listed) | (marked_words(records) - KEEP) | HAND
+    gone = (set(listed) | (marked_words(records) - KEEP) | HAND) - set(REWRITE)
     gone = {w for w in gone if len(w) > 1}
     gone |= {w for w in records if any(part in w for part in INSIDE)}
     while True:
@@ -145,7 +151,7 @@ def find_removed(records, listed):
                 continue
             all_senses = senses(rec)
             if all_senses:
-                if word not in KEEP and all(clean_sense(d, gone) is None for d in all_senses):
+                if word not in KEEP and word not in REWRITE and all(clean_sense(d, gone) is None for d in all_senses):
                     more.add(word)
             elif rec.get("s") and all(s in gone for s in rec["s"]):
                 more.add(word)
@@ -185,6 +191,12 @@ def apply():
     shards = {p: read(p) for p in sorted((DATA / "d").glob("*.json"))}
     records = {w: rec for shard in shards.values() for w, rec in shard.items()}
     listed = LIST.read_text(encoding="utf-8").split() if LIST.exists() else []
+    rewritten = set()
+    for word, meanings in REWRITE.items():
+        for reading in (records.get(word) or {}).get("r") or []:
+            if reading[2] != meanings:
+                reading[2] = list(meanings)
+                rewritten.add(word)
     gone = find_removed(records, listed)
     words = {w for w in records if len(w) > 1 and w not in gone}
 
@@ -200,6 +212,7 @@ def apply():
                 changed = True
                 continue
             before = json.dumps(rec, ensure_ascii=False)
+            changed |= word in rewritten
             stripped = False
             for reading in rec.get("r") or []:
                 kept = [c for c in (clean_sense(d, gone) for d in reading[2]) if c is not None]

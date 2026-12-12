@@ -882,6 +882,10 @@ check("undo button shows a symbol and has a translated name",
   const all = files.map((f) => read("data/" + f)).join("\n");
   const records = Object.assign({}, ...files.filter((f) => f.startsWith("d/")).map((f) => JSON.parse(read("data/" + f))));
   check("vulgar: 操你妈 is nowhere in the built data", !all.includes("操你妈") && !all.includes("操你媽"));
+  check("vulgar: 你妈 and 狗吃屎 are kept with their ordinary meaning only",
+    records["你妈"]?.r[0][2].join() === "your mom" && records["你媽"]?.s.includes("你妈") &&
+    records["狗吃屎"]?.r[0][2].join() === "to fall flat on one's face" && !gone.includes("你妈") && !gone.includes("狗吃屎"));
+  check("vulgar: 尼玛 does not come back as a stand-in for the swear", records["尼玛"].r.every((r) => r[2].every((d) => !d.includes("你妈"))));
   check("vulgar: 你好 and 干 are still there", Boolean(records["你好"] && records["干"]));
   check("vulgar: no removed word is an entry, a common word or a traditional link",
     gone.every((w) => !records[w]) && Object.values(records).every((r) => (r.cw || []).every((c) => !gone.includes(c[0])) && (r.s || []).every((s) => !gone.includes(s))));
