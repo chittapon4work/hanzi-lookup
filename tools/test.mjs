@@ -79,7 +79,7 @@ is("no Thai", split(undefined, ["hǎo"]), [""]);
 // language switch
 const pick = (saved, device) => app(`pickLang(${JSON.stringify(saved)}, ${JSON.stringify(device)})`);
 for (const [saved, device, want] of [[null, "th-TH", "th"], [null, "ru", "ru"], [null, "fr-CA", "fr"], [null, "de-DE", "en"],
-  [null, "zh-CN", "en"], [null, undefined, "en"], ["fr", "th-TH", "fr"], ["xx", "ru-RU", "ru"], ["toString", "fr", "fr"]]) {
+  [null, "zh-CN", "zh"], [null, "zh", "zh"], [null, "zh-Hans-CN", "zh"], [null, "zh-TW", "en"], [null, "zh-Hant-HK", "en"], ["zh", "th-TH", "zh"], [null, undefined, "en"], ["fr", "th-TH", "fr"], ["xx", "ru-RU", "ru"], ["toString", "fr", "fr"]]) {
   check(`language: saved ${saved}, device ${device}`, pick(saved, device) === want, pick(saved, device));
 }
 check("first visit follows the device", app("LANG") === "th", app("LANG"));
@@ -92,7 +92,7 @@ check("switching changes the texts", app("LANG") === "fr" && app(`t("meaning")`)
 const tables = app("STRINGS");
 const keys = Object.keys(tables.en).sort().join();
 const marks = (s) => (s.match(/\{\w+\}/g) || []).sort().join();
-for (const lang of ["th", "ru", "fr"]) {
+for (const lang of ["th", "ru", "fr", "zh"]) {
   check(`${lang}: same keys as en`, Object.keys(tables[lang]).sort().join() === keys);
   const bad = Object.keys(tables.en).filter((k) => !tables[lang][k] || marks(tables[lang][k]) !== marks(tables.en[k]));
   check(`${lang}: no empty text, same {placeholders}`, bad.length === 0, bad);
@@ -126,6 +126,7 @@ is("CFDICT is only for French", plan(cf, "ru"), { own: ["", ""], whole: null, an
   check("CFDICT covers more than the word list", meta.counts.cfdict > 30000, meta.counts);
 }
 is("English chosen: no other language", plan(two, "en"), { own: ["", ""], whole: null, any: false });
+is("Chinese chosen: no other language", plan(two, "zh"), { own: ["", ""], whole: null, any: false });
 
 // example sentences: per language, English when there is no translation
 // Russian: a tag also covers the plain senses before it
@@ -151,6 +152,7 @@ const machineSample = { ex: [["甲。", [], { th: ["ก", 0], en: ["a", 1] }, 11
 const machine = (lang) => app(`JSON.stringify(examplesFor(${JSON.stringify(machineSample)}, "${lang}").map((e) => e.machine))`);
 is("machine-translated sentence is marked", machine("th"), [true]);
 is("human translation is not marked", machine("en"), [false]);
+is("Chinese: the English choice, no translation", app(`JSON.stringify(examplesFor(${JSON.stringify(sample)}, "zh").map((e) => [e.id, e.translated]))`), [[11, null], [12, null]]);
 const realXing = await app(`lookup("行")`);
 for (const lang of ["en", "ru", "fr", "th"]) {
   const list = app(`examplesFor(${JSON.stringify(realXing)}, "${lang}")`);
@@ -410,7 +412,7 @@ check("practice hint plays as slowly as the stroke order", /strokeHighlightSpeed
   check("welcome: the old how-to list is gone", !/howTo|help(Pinyin|Sentence|Initials|Tone|Umlaut|Hanzi)/.test(code + words) && !/\.help|\.sample/.test(read("style.css")));
   const used = [...home.matchAll(/t\("(\w+)"\)|feature\("(\w+)"\)/g)].map((m) => m[1] || m[2]);
   check("welcome: it uses the title, the five features, the try-it line and the sources line", ["welcomeTitle", "welcomeLead", "wfStrokes", "wfPinyin", "wfDraw", "wfMeaning", "wfExamples", "welcomeTry", "welcomeSources", "navAbout"].every((k) => used.includes(k)), used);
-  check("welcome: every key it uses exists in all four languages", used.every((k) => ["th", "en", "ru", "fr"].every((l) => app(`Boolean(STRINGS.${l}.${k})`))), used);
+  check("welcome: every key it uses exists in all five languages", used.every((k) => ["th", "en", "ru", "fr", "zh"].every((l) => app(`Boolean(STRINGS.${l}.${k})`))), used);
   const hrefs = [...home.matchAll(/entry\("(#\/[ws]\/)" \+ encodeURIComponent\("([^"]+)"\)/g)].map((m) => m[1] + m[2]);
   check("welcome: three real entries to try", hrefs.join() === "#/w/你好,#/w/我们,#/s/我想去食堂", hrefs);
   for (const h of hrefs.filter((x) => x.startsWith("#/w/"))) check(`welcome: ${h.slice(4)} is in the dictionary`, (await app(`lookup(${JSON.stringify(h.slice(4))})`)) != null);
@@ -432,7 +434,7 @@ check("practice hint plays as slowly as the stroke order", /strokeHighlightSpeed
   const css = read("style.css");
   const src = read("app.js");
   for (const k of ["strokeGrid", "strokeNo", "strokeDone"]) {
-    check(`grid text ${k} in every language`, ["th", "en", "ru", "fr"].every((l) => app(`STRINGS.${l}.${k}`) !== undefined) && src.includes(`"${k}"`));
+    check(`grid text ${k} in every language`, ["th", "en", "ru", "fr", "zh"].every((l) => app(`STRINGS.${l}.${k}`) !== undefined) && src.includes(`"${k}"`));
   }
   check("grid style: four colours, boxes and toggle", ["sg-before", "sg-now", "sg-after", "sg-done", ".sbox", ".sgrid-toggle"].every((c) => css.includes(c)));
   check("grid state kept in localStorage, default open", /GRIDKEY = "hanzi-grid"/.test(src) && /getItem\(GRIDKEY\) !== "0"/.test(src));
@@ -482,7 +484,7 @@ check("practice hint plays as slowly as the stroke order", /strokeHighlightSpeed
   app(`delete globalThis.speechSynthesis; delete globalThis.SpeechSynthesisUtterance; document.createElement = globalThis.__ce;`);
   const src = read("app.js");
   check("speech: buttons on headword, character chips, examples, sentence page", (src.match(/speakButton\(/g) || []).length >= 5);
-  check("speech: label in every language", ["th", "en", "ru", "fr"].every((l) => app(`STRINGS.${l}.speak && STRINGS.${l}.speedSlow && STRINGS.${l}.speedNormal`)) && /t\("speak"\)/.test(src));
+  check("speech: label in every language", ["th", "en", "ru", "fr", "zh"].every((l) => app(`STRINGS.${l}.speak && STRINGS.${l}.speedSlow && STRINGS.${l}.speedNormal`)) && /t\("speak"\)/.test(src));
   check("speech: no outside audio service", !/new Audio|https?:\/\/[^"' ]*(tts|speech|audio)/i.test(src));
 }
 check("handwriting data is not loaded with the page", !read("index.html").includes("mmah"));
@@ -798,11 +800,11 @@ check("undo button shows a symbol and has a translated name",
   check("parts ui: every shown part has meaning and usage in th, en, ru and fr", noText === 0, noText);
   check("parts ui: every character with usable parts has cards for all of them", noCard === 0, noCard);
   check("parts ui: the entry page loads the parts lazily after showing", /partsSection\(word\)\.then/.test(read("app.js")) && !/getJSON\("data\/parts\.json"\)/.test(read("app.js").split("async function showWord")[0].split("async function partsSection")[0]));
-  check("parts ui: files are loaded for the page language only", /data\/comp-\$\{LANG\}\.json/.test(read("app.js")) && ["th", "en", "ru", "fr"].every((l) => fs.statSync(path.join(root, `data/comp-${l}.json`)).size < 250000));
+  check("parts ui: files are loaded for the page language only", /data\/comp-\$\{dataLang\(\)\}\.json/.test(read("app.js")) && ["th", "en", "ru", "fr"].every((l) => fs.statSync(path.join(root, `data/comp-${l}.json`)).size < 250000));
   const keys = ["partsTitle", "partsMeaningTag", "partsSoundTag", "partsStandsFor", "partsOpen"];
   const i18n = read("i18n.js");
-  const tables = i18n.split(/^  (?:th|en|ru|fr): \{/m).slice(1);
-  check("parts ui: labels exist in th, en, ru and fr", tables.length === 4 && tables.every((tb) => keys.every((k) => tb.includes(`    ${k}: `))), tables.length);
+  const tables = i18n.split(/^  (?:th|en|ru|fr|zh): \{/m).slice(1);
+  check("parts ui: labels exist in th, en, ru, fr and zh", tables.length === 5 && tables.every((tb) => keys.every((k) => tb.includes(`    ${k}: `))), tables.length);
   check("parts ui: build merges the translators' file and writes comp-<lang>.json", /def load_component_texts/.test(read("tools/build.py")) && /components-filled\.tsv/.test(read("tools/build.py")) && /comp-\{lang\}\.json/.test(read("tools/build.py")));
 }
 

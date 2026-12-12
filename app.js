@@ -869,8 +869,11 @@ function words(text) {
 /* The sentences chosen at build time for a language (up to 3), each with its
    translation in that language, or else in English. */
 function examplesFor(rec, lang) {
-  return (((rec && rec.xl) || {})[lang] || []).map((i) => {
+  // Chinese: the sentences chosen for English, without a translation line
+  const bare = lang === "zh";
+  return (((rec && rec.xl) || {})[bare ? "en" : lang] || []).map((i) => {
     const [text, pinyin, translations, id] = rec.ex[i];
+    if (bare) return { text, pinyin, id, lang: null, translated: null };
     const used = translations[lang] ? lang : "en";
     // translation id 0 marks a machine translation (data-src/th-sentences.json)
     const [translated, translationId] = translations[used];
@@ -888,8 +891,8 @@ function sentence({ text, pinyin, id, lang, translated, machine }) {
         el("span", { class: "syl-py", lang: "zh-Latn" }, py)) : ch)));
   }
   return el("li", {}, el("div", { class: "ex-line" }, line, speakButton(text)),
-    el("p", { class: "ex-tr", lang }, translated),
-    el("p", { class: "ex-src" }, t(machine ? "translationMachine" : lang === LANG ? "translation" : "translationFallback") + " · ",
+    translated ? el("p", { class: "ex-tr", lang }, translated) : null,
+    el("p", { class: "ex-src" }, translated ? t(machine ? "translationMachine" : lang === LANG ? "translation" : "translationFallback") + " · " : null,
       el("a", { href: `https://tatoeba.org/sentences/show/${id}`, target: "_blank", rel: "noopener" }, `Tatoeba #${id}`)));
 }
 
@@ -977,7 +980,7 @@ function meaningPlan(rec, readings, lang) {
 
 function meanings(word, rec, readings) {
   const { own, whole, extra, any } = meaningPlan(rec, readings, LANG);
-  const english = LANG === "en";
+  const english = LANG === "en" || LANG === "zh"; // no Chinese definitions: the CC-CEDICT list
   const label = (text) => el("p", { class: "label" }, text);
   const cfdict = (glosses) => el("ul", { class: "own", lang: "fr" }, glosses.map((g) => el("li", {}, g)));
   const ownText = (text) => Array.isArray(text) ? [label("Français (CFDICT)"), cfdict(text)]
@@ -999,6 +1002,11 @@ function meanings(word, rec, readings) {
       label("Français (CFDICT)"), cfdict(glosses)]));
 }
 
+// The interface can be Chinese, but the dictionary has no Chinese definitions:
+// its texts are then the English ones, and are marked as English.
+const dataLang = () => (LANG === "zh" ? "en" : LANG);
+const foreign = () => (LANG === "zh" ? "en" : null);
+
 const HSK_CHUNK = 500; // words per data/hsk file, same as tools/build.py
 /* ---------- parts of a character: 很 = 彳 + 艮 ---------- */
 
@@ -1018,7 +1026,7 @@ function firstLevelParts(seq) {
 async function partsSection(ch) {
   let table, texts;
   try {
-    [table, texts] = await Promise.all([getJSON("data/parts.json"), getJSON(`data/comp-${LANG}.json`)]);
+    [table, texts] = await Promise.all([getJSON("data/parts.json"), getJSON(`data/comp-${dataLang()}.json`)]);
   } catch (e) {
     return null;
   }
@@ -1034,8 +1042,8 @@ async function partsSection(ch) {
         pinyin ? el("span", { class: "part-py" }, pinyin) : null,
         role ? el("span", { class: "part-tag " + (role === "partsSoundTag" ? "sound" : "meaning") }, t(role)) : null),
       stands || name ? el("span", { class: "part-form" }, [stands ? t("partsStandsFor", { c: stands }) : "", stands && name ? " · " : "", name]) : null,
-      meaning ? el("span", { class: "part-meaning" }, meaning) : null,
-      usage ? el("span", { class: "part-usage" }, usage) : null,
+      meaning ? el("span", { class: "part-meaning", lang: foreign() }, meaning) : null,
+      usage ? el("span", { class: "part-usage", lang: foreign() }, usage) : null,
     ];
     return link ? el("a", { class: "part-card", href: wordLink(link), "aria-label": t("partsOpen", { c: link }) }, kids)
       : el("div", { class: "part-card" }, kids);
@@ -1233,7 +1241,7 @@ function home() {
       entry("#/w/" + encodeURIComponent("你好"), "你好", "nǐ hǎo"),
       entry("#/w/" + encodeURIComponent("我们"), "我们", "wǒmen"),
       entry("#/s/" + encodeURIComponent("我想去食堂"), "我想去食堂", "wǒ xiǎng qù shítáng")),
-    el("p", { class: "sources" }, t("welcomeSources") + " ", el("a", { href: "#/about" }, t("navAbout")), LANG === "th" ? "" : ".")));
+    el("p", { class: "sources" }, t("welcomeSources") + " ", el("a", { href: "#/about" }, t("navAbout")), LANG === "th" ? "" : LANG === "zh" ? "。" : ".")));
   document.title = t("pageTitle");
 }
 
@@ -1363,7 +1371,7 @@ async function strokesPage() {
           "aria-label": t("strokesPlay", { name: row.zh + " " + row.py }), onclick: () => toggle(row, li) },
           brush(row, "brush"), el("span", { class: "sn" }, nameLine(row)),
           row.rare ? el("span", { class: "badge" }, t("strokesRare")) : null),
-        el("p", { class: "how" }, how),
+        el("p", { class: "how", lang: foreign() }, how),
         el("p", { class: "stroke-ex" }, el("span", { class: "muted" }, t("strokesExamples") + " "), links),
         el("div", { class: "stroke-demo", hidden: true, "aria-live": "polite" }));
       lis[row.n] = li;
@@ -1424,7 +1432,7 @@ function hskPage(level) {
           el("a", { href: wordLink(row[0]) },
             el("span", { class: "zh", lang: "zh-CN" }, row[0]),
             el("span", { class: "hsk-py" }, row[1]),
-            el("span", { class: "hsk-mean" }, hskMeaning(row))))));
+            el("span", { class: "hsk-mean", lang: foreign() }, hskMeaning(row))))));
         more.hidden = next >= chunks;
         more.textContent = t("hskMore", { n: total - shown });
         more.disabled = false;
@@ -1559,7 +1567,7 @@ function cardsPage() {
     const prompt = (row) => {
       const hanzi = el("p", { class: "card-hanzi", lang: "zh-CN" }, row[0]);
       const pinyin = el("p", { class: "card-pinyin" }, row[1]);
-      const meaning = el("p", { class: "card-meaning" }, hskMeaning(row));
+      const meaning = el("p", { class: "card-meaning", lang: foreign() }, hskMeaning(row));
       const mode = settings.mode;
       const front = mode === 2 ? [meaning] : [hanzi];
       const back = mode === 1 ? [pinyin, meaning] : mode === 2 ? [hanzi, pinyin] : [pinyin, meaning.cloneNode(true)];
@@ -1577,7 +1585,7 @@ function cardsPage() {
           ? [el("h3", {}, t("cardsMissedTitle")),
              el("ul", { class: "missed-words" }, list.map((r) => el("li", {},
                el("a", { href: wordLink(r[0]) }, el("span", { class: "zh", lang: "zh-CN" }, r[0]),
-                 el("span", { class: "hsk-py" }, r[1]), el("span", { class: "hsk-mean" }, hskMeaning(r))))))]
+                 el("span", { class: "hsk-py" }, r[1]), el("span", { class: "hsk-mean", lang: foreign() }, hskMeaning(r))))))]
           : [el("p", { class: "ok" }, icon("celebration-small"), " " + t("cardsNoMissed"))]),
         el("div", { class: "card-actions" },
           el("button", { type: "button", class: "primary", onclick: () => (isReview ? start(missedRows()) : start(null)) }, t("cardsAgain")),
@@ -1778,7 +1786,7 @@ if ($("skip")) $("skip").addEventListener("click", (e) => { e.preventDefault(); 
 
 // the texts that are in index.html
 function applyStrings() {
-  if (document.documentElement) document.documentElement.lang = LANG;
+  if (document.documentElement) document.documentElement.lang = LANG === "zh" ? "zh-CN" : LANG;
   const set = (id, name, value) => { const node = $(id); if (node) node.setAttribute(name, value); };
   $("home").textContent = t("appName");
   $("about-link").textContent = t("navAbout");
