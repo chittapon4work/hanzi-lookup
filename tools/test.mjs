@@ -874,6 +874,35 @@ check("undo button shows a symbol and has a translated name",
   check("art: each illustration and social sharing image exists", ["hero.webp", "done.webp", "not-found.webp", "card-flashcards.webp", "card-draw.webp", "card-hsk.webp", "og-share.webp", "og-share.png"].every((name) => fs.existsSync(path.join(root, "img", name))));
   check("art: translated strings contain no old pictograms", !/[▶✎✕✓✍]/u.test(read("i18n.js")));
 }
+// vulgar words are left out of the site (tools/vulgar.py)
+{
+  const gone = read("tools/vulgar-words.txt").split(/\s+/).filter(Boolean);
+  const meta = JSON.parse(read("data/meta.json"));
+  const files = fs.readdirSync(path.join(root, "data"), { recursive: true }).map((f) => String(f).replaceAll("\\", "/")).filter((f) => f.endsWith(".json"));
+  const all = files.map((f) => read("data/" + f)).join("\n");
+  const records = Object.assign({}, ...files.filter((f) => f.startsWith("d/")).map((f) => JSON.parse(read("data/" + f))));
+  check("vulgar: 操你妈 is nowhere in the built data", !all.includes("操你妈") && !all.includes("操你媽"));
+  check("vulgar: 你妈 and 狗吃屎 are kept with their ordinary meaning only",
+    records["你妈"]?.r[0][2].join() === "your mom" && records["你媽"]?.s.includes("你妈") &&
+    records["狗吃屎"]?.r[0][2].join() === "to fall flat on one's face" && !gone.includes("你妈") && !gone.includes("狗吃屎"));
+  check("vulgar: 尼玛 does not come back as a stand-in for the swear", records["尼玛"].r.every((r) => r[2].every((d) => !d.includes("你妈"))));
+  check("vulgar: 你好 and 干 are still there", Boolean(records["你好"] && records["干"]));
+  check("vulgar: no removed word is an entry, a common word or a traditional link",
+    gone.every((w) => !records[w]) && Object.values(records).every((r) => (r.cw || []).every((c) => !gone.includes(c[0])) && (r.s || []).every((s) => !gone.includes(s))));
+  check("vulgar: the common words of 你 hold none of them", records["你"].cw.length > 0 && records["你"].cw.every((c) => !gone.includes(c[0])));
+  const lines = files.filter((f) => f.startsWith("py/")).flatMap((f) => JSON.parse(read("data/" + f)));
+  const hsk = files.filter((f) => f.startsWith("hsk/")).flatMap((f) => JSON.parse(read("data/" + f)));
+  const model = JSON.parse(read("data/ime/words.json")).flatMap((g) => g.split(" ").slice(1).map((i) => i.split(":")[0]));
+  const removed = new Set(gone);
+  check("vulgar: none in the pinyin index, HSK lists or sentence model", !lines.some((l) => removed.has(l.split(" ")[0])) && !hsk.some((r) => removed.has(r[0])) && !model.some((w) => removed.has(w)));
+  check("vulgar: no sense is still marked vulgar", Object.values(records).every((r) => (r.r || []).every((x) => x[2].every((d) => !/\(vulgar|\bfuck/i.test(d)))));
+  check("vulgar: single characters keep their page without the meaning", Boolean(records["屄"] && records["肏"]) && records["肏"].r.every((r) => !r[2].length) && !records["肏"].fr && !records["肏"].frd);
+  check("vulgar: meta.json marks each removed word, no plain text", meta.blocked.length === gone.length && meta.blocked.every((h) => /^[0-9a-f]{8}$/.test(h)) && gone.every((w) => meta.blocked.includes(app(`wordMark(${JSON.stringify(w)})`))));
+  const found = async (q) => (await app(`searchHanzi(${JSON.stringify(q)})`)).map((c) => c.word);
+  check("vulgar: searching a removed word finds nothing", (await found("操你妈")).length === 0 && (await found("王八蛋")).length === 0);
+  check("vulgar: ordinary search is unchanged", (await found("你好")).includes("你好") && (await found("干")).includes("干"));
+}
+
 const stamp = spawnSync("python", [path.join(root, "tools/stamp.py"), "--check"], { encoding: "utf8" });
 check("version numbers up to date", stamp.status === 0, stamp.stderr || String(stamp.error));
 
