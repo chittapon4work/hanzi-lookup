@@ -8,17 +8,19 @@
    - The handwriting data is large and rarely changes: it is fetched only when
      the drawing pad is first opened, and kept in its own versioned cache.
    tools/stamp.py writes the version numbers. */
-const APP_VERSION = "4ab18b3293";
+const APP_VERSION = "5bf24e154c";
 const DATA_VERSION = "914c6aaad5";
 
 const HW_VERSION = "462ae24d15";
+const AUDIO_VERSION = "dcc7fa91ab";
 
 // "app2": its pages have newVersion(); those of "hanzi-app-" caches do not
 const SHELL = "hanzi-app2-" + APP_VERSION;
 const DATA = "hanzi-words-" + DATA_VERSION;
 const HW = "hanzi-hw-" + HW_VERSION;
+const AUDIO = "hanzi-audio-" + AUDIO_VERSION;
 const ASSETS = [
-  `style.css?v=${APP_VERSION}`, `i18n.js?v=${APP_VERSION}`, `ime.js?v=${APP_VERSION}`, `app.js?v=${APP_VERSION}`,
+  `style.css?v=${APP_VERSION}`, `i18n.js?v=${APP_VERSION}`, `ime.js?v=${APP_VERSION}`, `pinyin.js?v=${APP_VERSION}`, `app.js?v=${APP_VERSION}`,
   `hwmatch.js?v=${APP_VERSION}`, `handwriting.js?v=${APP_VERSION}`, `vendor/hanzilookup.js?v=${APP_VERSION}`,
   `vendor/hanzi-writer.min.js?v=${APP_VERSION}`, `data/version.js?v=${DATA_VERSION}`,
   "manifest.webmanifest", "icons/icon-192.png",
@@ -50,7 +52,7 @@ async function activate() {
   const stuck = keys.includes("hanzi-shell-v1") ||
     (keys.some((k) => k.startsWith("hanzi-app-")) && keys.some((k) => k.startsWith("hanzi-words-") && k !== DATA));
   await Promise.all(keys
-    .filter((k) => k.startsWith("hanzi-") && k !== SHELL && k !== DATA && k !== HW)
+    .filter((k) => k.startsWith("hanzi-") && k !== SHELL && k !== DATA && k !== HW && k !== AUDIO)
     .map((k) => caches.delete(k)));
   await self.clients.claim();
   if (stuck) {
@@ -98,6 +100,17 @@ async function handwriting(request, version) {
   return res;
 }
 
+// the pinyin recordings: kept from the first time they are heard or preloaded
+async function audio(request, version) {
+  if (version !== AUDIO_VERSION) return fetch(request);
+  const cache = await caches.open(AUDIO);
+  const hit = await cache.match(request);
+  if (hit) return hit;
+  const res = await fetch(request, { cache: "no-cache" });
+  if (res.ok) cache.put(request, res.clone());
+  return res;
+}
+
 async function shell(request, key) {
   const cache = await caches.open(SHELL);
   return (await cache.match(key)) || fetch(request);
@@ -119,10 +132,12 @@ self.addEventListener("fetch", (event) => {
   if (request.mode === "navigate") {
     // other addresses, such as the licence files, go to the network as usual
     if (url.pathname === ROOT || url.pathname === ROOT + "index.html") event.respondWith(shell(request, "index.html"));
-  } else if (/\/data\/((d|py|strokes|ime)\/[^/]+|meta|strokes)\.json$/.test(url.pathname)) {
+  } else if (/\/data\/((d|py|strokes|ime)\/[^/]+|pinyin|meta|strokes)\.json$/.test(url.pathname)) {
     if (!url.searchParams.has("now")) event.respondWith(data(request, url.searchParams.get("v")));
   } else if (url.pathname === ROOT + "vendor/mmah.json" || url.pathname.startsWith(ROOT + "vendor/hw/")) {
     event.respondWith(handwriting(request, url.searchParams.get("v")));
+  } else if (url.pathname.startsWith(ROOT + "audio/pinyin/")) {
+    event.respondWith(audio(request, url.searchParams.get("v")));
   } else if (url.pathname.startsWith(ROOT + "img/") && !url.pathname.startsWith(ROOT + "img/icons/")) {
     event.respondWith(illustration(request));
   } else {

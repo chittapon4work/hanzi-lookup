@@ -152,6 +152,16 @@ Tatoeba translation in that language first, the others with the English one.
 | `data/strokes/<codepoint>.json` | one Hanzi Writer file per character |
 | `tools/` | build, test and icon scripts |
 
+## Pinyin section
+
+`#/pinyin` teaches initials, finals and tones and has a listening quiz
+(`pinyin.js`). `tools/build_pinyin.py` writes `data/pinyin.json` and the
+recordings in `audio/pinyin/`: the clips of audio-cmn, at a pinned commit,
+joined into packs, with `index.json` saying where each one is. The service
+worker keeps them in their own cache once a tab has been opened, so they play
+offline and survive a dictionary update. The clips and the pronunciation texts
+have not been checked by a teacher or a native speaker.
+
 ## Handwriting search
 
 The ✍ button opens a drawing pad (`handwriting.js`). Matching runs in the

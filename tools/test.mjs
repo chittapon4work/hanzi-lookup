@@ -31,6 +31,7 @@ const ctx = vm.createContext({
 });
 vm.runInContext(read("i18n.js"), ctx);
 vm.runInContext(read("ime.js"), ctx);
+vm.runInContext(read("pinyin.js"), ctx);
 vm.runInContext(read("app.js"), ctx);
 const app = (code) => vm.runInContext(code, ctx);
 
@@ -485,7 +486,7 @@ check("practice hint plays as slowly as the stroke order", /strokeHighlightSpeed
   const src = read("app.js");
   check("speech: buttons on headword, character chips, examples, sentence page", (src.match(/speakButton\(/g) || []).length >= 5);
   check("speech: label in every language", ["th", "en", "ru", "fr", "zh"].every((l) => app(`STRINGS.${l}.speak && STRINGS.${l}.speedSlow && STRINGS.${l}.speedNormal`)) && /t\("speak"\)/.test(src));
-  check("speech: no outside audio service", !/new Audio|https?:\/\/[^"' ]*(tts|speech|audio)/i.test(src));
+  check("speech: no outside audio service", !/new Audio|https?:\/\/[^"' ]*(tts|speech|audio)/i.test(src.replaceAll("https://github.com/hugolpz/audio-cmn", "")));
 }
 check("handwriting data is not loaded with the page", !read("index.html").includes("mmah"));
 check("the handwriting model is not loaded with the page", !/rec\.onnx|ort\./.test(read("index.html")) && /loadMatcher\(\);\n  loadModel\(\);/.test(read("handwriting.js")));
@@ -558,7 +559,7 @@ check("the model runs on one thread (GitHub Pages)", /numThreads = 1/.test(read(
   });
   check("pad: its touches are cancelled (not passive), so the next tap is not lost", cancelled.length === 2, cancelled);
 }
-check("handwriting data has its own cache", /k !== HW\)/.test(read("sw.js")) && /const HW_VERSION = "\w{10}";/.test(read("sw.js")));
+check("handwriting data has its own cache", /k !== HW\b/.test(read("sw.js")) && /const HW_VERSION = "\w{10}";/.test(read("sw.js")));
 
 // the service worker keeps the handwriting data through an app update and offline
 {
@@ -873,6 +874,55 @@ check("undo button shows a symbol and has a translated name",
   check("art: each offline icon exists and is in the worker list", icons.every((name) => fs.existsSync(path.join(root, "img/icons/icon-" + name + ".webp")) && read("sw.js").includes('"' + name + '"')));
   check("art: each illustration and social sharing image exists", ["hero.webp", "done.webp", "not-found.webp", "card-flashcards.webp", "card-draw.webp", "card-hsk.webp", "og-share.webp", "og-share.png"].every((name) => fs.existsSync(path.join(root, "img", name))));
   check("art: translated strings contain no old pictograms", !/[▶✎✕✓✍]/u.test(read("i18n.js")));
+}
+// the Pinyin section: data, recordings, texts and the quiz
+{
+  const d = JSON.parse(read("data/pinyin.json"));
+  const index = JSON.parse(read("audio/pinyin/index.json"));
+  const src = read("pinyin.js");
+  const quizClips = [...d.quiz.tonePool.flatMap((b) => [1, 2, 3, 4].map((n) => b + n)),
+    ...[...d.quiz.initialPairs, ...d.quiz.finalPairs].flatMap(([a, b, tones]) => tones.flatMap((n) => [a + n, b + n]))];
+  const clips = ["ba1", ...d.initials.flatMap((i) => [i.teach, i.exAudio]), ...d.semi.map((s) => s.teach),
+    ...d.finals.flatMap((f) => [...f.tones, f.exAudio]), ...d.tones.flatMap((s) => s.audio), ...d.neutral.map((w) => w.w), ...quizClips];
+  const lost = clips.filter((c) => !index[c]);
+  check("pinyin: every clip the page plays is in the index", lost.length === 0, lost);
+  const ends = {};
+  for (const [pack, offset, length] of Object.values(index)) ends[pack] = Math.max(ends[pack] || 0, offset + length);
+  check("pinyin: the clips fit their packs exactly", Object.entries(ends).every(([p, end]) => fs.statSync(path.join(root, `audio/pinyin/${p}.mp3`)).size === end), ends);
+  check("pinyin: 21 initials, 37 finals, pairs point back", d.initials.length === 21 && d.finals.length === 37 && d.initials.every((i) => !i.pair || d.initials.find((x) => x.id === i.pair).pair === i.id));
+  check("pinyin: every how-to is in 5 languages", [...d.initials, ...d.finals].every((x) => ["th", "en", "ru", "fr", "zh"].every((l) => x.how[l])));
+  const keys = [...new Set([...src.matchAll(/"(py[A-Z]\w*)"/g)].map((m) => m[1]).filter((k) => !/^(pyTab|pyTone)$/.test(k)))]
+    .concat(["pyTabInitials", "pyTabFinals", "pyTabTones", "pyTabQuiz", "pyTone1", "pyTone2", "pyTone3", "pyTone4", "pyTone5", "pyHomeText", "crAudio", "crAudioNote"]);
+  const bare = ["th", "en", "ru", "fr", "zh"].flatMap((l) => keys.filter((k) => !app(`STRINGS.${l}.${k}`)).map((k) => l + "." + k));
+  check("pinyin: every text key is in 5 languages", bare.length === 0, bare);
+  let good = true;
+  for (const mode of ["tones", "initials", "finals"]) {
+    const round = JSON.parse(app(`JSON.stringify(pyRound(${JSON.stringify(mode)}, ${JSON.stringify(d.quiz)}))`));
+    good &&= round.length === 10 && round.every((q) => q.o.includes(q.c) && q.o.every((c) => index[c])) && new Set(round.map((q) => q.c)).size === 10;
+  }
+  check("pinyin: a quiz round has 10 different questions, each with its answer and recordings", good);
+  app(`pyRemember("tones", { c: "ma1", o: ["ma1", "ma2"] }, false)`);
+  const before = app(`pyMissed("tones").length`);
+  app(`pyRemember("tones", { c: "ma1", o: ["ma1", "ma2"] }, true)`);
+  check("pinyin: a missed question is kept until it is answered right", before === 1 && app(`pyMissed("tones").length`) === 0);
+  const sw = read("sw.js");
+  const version = /const AUDIO_VERSION = "(\w{10})";/.exec(sw);
+  check("pinyin: the recordings have their own offline cache, same version as the page",
+    Boolean(version) && src.includes(`const AUDIO_VERSION = "${version[1]}";`) && /audio\/pinyin\//.test(sw) && /k !== AUDIO\)/.test(sw));
+  check("pinyin: the section does not borrow the headword style or the slide-in that would move the panel",
+    src.includes('class: "card py-page"') && /#main > \.py-page \{ animation: none; \}/.test(read("style.css")));
+  const py = JSON.parse(read("data/pinyin.json"));
+  const puffed = JSON.parse(src.match(/const PY_ASPIRATED = (\[[^\]]*\])/)[1]);
+  check("pinyin: each pair has one sound with a puff of air and one without",
+    puffed.length === 6 && puffed.every((id) => {
+      const i = py.initials.find((x) => x.id === id), other = py.initials.find((x) => x.id === i.pair);
+      return other && other.pair === id && !puffed.includes(other.id);
+    }));
+  check("pinyin: quiz marks and the close button do not look like a tone or a stop button",
+    !/\.py-answer\.(right|wrong) \{[^}]*var\(--(ok|no)\)/.test(read("style.css")) && src.includes('class: "py-tick"') &&
+    !src.includes('icon("stop-close")'));
+  check("pinyin: routed, loaded before app.js, on the home page first",
+    /#\/pinyin/.test(read("app.js")) && read("index.html").indexOf("pinyin.js") < read("index.html").indexOf("app.js?") && read("app.js").indexOf('"card-pinyin"') < read("app.js").indexOf('"card-flashcards"'));
 }
 // vulgar words are left out of the site (tools/vulgar.py)
 {

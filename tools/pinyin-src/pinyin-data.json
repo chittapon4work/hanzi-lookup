@@ -1,0 +1,1157 @@
+{
+ "initials": [
+  {
+   "id": "b",
+   "group": "lips",
+   "teach": "bo1",
+   "teachPy": "bō",
+   "ex": "八",
+   "exPy": "bā",
+   "exAudio": "ba1",
+   "pair": "p"
+  },
+  {
+   "id": "p",
+   "group": "lips",
+   "teach": "po1",
+   "teachPy": "pō",
+   "ex": "跑",
+   "exPy": "pǎo",
+   "exAudio": "pao3",
+   "pair": "b"
+  },
+  {
+   "id": "m",
+   "group": "lips",
+   "teach": "mo1",
+   "teachPy": "mō",
+   "ex": "妈",
+   "exPy": "mā",
+   "exAudio": "ma1",
+   "pair": null
+  },
+  {
+   "id": "f",
+   "group": "lips",
+   "teach": "fo2",
+   "teachPy": "fó",
+   "ex": "饭",
+   "exPy": "fàn",
+   "exAudio": "fan4",
+   "pair": null
+  },
+  {
+   "id": "d",
+   "group": "tip",
+   "teach": "de1",
+   "teachPy": "dē",
+   "ex": "大",
+   "exPy": "dà",
+   "exAudio": "da4",
+   "pair": "t"
+  },
+  {
+   "id": "t",
+   "group": "tip",
+   "teach": "te4",
+   "teachPy": "tè",
+   "ex": "他",
+   "exPy": "tā",
+   "exAudio": "ta1",
+   "pair": "d"
+  },
+  {
+   "id": "n",
+   "group": "tip",
+   "teach": "ne4",
+   "teachPy": "nè",
+   "ex": "你",
+   "exPy": "nǐ",
+   "exAudio": "ni3",
+   "pair": "l"
+  },
+  {
+   "id": "l",
+   "group": "tip",
+   "teach": "le4",
+   "teachPy": "lè",
+   "ex": "六",
+   "exPy": "liù",
+   "exAudio": "liu4",
+   "pair": "n"
+  },
+  {
+   "id": "g",
+   "group": "back",
+   "teach": "ge1",
+   "teachPy": "gē",
+   "ex": "哥",
+   "exPy": "gē",
+   "exAudio": "ge1",
+   "pair": "k"
+  },
+  {
+   "id": "k",
+   "group": "back",
+   "teach": "ke1",
+   "teachPy": "kē",
+   "ex": "看",
+   "exPy": "kàn",
+   "exAudio": "kan4",
+   "pair": "g"
+  },
+  {
+   "id": "h",
+   "group": "back",
+   "teach": "he1",
+   "teachPy": "hē",
+   "ex": "好",
+   "exPy": "hǎo",
+   "exAudio": "hao3",
+   "pair": null
+  },
+  {
+   "id": "j",
+   "group": "front",
+   "teach": "ji1",
+   "teachPy": "jī",
+   "ex": "九",
+   "exPy": "jiǔ",
+   "exAudio": "jiu3",
+   "pair": "q"
+  },
+  {
+   "id": "q",
+   "group": "front",
+   "teach": "qi1",
+   "teachPy": "qī",
+   "ex": "七",
+   "exPy": "qī",
+   "exAudio": "qi1",
+   "pair": "j"
+  },
+  {
+   "id": "x",
+   "group": "front",
+   "teach": "xi1",
+   "teachPy": "xī",
+   "ex": "学",
+   "exPy": "xué",
+   "exAudio": "xue2",
+   "pair": null
+  },
+  {
+   "id": "zh",
+   "group": "curl",
+   "teach": "zhi1",
+   "teachPy": "zhī",
+   "ex": "中",
+   "exPy": "zhōng",
+   "exAudio": "zhong1",
+   "pair": "ch"
+  },
+  {
+   "id": "ch",
+   "group": "curl",
+   "teach": "chi1",
+   "teachPy": "chī",
+   "ex": "吃",
+   "exPy": "chī",
+   "exAudio": "chi1",
+   "pair": "zh"
+  },
+  {
+   "id": "sh",
+   "group": "curl",
+   "teach": "shi1",
+   "teachPy": "shī",
+   "ex": "十",
+   "exPy": "shí",
+   "exAudio": "shi2",
+   "pair": null
+  },
+  {
+   "id": "r",
+   "group": "curl",
+   "teach": "ri4",
+   "teachPy": "rì",
+   "ex": "热",
+   "exPy": "rè",
+   "exAudio": "re4",
+   "pair": null
+  },
+  {
+   "id": "z",
+   "group": "flat",
+   "teach": "zi1",
+   "teachPy": "zī",
+   "ex": "字",
+   "exPy": "zì",
+   "exAudio": "zi4",
+   "pair": "c"
+  },
+  {
+   "id": "c",
+   "group": "flat",
+   "teach": "ci1",
+   "teachPy": "cī",
+   "ex": "菜",
+   "exPy": "cài",
+   "exAudio": "cai4",
+   "pair": "z"
+  },
+  {
+   "id": "s",
+   "group": "flat",
+   "teach": "si1",
+   "teachPy": "sī",
+   "ex": "三",
+   "exPy": "sān",
+   "exAudio": "san1",
+   "pair": null
+  }
+ ],
+ "semi": [
+  {
+   "id": "y",
+   "teach": "yi1",
+   "ex": "一",
+   "exPy": "yī"
+  },
+  {
+   "id": "w",
+   "teach": "wu1",
+   "ex": "五",
+   "exPy": "wǔ"
+  }
+ ],
+ "finals": [
+  {
+   "id": "a",
+   "group": "simple",
+   "alone": "a",
+   "tones": [
+    "a1",
+    "a2",
+    "a3",
+    "a4"
+   ],
+   "ex": "爸",
+   "exPy": "bà",
+   "exAudio": "ba4"
+  },
+  {
+   "id": "o",
+   "group": "simple",
+   "alone": "o",
+   "tones": [
+    "o1",
+    "o2",
+    "o3",
+    "o4"
+   ],
+   "ex": "波",
+   "exPy": "bō",
+   "exAudio": "bo1"
+  },
+  {
+   "id": "e",
+   "group": "simple",
+   "alone": "e",
+   "tones": [
+    "e1",
+    "e2",
+    "e3",
+    "e4"
+   ],
+   "ex": "饿",
+   "exPy": "è",
+   "exAudio": "e4"
+  },
+  {
+   "id": "i",
+   "group": "simple",
+   "alone": "yi",
+   "tones": [
+    "yi1",
+    "yi2",
+    "yi3",
+    "yi4"
+   ],
+   "ex": "一",
+   "exPy": "yī",
+   "exAudio": "yi1"
+  },
+  {
+   "id": "u",
+   "group": "simple",
+   "alone": "wu",
+   "tones": [
+    "wu1",
+    "wu2",
+    "wu3",
+    "wu4"
+   ],
+   "ex": "五",
+   "exPy": "wǔ",
+   "exAudio": "wu3"
+  },
+  {
+   "id": "ü",
+   "group": "simple",
+   "alone": "yu",
+   "tones": [
+    "yu1",
+    "yu2",
+    "yu3",
+    "yu4"
+   ],
+   "ex": "鱼",
+   "exPy": "yú",
+   "exAudio": "yu2"
+  },
+  {
+   "id": "ai",
+   "group": "compound",
+   "alone": "ai",
+   "tones": [
+    "ai1",
+    "ai2",
+    "ai3",
+    "ai4"
+   ],
+   "ex": "爱",
+   "exPy": "ài",
+   "exAudio": "ai4"
+  },
+  {
+   "id": "ei",
+   "group": "compound",
+   "alone": "ei",
+   "tones": [
+    "ei1",
+    "ei2",
+    "ei3",
+    "ei4"
+   ],
+   "ex": "北",
+   "exPy": "běi",
+   "exAudio": "bei3"
+  },
+  {
+   "id": "ao",
+   "group": "compound",
+   "alone": "ao",
+   "tones": [
+    "ao1",
+    "ao2",
+    "ao3",
+    "ao4"
+   ],
+   "ex": "好",
+   "exPy": "hǎo",
+   "exAudio": "hao3"
+  },
+  {
+   "id": "ou",
+   "group": "compound",
+   "alone": "ou",
+   "tones": [
+    "ou1",
+    "ou2",
+    "ou3",
+    "ou4"
+   ],
+   "ex": "狗",
+   "exPy": "gǒu",
+   "exAudio": "gou3"
+  },
+  {
+   "id": "ia",
+   "group": "compound",
+   "alone": "ya",
+   "tones": [
+    "ya1",
+    "ya2",
+    "ya3",
+    "ya4"
+   ],
+   "ex": "家",
+   "exPy": "jiā",
+   "exAudio": "jia1"
+  },
+  {
+   "id": "ie",
+   "group": "compound",
+   "alone": "ye",
+   "tones": [
+    "ye1",
+    "ye2",
+    "ye3",
+    "ye4"
+   ],
+   "ex": "谢",
+   "exPy": "xiè",
+   "exAudio": "xie4"
+  },
+  {
+   "id": "ua",
+   "group": "compound",
+   "alone": "wa",
+   "tones": [
+    "wa1",
+    "wa2",
+    "wa3",
+    "wa4"
+   ],
+   "ex": "花",
+   "exPy": "huā",
+   "exAudio": "hua1"
+  },
+  {
+   "id": "uo",
+   "group": "compound",
+   "alone": "wo",
+   "tones": [
+    "wo1",
+    "wo2",
+    "wo3",
+    "wo4"
+   ],
+   "ex": "我",
+   "exPy": "wǒ",
+   "exAudio": "wo3"
+  },
+  {
+   "id": "üe",
+   "group": "compound",
+   "alone": "yue",
+   "tones": [
+    "yue1",
+    "yue2",
+    "yue3",
+    "yue4"
+   ],
+   "ex": "学",
+   "exPy": "xué",
+   "exAudio": "xue2"
+  },
+  {
+   "id": "iao",
+   "group": "compound",
+   "alone": "yao",
+   "tones": [
+    "yao1",
+    "yao2",
+    "yao3",
+    "yao4"
+   ],
+   "ex": "小",
+   "exPy": "xiǎo",
+   "exAudio": "xiao3"
+  },
+  {
+   "id": "iou",
+   "group": "compound",
+   "alone": "you",
+   "tones": [
+    "you1",
+    "you2",
+    "you3",
+    "you4"
+   ],
+   "ex": "六",
+   "exPy": "liù",
+   "exAudio": "liu4"
+  },
+  {
+   "id": "uai",
+   "group": "compound",
+   "alone": "wai",
+   "tones": [
+    "wai1",
+    "wai2",
+    "wai3",
+    "wai4"
+   ],
+   "ex": "快",
+   "exPy": "kuài",
+   "exAudio": "kuai4"
+  },
+  {
+   "id": "uei",
+   "group": "compound",
+   "alone": "wei",
+   "tones": [
+    "wei1",
+    "wei2",
+    "wei3",
+    "wei4"
+   ],
+   "ex": "水",
+   "exPy": "shuǐ",
+   "exAudio": "shui3"
+  },
+  {
+   "id": "an",
+   "group": "nasal-n",
+   "alone": "an",
+   "tones": [
+    "an1",
+    "an2",
+    "an3",
+    "an4"
+   ],
+   "ex": "饭",
+   "exPy": "fàn",
+   "exAudio": "fan4"
+  },
+  {
+   "id": "en",
+   "group": "nasal-n",
+   "alone": "en",
+   "tones": [
+    "en1",
+    "en2",
+    "en3",
+    "en4"
+   ],
+   "ex": "门",
+   "exPy": "mén",
+   "exAudio": "men2"
+  },
+  {
+   "id": "in",
+   "group": "nasal-n",
+   "alone": "yin",
+   "tones": [
+    "yin1",
+    "yin2",
+    "yin3",
+    "yin4"
+   ],
+   "ex": "新",
+   "exPy": "xīn",
+   "exAudio": "xin1"
+  },
+  {
+   "id": "ün",
+   "group": "nasal-n",
+   "alone": "yun",
+   "tones": [
+    "yun1",
+    "yun2",
+    "yun3",
+    "yun4"
+   ],
+   "ex": "云",
+   "exPy": "yún",
+   "exAudio": "yun2"
+  },
+  {
+   "id": "ian",
+   "group": "nasal-n",
+   "alone": "yan",
+   "tones": [
+    "yan1",
+    "yan2",
+    "yan3",
+    "yan4"
+   ],
+   "ex": "天",
+   "exPy": "tiān",
+   "exAudio": "tian1"
+  },
+  {
+   "id": "uan",
+   "group": "nasal-n",
+   "alone": "wan",
+   "tones": [
+    "wan1",
+    "wan2",
+    "wan3",
+    "wan4"
+   ],
+   "ex": "晚",
+   "exPy": "wǎn",
+   "exAudio": "wan3"
+  },
+  {
+   "id": "üan",
+   "group": "nasal-n",
+   "alone": "yuan",
+   "tones": [
+    "yuan1",
+    "yuan2",
+    "yuan3",
+    "yuan4"
+   ],
+   "ex": "远",
+   "exPy": "yuǎn",
+   "exAudio": "yuan3"
+  },
+  {
+   "id": "uen",
+   "group": "nasal-n",
+   "alone": "wen",
+   "tones": [
+    "wen1",
+    "wen2",
+    "wen3",
+    "wen4"
+   ],
+   "ex": "春",
+   "exPy": "chūn",
+   "exAudio": "chun1"
+  },
+  {
+   "id": "ang",
+   "group": "nasal-ng",
+   "alone": "ang",
+   "tones": [
+    "ang1",
+    "ang2",
+    "ang3",
+    "ang4"
+   ],
+   "ex": "忙",
+   "exPy": "máng",
+   "exAudio": "mang2"
+  },
+  {
+   "id": "eng",
+   "group": "nasal-ng",
+   "alone": "eng",
+   "tones": [
+    "eng1",
+    "eng2",
+    "eng3",
+    "eng4"
+   ],
+   "ex": "冷",
+   "exPy": "lěng",
+   "exAudio": "leng3"
+  },
+  {
+   "id": "ing",
+   "group": "nasal-ng",
+   "alone": "ying",
+   "tones": [
+    "ying1",
+    "ying2",
+    "ying3",
+    "ying4"
+   ],
+   "ex": "听",
+   "exPy": "tīng",
+   "exAudio": "ting1"
+  },
+  {
+   "id": "ong",
+   "group": "nasal-ng",
+   "alone": "dong",
+   "tones": [
+    "dong1",
+    "dong2",
+    "dong3",
+    "dong4"
+   ],
+   "ex": "东",
+   "exPy": "dōng",
+   "exAudio": "dong1"
+  },
+  {
+   "id": "iang",
+   "group": "nasal-ng",
+   "alone": "yang",
+   "tones": [
+    "yang1",
+    "yang2",
+    "yang3",
+    "yang4"
+   ],
+   "ex": "想",
+   "exPy": "xiǎng",
+   "exAudio": "xiang3"
+  },
+  {
+   "id": "uang",
+   "group": "nasal-ng",
+   "alone": "wang",
+   "tones": [
+    "wang1",
+    "wang2",
+    "wang3",
+    "wang4"
+   ],
+   "ex": "黄",
+   "exPy": "huáng",
+   "exAudio": "huang2"
+  },
+  {
+   "id": "ueng",
+   "group": "nasal-ng",
+   "alone": "weng",
+   "tones": [
+    "weng1",
+    "weng2",
+    "weng3",
+    "weng4"
+   ],
+   "ex": "翁",
+   "exPy": "wēng",
+   "exAudio": "weng1"
+  },
+  {
+   "id": "iong",
+   "group": "nasal-ng",
+   "alone": "yong",
+   "tones": [
+    "yong1",
+    "yong2",
+    "yong3",
+    "yong4"
+   ],
+   "ex": "熊",
+   "exPy": "xióng",
+   "exAudio": "xiong2"
+  },
+  {
+   "id": "er",
+   "group": "special",
+   "alone": "er",
+   "tones": [
+    "er1",
+    "er2",
+    "er3",
+    "er4"
+   ],
+   "ex": "二",
+   "exPy": "èr",
+   "exAudio": "er4"
+  },
+  {
+   "id": "-i",
+   "group": "special",
+   "alone": "zi",
+   "tones": [
+    "zi1",
+    "zi2",
+    "zi3",
+    "zi4"
+   ],
+   "ex": "字",
+   "exPy": "zì",
+   "exAudio": "zi4"
+  }
+ ],
+ "tones": [
+  {
+   "base": "ma",
+   "chars": "妈麻马骂",
+   "audio": [
+    "ma1",
+    "ma2",
+    "ma3",
+    "ma4"
+   ],
+   "py": [
+    "mā",
+    "má",
+    "mǎ",
+    "mà"
+   ]
+  },
+  {
+   "base": "ba",
+   "chars": "八拔把爸",
+   "audio": [
+    "ba1",
+    "ba2",
+    "ba3",
+    "ba4"
+   ],
+   "py": [
+    "bā",
+    "bá",
+    "bǎ",
+    "bà"
+   ]
+  },
+  {
+   "base": "yi",
+   "chars": "衣姨椅意",
+   "audio": [
+    "yi1",
+    "yi2",
+    "yi3",
+    "yi4"
+   ],
+   "py": [
+    "yī",
+    "yí",
+    "yǐ",
+    "yì"
+   ]
+  },
+  {
+   "base": "wu",
+   "chars": "屋无五物",
+   "audio": [
+    "wu1",
+    "wu2",
+    "wu3",
+    "wu4"
+   ],
+   "py": [
+    "wū",
+    "wú",
+    "wǔ",
+    "wù"
+   ]
+  }
+ ],
+ "neutral": [
+  "妈妈",
+  "爸爸",
+  "哥哥",
+  "桌子",
+  "朋友",
+  "吗"
+ ],
+ "quiz": {
+  "tonePool": [
+   "a",
+   "o",
+   "e",
+   "yi",
+   "wu",
+   "yu",
+   "ai",
+   "ei",
+   "ao",
+   "ou",
+   "ya",
+   "ye",
+   "wa",
+   "wo",
+   "yue",
+   "yao",
+   "you",
+   "wai",
+   "wei",
+   "an",
+   "en",
+   "yin",
+   "yun",
+   "yan",
+   "wan",
+   "yuan",
+   "wen",
+   "ang",
+   "eng",
+   "ying",
+   "dong",
+   "yang",
+   "wang",
+   "weng",
+   "yong",
+   "er",
+   "zi",
+   "ma",
+   "ba"
+  ],
+  "initialPairs": [
+   [
+    "ba",
+    "pa",
+    [
+     "1",
+     "2"
+    ]
+   ],
+   [
+    "da",
+    "ta",
+    [
+     "1",
+     "2"
+    ]
+   ],
+   [
+    "ge",
+    "ke",
+    [
+     "1",
+     "2"
+    ]
+   ],
+   [
+    "ji",
+    "qi",
+    [
+     "1",
+     "2"
+    ]
+   ],
+   [
+    "zhi",
+    "zi",
+    [
+     "1",
+     "2"
+    ]
+   ],
+   [
+    "chi",
+    "ci",
+    [
+     "1",
+     "2"
+    ]
+   ],
+   [
+    "shi",
+    "si",
+    [
+     "1",
+     "2"
+    ]
+   ],
+   [
+    "na",
+    "la",
+    [
+     "1",
+     "2"
+    ]
+   ],
+   [
+    "fu",
+    "hu",
+    [
+     "1",
+     "2"
+    ]
+   ],
+   [
+    "ri",
+    "li",
+    [
+     "1",
+     "2"
+    ]
+   ],
+   [
+    "ju",
+    "qu",
+    [
+     "1",
+     "2"
+    ]
+   ],
+   [
+    "xi",
+    "shi",
+    [
+     "1",
+     "2"
+    ]
+   ],
+   [
+    "zhu",
+    "chu",
+    [
+     "1",
+     "2"
+    ]
+   ],
+   [
+    "zao",
+    "cao",
+    [
+     "1",
+     "2"
+    ]
+   ],
+   [
+    "bu",
+    "pu",
+    [
+     "1",
+     "2"
+    ]
+   ],
+   [
+    "dou",
+    "tou",
+    [
+     "1",
+     "2"
+    ]
+   ],
+   [
+    "gan",
+    "kan",
+    [
+     "1",
+     "2"
+    ]
+   ],
+   [
+    "jiao",
+    "qiao",
+    [
+     "1",
+     "2"
+    ]
+   ],
+   [
+    "zhang",
+    "chang",
+    [
+     "1",
+     "2"
+    ]
+   ],
+   [
+    "shan",
+    "san",
+    [
+     "1",
+     "2"
+    ]
+   ]
+  ],
+  "finalPairs": [
+   [
+    "fan",
+    "fang",
+    [
+     "1",
+     "2"
+    ]
+   ],
+   [
+    "men",
+    "meng",
+    [
+     "1",
+     "2"
+    ]
+   ],
+   [
+    "xin",
+    "xing",
+    [
+     "1",
+     "2"
+    ]
+   ],
+   [
+    "lu",
+    "lv",
+    [
+     "1",
+     "2"
+    ]
+   ],
+   [
+    "nu",
+    "nv",
+    [
+     "1",
+     "2"
+    ]
+   ],
+   [
+    "xie",
+    "xue",
+    [
+     "1",
+     "2"
+    ]
+   ],
+   [
+    "dou",
+    "duo",
+    [
+     "1",
+     "2"
+    ]
+   ],
+   [
+    "xian",
+    "xiang",
+    [
+     "1",
+     "2"
+    ]
+   ],
+   [
+    "huan",
+    "huang",
+    [
+     "1",
+     "2"
+    ]
+   ],
+   [
+    "lin",
+    "ling",
+    [
+     "1",
+     "2"
+    ]
+   ],
+   [
+    "chen",
+    "cheng",
+    [
+     "1",
+     "2"
+    ]
+   ],
+   [
+    "lan",
+    "lang",
+    [
+     "1",
+     "2"
+    ]
+   ],
+   [
+    "jin",
+    "jing",
+    [
+     "1",
+     "2"
+    ]
+   ],
+   [
+    "bei",
+    "bai",
+    [
+     "1",
+     "2"
+    ]
+   ],
+   [
+    "gou",
+    "guo",
+    [
+     "1",
+     "2"
+    ]
+   ],
+   [
+    "qu",
+    "qiu",
+    [
+     "1",
+     "2"
+    ]
+   ]
+  ]
+ }
+}
