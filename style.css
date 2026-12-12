@@ -518,7 +518,7 @@ button.stroke-play .sn { justify-content: flex-start; flex-direction: column; al
   .stroke-group { grid-column: span var(--span, 4); min-width: 0; }
   .stroke-group .stroke-list { grid-template-columns: repeat(var(--span, 4), minmax(0, 1fr)); }
   .hsk-words { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
-  .home-links { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--s-3); margin: 0 0 var(--s-4); }
+  .home-links { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--s-3); margin: 0 0 var(--s-4); }
   .home-links .hsk-card { margin: 0; }
   .hsk-levels { grid-template-columns: repeat(7, 1fr); }
 }
@@ -532,4 +532,84 @@ button.stroke-play .sn { justify-content: flex-start; flex-direction: column; al
   .ring .brush { width: 144px; height: 144px; }
   .ring li { width: 168px; }
   .flashcard { min-height: 460px; }
+}
+
+/* ---------- pinyin ---------- */
+:root { --t1: #b3261e; --t2: #9a5b00; --t3: #2e7d32; --t4: #1f5fbf; }
+@media (prefers-color-scheme: dark) { :root { --t1: #ff8a80; --t2: #ffc266; --t3: #81c784; --t4: #8ab4ff; } }
+.py-t1 { --tone: var(--t1); } .py-t2 { --tone: var(--t2); } .py-t3 { --tone: var(--t3); } .py-t4 { --tone: var(--t4); } .py-t5 { --tone: var(--muted); }
+/* no slide-in here: its transform would pin the fixed panel to this card, off the screen */
+#main > .py-page { animation: none; }
+.py-page .lead { margin: 0 0 var(--s-4); color: var(--muted); }
+.py-strip { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: var(--s-4); width: 100%; min-height: 56px; margin: 0 0 var(--s-4); padding: var(--s-3); }
+.py-part { display: inline-flex; flex-direction: column; align-items: center; min-width: 32px; }
+.py-part strong { font-size: 24px; line-height: 32px; }
+.py-part span { font-size: 12px; line-height: 16px; color: var(--muted); }
+.py-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s-3); margin: 0 0 var(--s-4); }
+.py-tabs .hsk-level { padding: var(--s-2); text-align: center; overflow-wrap: anywhere; }
+.py-tabs strong { font-size: 14px; line-height: 20px; }
+.py-status:empty { display: none; }
+.py-group { font-size: 14px; line-height: 20px; margin: var(--s-5) 0 var(--s-3); color: var(--muted); }
+.py-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s-3); }
+.py-cell { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 60px; padding: var(--s-2); }
+.py-cell strong { font-size: 22px; line-height: 28px; }
+.py-cell span { font-size: 13px; line-height: 18px; color: var(--muted); }
+.py-cell.current { background: var(--accent-soft); border-color: var(--text); }
+.py-sheet { position: fixed; z-index: 30; left: 0; right: 0; bottom: 0; max-height: 58vh; overflow-y: auto; padding: var(--s-4) var(--s-5) var(--s-5); background: var(--card); border: 1px solid var(--line); border-radius: var(--r-card) var(--r-card) 0 0; box-shadow: 0 -8px 24px rgba(0, 0, 0, .18); }
+.py-sheet[hidden] { display: none; }
+.py-split.open { padding-bottom: 58vh; }
+.py-sheet p { margin: var(--s-3) 0; }
+.py-sheet .py-tonerow { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s-2); }
+.py-sheet .py-tonerow > * { min-width: 0; padding-inline: var(--s-1); justify-content: center; }
+.py-sheet-title { margin: 0; font-size: 28px; line-height: 36px; }
+.py-close { position: absolute; top: var(--s-4); right: var(--s-4); width: 44px; height: 44px; font-size: 18px; }
+.py-sheet-row, .py-example, .py-tonerow { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3); }
+.py-sound { display: inline-flex; align-items: center; justify-content: center; gap: var(--s-2); min-height: 44px; min-width: 64px; padding: var(--s-2) var(--s-4); font-size: 16px; }
+.py-sound[class*="py-t"] { border-bottom: 4px solid var(--tone); }
+.py-tonerow .py-sound { flex: 1; min-width: 72px; }
+.py-how { display: flex; gap: var(--s-4); align-items: center; }
+.py-how p { flex: 1; }
+.py-mouth { width: 112px; height: 96px; flex: none; }
+.py-wall { fill: none; stroke: var(--muted); stroke-width: 2; stroke-linecap: round; }
+.py-tooth { fill: var(--line); stroke: var(--muted); }
+.py-tongue { fill: var(--accent); fill-opacity: .3; stroke: var(--accent); stroke-width: 1.5; }
+.py-spot { fill: none; stroke: var(--text); stroke-width: 2; stroke-dasharray: 3 2; }
+.py-example .zh { font-size: 24px; line-height: 32px; }
+.py-fold { margin: var(--s-4) 0 0; border-top: 1px solid var(--line); }
+.py-fold summary { min-height: 44px; display: flex; align-items: center; gap: var(--s-3); cursor: pointer; font-weight: 600; }
+.py-fold summary::before { content: "▸"; }
+.py-fold[open] summary::before { content: "▾"; }
+.py-tonecards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s-3); }
+.py-tonecard { display: flex; flex-direction: column; align-items: center; padding: var(--s-3) var(--s-2); border-bottom: 4px solid var(--tone); }
+.py-mark { font-size: 24px; line-height: 28px; font-weight: 700; color: var(--tone); }
+.py-tonecard strong { font-size: 20px; line-height: 28px; }
+.py-tonename { font-size: 12px; line-height: 16px; color: var(--muted); text-align: center; }
+.py-pitch { width: 100%; max-width: 110px; height: auto; }
+.py-gridline { stroke: var(--line); stroke-width: 1; }
+.py-contour { fill: none; stroke: var(--tone); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+.py-tonecard.playing .py-contour { stroke-dasharray: 100; animation: py-draw .8s linear; }
+@keyframes py-draw { from { stroke-dashoffset: 100; } to { stroke-dashoffset: 0; } }
+@media (prefers-reduced-motion: reduce) { .py-tonecard.playing .py-contour { animation: none; } }
+.py-set { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s-3); margin: var(--s-4) 0 0; }
+.py-set.three { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-bottom: var(--s-3); }
+.py-word { display: flex; flex-direction: column; align-items: center; padding: var(--s-3) var(--s-2); border-bottom: 4px solid var(--tone); min-width: 0; }
+.py-word .zh { font-size: 26px; line-height: 32px; }
+.py-word-py { font-size: 14px; line-height: 20px; }
+.py-word-gloss { font-size: 12px; line-height: 16px; color: var(--muted); text-align: center; overflow: hidden; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.py-modes { margin: 0 0 var(--s-4); }
+button.pick.current { background: var(--accent-soft); border-color: var(--text); }
+.py-question { text-align: center; font-weight: 600; }
+.py-big { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--s-2); width: 100%; min-height: 96px; margin: 0 0 var(--s-4); font-size: 16px; }
+.py-big .ui-icon { width: 40px; height: 40px; }
+.py-answers { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s-3); }
+.py-answers.n2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.py-answer { min-height: 64px; font-size: 22px; line-height: 28px; }
+.py-answer[class*="py-t"] { border-bottom: 4px solid var(--tone); }
+.py-answer.right { border: 3px solid var(--ok); }
+.py-answer.wrong { border: 3px solid var(--no); }
+.py-verdict { min-height: 28px; text-align: center; font-size: 18px; }
+.py-done { text-align: center; font-size: 48px; margin: var(--s-5) 0 0; }
+@media (min-width: 900px) {
+  .py-split.open { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: var(--s-5); align-items: start; padding-bottom: 0; }
+  .py-sheet { position: sticky; top: var(--s-4); bottom: auto; max-height: calc(100vh - 24px); margin-top: var(--s-5); border-radius: var(--r-inner); box-shadow: none; }
 }

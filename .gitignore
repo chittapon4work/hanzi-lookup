@@ -1,3 +1,4 @@
 raw/
 __pycache__/
 *.part
+tools/pinyin-src/clips/
