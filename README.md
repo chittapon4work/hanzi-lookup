@@ -84,6 +84,10 @@ while the first reading is also named, the whole line is shown above the
 readings. Words without a meaning in the chosen language show English with a
 note.
 
+`data-src/th-sentences.json` (key: Tatoeba sentence number, value: Thai) holds
+machine-assisted translations of example sentences that had no Thai one. A
+Tatoeba translation wins over it, and the page labels the machine ones.
+
 Russian differs in one point: a tag also covers the untagged senses before it,
 back to the previous tag. A tag that differs from a dictionary reading only in
 tone, such as `(bo)`, stays visible under the reading spelled the same.

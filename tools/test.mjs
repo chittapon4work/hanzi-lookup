@@ -122,7 +122,7 @@ is("CFDICT is only for French", plan(cf, "ru"), { own: ["", ""], whole: null, an
   check("謝謝: French comes through the simplified entry", (await app(`lookup("谢谢")`)).frd && trad.s.includes("谢谢"));
   const meta = JSON.parse(read("data/meta.json"));
   const own = await app(`lookup("车上")`);
-  check("车上: own French where CFDICT has none", own.fr?.startsWith("dans le véhicule") && !own.frd && meta.counts.fr === 44, [own.fr, meta.counts]);
+  check("车上: own French where CFDICT has none", own.fr?.startsWith("dans le véhicule") && !own.frd && meta.counts.fr === 470, [own.fr, meta.counts]);
   check("CFDICT covers more than the word list", meta.counts.cfdict > 30000, meta.counts);
 }
 is("English chosen: no other language", plan(two, "en"), { own: ["", ""], whole: null, any: false });
@@ -147,6 +147,10 @@ const shown = (lang) => app(`JSON.stringify(examplesFor(${JSON.stringify(sample)
 is("Russian sentences, then English", shown("ru"), [[12, "ru"], [11, "en"]]);
 is("English sentences", shown("en"), [[11, "en"], [12, "en"]]);
 is("no sentences", shown("th"), []);
+const machineSample = { ex: [["甲。", [], { th: ["ก", 0], en: ["a", 1] }, 11]], xl: { th: [0], en: [0] } };
+const machine = (lang) => app(`JSON.stringify(examplesFor(${JSON.stringify(machineSample)}, "${lang}").map((e) => e.machine))`);
+is("machine-translated sentence is marked", machine("th"), [true]);
+is("human translation is not marked", machine("en"), [false]);
 const realXing = await app(`lookup("行")`);
 for (const lang of ["en", "ru", "fr", "th"]) {
   const list = app(`examplesFor(${JSON.stringify(realXing)}, "${lang}")`);

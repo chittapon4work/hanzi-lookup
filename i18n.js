@@ -164,6 +164,7 @@ const STRINGS = {
     crHandwriting: "การค้นด้วยลายมือ",
     crHandwritingData: "ข้อมูลสำหรับอ่านลายมือ",
     crSiteLicence: "ตัวเว็บที่เผยแพร่โดยรวม ซึ่งมี HanziLookupJS อยู่ด้วย แจกจ่ายภายใต้ GPL-3.0 ส่วนไฟล์ซอร์สของโครงการนี้เองยังคงเป็น MIT",
+    translationMachine: "แปลด้วยเครื่อง",
   },
   en: {
     appName: "Hanzi lookup",
@@ -323,6 +324,7 @@ const STRINGS = {
     crHandwriting: "Handwriting search",
     crHandwritingData: "Handwriting data",
     crSiteLicence: "The published site as a whole, which includes HanziLookupJS, is distributed under GPL-3.0; the project's own source files remain MIT",
+    translationMachine: "Machine translation",
   },
   ru: {
     appName: "Поиск иероглифов",
@@ -482,6 +484,7 @@ const STRINGS = {
     crHandwriting: "Поиск по рукописному вводу",
     crHandwritingData: "Данные для распознавания",
     crSiteLicence: "Опубликованный сайт в целом, включающий HanziLookupJS, распространяется по лицензии GPL-3.0; собственные исходные файлы проекта остаются под лицензией MIT",
+    translationMachine: "Машинный перевод",
   },
   fr: {
     appName: "Recherche de hanzi",
@@ -641,6 +644,7 @@ const STRINGS = {
     crHandwriting: "Recherche par écriture manuscrite",
     crHandwritingData: "Données de reconnaissance",
     crSiteLicence: "Le site publié dans son ensemble, qui inclut HanziLookupJS, est distribué sous licence GPL-3.0 ; les fichiers source propres au projet restent sous licence MIT",
+    translationMachine: "Traduction automatique",
   },
 };
 
