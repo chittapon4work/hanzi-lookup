@@ -131,6 +131,11 @@ def stamp_version():
     return write_version(json.loads((DATA / "meta.json").read_text(encoding="utf-8")))
 
 
+def filter_vulgar():
+    """Every build ends here: see tools/vulgar.py."""
+    subprocess.run([sys.executable, "-X", "utf8", str(Path(__file__).with_name("vulgar.py"))], check=True)
+
+
 def shard_of(word):
     """Same function as shardOf() in app.js."""
     h = 0
@@ -799,7 +804,12 @@ def main():
                     help="only rebuild data/hsk/ (the word lists by HSK level) from the data already built")
     ap.add_argument("--components-only", action="store_true",
                     help="only rebuild data/parts.json and raw/components-todo.tsv from the data already built")
+    ap.add_argument("--filter-only", action="store_true",
+                    help="only take vulgar words out of the data already built (tools/vulgar.py)")
     args = ap.parse_args()
+    if args.filter_only:
+        filter_vulgar()
+        return
     download(args.refresh)
     if args.components_only:
         common = list(dict.fromkeys(load_standard_level1() + [c for c, lv in load_hsk_chars().items() if lv <= 4]))
@@ -810,6 +820,7 @@ def main():
         meta = json.loads((DATA / "meta.json").read_text(encoding="utf-8"))
         meta["hsk"] = build_hsk_lists(built_record)
         log(f"HSK lists {meta['hsk']}, data version {write_version(meta)}")
+        filter_vulgar()
         return
 
     log("dictionary and word lists")
@@ -1205,6 +1216,8 @@ def main():
         "counts": {"words": len(cedict), "strokeChars": len(stroke_counts), **{lang: sum(1 for v in own[lang].values() if v.strip()) for lang in MEANING_LANGS},
                    "cfdict": sum(1 for r in records.values() if "frd" in r or "frx" in r)},
     })
+
+    filter_vulgar()
 
     sizes = [p.stat().st_size for p in DATA.rglob("*.json")]
     log(f"words {len(cedict)}, stroke characters {len(stroke_counts)}, th-todo rows {len(todo)}, "

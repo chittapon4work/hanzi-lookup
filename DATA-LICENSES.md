@@ -13,6 +13,9 @@ files remain MIT. The data files keep the licences listed below.
 
 ## Files
 
+Vulgar and offensive words, senses and example sentences are filtered out of
+`data/` (`tools/vulgar.py`), so the data below is modified in that way too.
+
 | Files | Source | Licence |
 | --- | --- | --- |
 | `img/` | Artwork generated using AI image generation for this project | [MIT](LICENSE), the project's own licence |
