@@ -721,7 +721,7 @@ def main():
         log(f"  {name:12s} {s / 1024:7.0f} KB  {g / 1024:6.0f} KB gz")
 
     if not args.no_stamp:
-        build.stamp_version()
+        build.filter_vulgar()  # also stamps the new version
     log(f"done in {time.time() - t0:.0f} s")
 
 

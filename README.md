@@ -30,6 +30,23 @@ files), cuts them into words and writes `data/ime/`. `--from-counts` reuses the
 word counts of the last run, to try other settings (`--bigrams`, `--w-<corpus>`)
 in about a minute. `--out <dir>` writes a test model elsewhere.
 
+## Vulgar words
+
+The site leaves out vulgar and offensive words. `tools/vulgar.py` runs at the
+end of both builds: words with at least half of their senses marked vulgar by
+CC-CEDICT, and a hand list in that file, are removed, together with the example
+sentences that use them. Words with an ordinary meaning too lose only the
+vulgar senses, and single characters keep their page. `tools/vulgar-words.txt`
+lists what was removed; `data/meta.json` holds only a mark of each, so the
+search can say "not found". To filter data that is already built:
+
+```
+python tools/build.py --filter-only
+```
+
+A longer sentence typed in Chinese or pinyin that contains such a word is still
+shown, character by character.
+
 ## Run locally
 
 ```

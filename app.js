@@ -186,6 +186,20 @@ async function lookup(word) {
   return Object.prototype.hasOwnProperty.call(shard, word) ? shard[word] : null;
 }
 
+/* Words the build leaves out (vulgar or offensive, see tools/vulgar.py).
+   data/meta.json carries a mark of each, never the word itself. */
+function wordMark(word) { // same as fnv() in tools/vulgar.py
+  let h = 2166136261;
+  for (const ch of word) h = Math.imul(h ^ ch.codePointAt(0), 16777619) >>> 0;
+  return h.toString(16).padStart(8, "0");
+}
+let removedMarks;
+async function isRemoved(word) {
+  removedMarks ||= new Set((await meta()).blocked);
+  return removedMarks.has(wordMark(word));
+}
+const anyRemoved = async (words) => (await Promise.all(words.map(isRemoved))).includes(true);
+
 const strokeURL = (ch) => `data/strokes/${ch.codePointAt(0).toString(16)}.json`;
 
 /* Readings of a word; a traditional form takes them from its simplified entry. */
@@ -384,6 +398,7 @@ function sandhi(word, py) {
 async function searchHanzi(text) {
   const chars = Array.from(text).filter((c) => HAN.test(c)).slice(0, 20);
   const whole = chars.join("");
+  if (await anyRemoved([text.trim(), whole])) return [];
   const wanted = [whole];
   if (chars.length <= 8) {
     for (let len = Math.min(4, chars.length - 1); len >= 2; len--) {
@@ -538,7 +553,10 @@ async function runSearch(openHanzi) {
     return;
   }
   try {
-    const found = isHan ? await searchHanzi(raw) : sentenceCandidates(await searchPinyin(q), q, typed ? typed[0] : "");
+    let found = isHan ? await searchHanzi(raw) : sentenceCandidates(await searchPinyin(q), q, typed ? typed[0] : "");
+    // the sentence model can still spell a removed word out of single characters
+    const removed = await Promise.all(found.map((c) => isRemoved(c.word)));
+    found = found.filter((c, i) => !removed[i]);
     if (no !== searchNo) return;
     candidates = found;
     renderCandidates();
@@ -1060,6 +1078,10 @@ async function showWord(word) {
   stopWriter();
   let rec, readings, simp = null, simpRec = null;
   try {
+    if (await isRemoved(word)) {
+      if (no === routeNo) message(t("noMatch", { q: word }), true);
+      return;
+    }
     rec = await lookup(word);
     readings = await readingsOf(word, rec);
     simp = rec && rec.s && rec.s.find((s) => s !== word);
@@ -1158,6 +1180,13 @@ async function showWord(word) {
 async function showSentence(words, link) {
   const no = ++routeNo;
   stopWriter();
+  try {
+    if (await anyRemoved([words.join(""), ...words])) {
+      if (no === routeNo) message(t("noMatch", { q: words.join("") }), true);
+      return;
+    }
+  } catch (e) { /* offline without the data: the lookup below reports it */ }
+  if (no !== routeNo) return;
   let pinyin = sentencePinyin.get(link);
   if (!pinyin) {
     // opened from a link or the history: the first dictionary reading
