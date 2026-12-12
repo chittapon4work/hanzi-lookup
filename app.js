@@ -42,19 +42,26 @@ function chineseVoice() {
   } catch (e) { return null; }
 }
 
+// Slow is the default; the choice is kept in this browser
+const RATES = { slow: 0.7, normal: 0.9 };
+const SPEEDKEY = "hanzi-voice-speed";
+let voiceSpeed = "slow";
+try { voiceSpeed = localStorage.getItem(SPEEDKEY) === "normal" ? "normal" : "slow"; } catch (e) { /* storage turned off */ }
+
 function say(text) {
   const voice = chineseVoice();
   if (!voice || typeof SpeechSynthesisUtterance === "undefined") return false;
   const u = new SpeechSynthesisUtterance(text);
   u.voice = voice;
   u.lang = voice.lang;
-  u.rate = 0.8;
+  u.rate = RATES[voiceSpeed];
   globalThis.speechSynthesis.cancel();
   globalThis.speechSynthesis.speak(u);
   return true;
 }
 
 const speakButtons = new Set();
+const speedToggles = new Set();
 
 // Chrome fills the voice list late: look again when it changes and a little after the start
 function showSpeakButtons() {
@@ -63,6 +70,23 @@ function showSpeakButtons() {
     if (b.isConnected === false) speakButtons.delete(b);
     else b.hidden = !has;
   }
+  for (const b of speedToggles) {
+    if (b.isConnected === false) speedToggles.delete(b);
+    else b.hidden = !has;
+  }
+}
+
+// small "Slow" / "Normal" button next to the speaker on the word and sentence pages
+function speedToggle() {
+  const label = () => t(voiceSpeed === "slow" ? "speedSlow" : "speedNormal");
+  const b = el("button", { type: "button", class: "speed", "aria-pressed": voiceSpeed === "slow" ? "true" : "false",
+    hidden: !chineseVoice(), onclick: () => {
+      voiceSpeed = voiceSpeed === "slow" ? "normal" : "slow";
+      try { localStorage.setItem(SPEEDKEY, voiceSpeed); } catch (e) { /* storage turned off */ }
+      for (const x of speedToggles) { x.textContent = label(); x.setAttribute("aria-pressed", voiceSpeed === "slow" ? "true" : "false"); }
+    } }, label());
+  speedToggles.add(b);
+  return b;
 }
 
 function speakButton(text) {
@@ -1046,7 +1070,7 @@ async function showWord(word) {
     el("h1", {}, zh(word, Array.from(word).length > 4 ? "long" : "", lang)),
     el("p", { class: "pinyin" },
       readings.length ? [...new Set(readings.map((r) => erhua(sandhi(word, r[0].toLowerCase()))))].join(" / ") : null,
-      readings.length ? " " : null, speakButton(word)),
+      readings.length ? " " : null, speakButton(word), speedToggle()),
     word === "不" || word === "一" ? el("p", { class: "muted tone-note" }, t(word === "不" ? "noteBu" : "noteYi")) : null,
     rec && rec.hsk ? el("a", { class: "badge", href: "#/hsk/" + rec.hsk, "aria-label": t("hskOpenLevel", { n: rec.hsk === 7 ? "7–9" : rec.hsk }) },
       "HSK " + (rec.hsk === 7 ? "7–9" : rec.hsk)) : null);
@@ -1176,7 +1200,7 @@ async function showSentence(words, link) {
   const chars = new Map();
   Array.from(text).forEach((ch, i) => { if (HAN.test(ch) && !chars.has(ch)) chars.set(ch, said[i] || ""); });
   main.replaceChildren(
-    el("section", { class: "head" }, line, el("p", { class: "say" }, speakButton(text))),
+    el("section", { class: "head" }, line, el("p", { class: "say" }, speakButton(text), speedToggle())),
     el("section", { class: "card" }, el("h2", {}, t("wordsInSentence")),
       el("div", { class: "chips" }, words.map((w, i) => chip(w, wordPy[i])))),
     el("section", { class: "card" }, el("h2", {}, t("charsInSentence")),
