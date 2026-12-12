@@ -918,6 +918,9 @@ check("undo button shows a symbol and has a translated name",
       const i = py.initials.find((x) => x.id === id), other = py.initials.find((x) => x.id === i.pair);
       return other && other.pair === id && !puffed.includes(other.id);
     }));
+  check("pinyin: quiz marks and the close button do not look like a tone or a stop button",
+    !/\.py-answer\.(right|wrong) \{[^}]*var\(--(ok|no)\)/.test(read("style.css")) && src.includes('class: "py-tick"') &&
+    !src.includes('icon("stop-close")'));
   check("pinyin: routed, loaded before app.js, on the home page first",
     /#\/pinyin/.test(read("app.js")) && read("index.html").indexOf("pinyin.js") < read("index.html").indexOf("app.js?") && read("app.js").indexOf('"card-pinyin"') < read("app.js").indexOf('"card-flashcards"'));
 }

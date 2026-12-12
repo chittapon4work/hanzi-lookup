@@ -545,9 +545,9 @@ button.stroke-play .sn { justify-content: flex-start; flex-direction: column; al
 .py-part { display: inline-flex; flex-direction: column; align-items: center; min-width: 32px; }
 .py-part strong { font-size: 24px; line-height: 32px; }
 .py-part span { font-size: 12px; line-height: 16px; color: var(--muted); }
-.py-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s-3); margin: 0 0 var(--s-4); }
-.py-tabs .hsk-level { padding: var(--s-2); text-align: center; overflow-wrap: anywhere; }
-.py-tabs strong { font-size: 14px; line-height: 20px; }
+.py-tabs { display: grid; grid-template-columns: repeat(4, minmax(max-content, 1fr)); gap: var(--s-2); margin: 0 0 var(--s-4); }
+.py-tabs .hsk-level { padding: var(--s-2) var(--s-1); text-align: center; }
+.py-tabs strong { font-size: 13px; line-height: 20px; white-space: nowrap; }
 .py-status:empty { display: none; }
 .py-group { font-size: 14px; line-height: 20px; margin: var(--s-5) 0 var(--s-3); color: var(--muted); }
 .py-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s-3); }
@@ -562,7 +562,7 @@ button.stroke-play .sn { justify-content: flex-start; flex-direction: column; al
 .py-sheet .py-tonerow { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s-2); }
 .py-sheet .py-tonerow > * { min-width: 0; padding-inline: var(--s-1); justify-content: center; }
 .py-sheet-title { margin: 0; font-size: 28px; line-height: 36px; }
-.py-close { position: absolute; top: var(--s-4); right: var(--s-4); width: 44px; height: 44px; font-size: 18px; }
+.py-close { position: absolute; top: var(--s-4); right: var(--s-4); width: 44px; height: 44px; padding: 0; font-size: 28px; line-height: 28px; }
 .py-sheet-row, .py-example, .py-tonerow { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3); }
 .py-sound { display: inline-flex; align-items: center; justify-content: center; gap: var(--s-2); min-height: 44px; min-width: 64px; padding: var(--s-2) var(--s-4); font-size: 16px; }
 .py-sound[class*="py-t"] { border-bottom: 4px solid var(--tone); }
@@ -603,10 +603,12 @@ button.pick.current { background: var(--accent-soft); border-color: var(--text);
 .py-big .ui-icon { width: 40px; height: 40px; }
 .py-answers { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s-3); }
 .py-answers.n2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.py-answer { min-height: 64px; font-size: 22px; line-height: 28px; }
+.py-answer { position: relative; min-height: 64px; font-size: 22px; line-height: 28px; }
 .py-answer[class*="py-t"] { border-bottom: 4px solid var(--tone); }
-.py-answer.right { border: 3px solid var(--ok); }
-.py-answer.wrong { border: 3px solid var(--no); }
+/* neutral on purpose: green and red already name tones 3 and 1 */
+.py-answer.right { border: 3px solid var(--text); font-weight: 700; }
+.py-answer.wrong { border: 3px dashed var(--muted); color: var(--muted); }
+.py-tick { position: absolute; top: 2px; right: 6px; font-size: 18px; line-height: 20px; font-weight: 700; }
 .py-verdict { min-height: 28px; text-align: center; font-size: 18px; }
 .py-done { text-align: center; font-size: 48px; margin: var(--s-5) 0 0; }
 @media (min-width: 900px) {

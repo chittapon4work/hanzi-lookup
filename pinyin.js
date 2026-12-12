@@ -162,7 +162,7 @@ function pyChart() {
       current = button;
       button.classList.add("current");
       button.setAttribute("aria-expanded", "true");
-      sheet.replaceChildren(el("button", { type: "button", class: "py-close", "aria-label": t("pyClose"), onclick: close }, icon("stop-close")), ...show().filter(Boolean));
+      sheet.replaceChildren(el("button", { type: "button", class: "py-close", "aria-label": t("pyClose"), onclick: close }, el("span", { "aria-hidden": "true" }, "×")), ...show().filter(Boolean));
       sheet.hidden = false;
       sheet.scrollTop = 0;
       split.classList.add("open");
@@ -362,7 +362,9 @@ function pyQuiz(data, body, no) {
           pyRemember(mode, q, ok);
           button.classList.add(ok ? "right" : "wrong");
           answers[q.o.indexOf(q.c)].classList.add("right");
-          verdict.replaceChildren(icon(ok ? "check-done" : "wrong"), " ",
+          for (const a of new Set([button, answers[q.o.indexOf(q.c)]]))
+            a.append(el("span", { class: "py-tick", "aria-hidden": "true" }, a.classList.contains("right") ? "✓" : "✗"));
+          verdict.replaceChildren(el("span", { "aria-hidden": "true" }, ok ? "✓" : "✗"), " ",
             ok ? `${t("pyQuizRight")} ${markSyllable(q.c)}` : t("pyQuizWas", { py: markSyllable(q.c) }));
           next.hidden = false;
         });
