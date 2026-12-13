@@ -16,8 +16,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 CODE = ["index.html", "sw.js", "i18n.js", "ime.js", "app.js", "style.css", "manifest.webmanifest",
         "vendor/hanzi-writer.min.js", "icons/icon-192.png",
-        "hwmatch.js", "handwriting.js", "vendor/hanzilookup.js", "pinyin.js"]
-ASSET = re.compile(r'((?:src|href)="(?:i18n\.js|ime\.js|app\.js|pinyin\.js|hwmatch\.js|handwriting\.js|style\.css|vendor/hanzi-writer\.min\.js|vendor/hanzilookup\.js|data/version\.js))(?:\?v=\w*)?"')
+        "hwmatch.js", "handwriting.js", "vendor/hanzilookup.js", "pinyin.js", "chat.js", "chat-worker.js"]
+ASSET = re.compile(r'((?:src|href)="(?:i18n\.js|ime\.js|app\.js|pinyin\.js|chat\.js|hwmatch\.js|handwriting\.js|style\.css|vendor/hanzi-writer\.min\.js|vendor/hanzilookup\.js|data/version\.js))(?:\?v=\w*)?"')
 CONSTANT = re.compile(r'^(const (APP_VERSION|DATA_VERSION|HW_VERSION|AUDIO_VERSION) = ")\w*(";)$', re.M)
 
 
