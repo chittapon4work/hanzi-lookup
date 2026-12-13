@@ -1261,6 +1261,8 @@ function home() {
     el("div", { class: "home-links" },
       el("a", { class: "hsk-card", href: "#/pinyin" },
         artwork("card-pinyin", 800, 400, "home-art"), el("span", {}, el("strong", {}, t("pyTitle")), el("br"), t("pyHomeText"))),
+      el("a", { class: "hsk-card", href: "#/chat" },
+        artwork("card-chat", 800, 400, "home-art"), el("span", {}, el("strong", {}, t("chatTitle")), el("br"), t("chatHomeText"))),
       el("a", { class: "hsk-card", href: "#/hsk" },
         artwork("card-hsk", 800, 400, "home-art"), el("span", {}, el("strong", {}, t("hskTitle")), el("br"), t("hskCardText"))),
       el("a", { class: "hsk-card", href: "#/cards" },
@@ -1732,6 +1734,11 @@ function about() {
       item(t("crAudio") + ": audio-cmn",
         t("crAudioNote") + " · ", link("https://github.com/hugolpz/audio-cmn", "hugolpz/audio-cmn"), " · ",
         link("https://creativecommons.org/licenses/by-sa/4.0/", "CC BY-SA")),
+      item(t("crChat") + ": Qwen, WebLLM",
+        link("https://huggingface.co/Qwen/Qwen3-0.6B", "Qwen3-0.6B"), ", ",
+        link("https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct", "Qwen2.5-0.5B-Instruct"), " © Qwen Team · ",
+        link("https://github.com/mlc-ai/web-llm", "mlc-ai/web-llm"), " (WebLLM) · ",
+        link("licenses/WebLLM-Apache-2.0.txt", "Apache-2.0"), " · " + t("crChatNote")),
       item(t("crCode"), link("LICENSE", "MIT"), " · " + t("crSiteLicence") + " · ",
         link("licenses/HanziLookupJS-GPL-3.0.txt", "GPL-3.0"), " · ",
         link("https://github.com/chittapon4work/hanzi-lookup", "GitHub"))),
@@ -1770,6 +1777,7 @@ function route() {
   else if (/^#\/hsk(\/[1-7])?$/.test(hash)) hskPage(hash === "#/hsk" ? 0 : Number(hash.slice(6)));
   else if (hash === "#/cards") cardsPage();
   else if (hash === "#/strokes") strokesPage();
+  else if (hash === "#/chat") chatPage();
   else if (/^#\/pinyin(\/(initials|finals|tones|quiz))?$/.test(hash)) pinyinPage(hash.split("/")[2] || "initials");
   else home();
 }

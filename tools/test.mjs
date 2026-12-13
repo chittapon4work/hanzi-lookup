@@ -32,6 +32,7 @@ const ctx = vm.createContext({
 vm.runInContext(read("i18n.js"), ctx);
 vm.runInContext(read("ime.js"), ctx);
 vm.runInContext(read("pinyin.js"), ctx);
+vm.runInContext(read("chat.js"), ctx);
 vm.runInContext(read("app.js"), ctx);
 const app = (code) => vm.runInContext(code, ctx);
 
@@ -951,6 +952,122 @@ check("undo button shows a symbol and has a translated name",
   const found = async (q) => (await app(`searchHanzi(${JSON.stringify(q)})`)).map((c) => c.word);
   check("vulgar: searching a removed word finds nothing", (await found("操你妈")).length === 0 && (await found("王八蛋")).length === 0);
   check("vulgar: ordinary search is unchanged", (await found("你好")).includes("你好") && (await found("干")).includes("干"));
+}
+
+// chat practice (#/chat): everything that needs no GPU
+{
+  const src = read("chat.js"), worker = read("chat-worker.js"), code = read("app.js");
+  const links = code.slice(code.indexOf('class: "home-links"'), code.indexOf('t("welcomeTry")'));
+  const order = [...links.matchAll(/href: "(#\/\w+)"/g)].map((m) => m[1]);
+  check("chat: its card is right after Pinyin on the home page", order.join() === "#/pinyin,#/chat,#/hsk,#/cards,#/strokes", order);
+  check("chat: routed, loaded before app.js, its card picture exists", /hash === "#\/chat"\) chatPage\(\)/.test(code)
+    && read("index.html").indexOf("chat.js") < read("index.html").indexOf("app.js?") && fs.existsSync(path.join(root, "img/card-chat.webp")));
+  const keys = [...new Set([...(src + code).matchAll(/"(chat[A-Z]\w*|crChat\w*)"/g)].map((m) => m[1]))];
+  const bare = ["th", "en", "ru", "fr", "zh"].flatMap((l) => keys.filter((k) => !app(`STRINGS.${l}.${k}`)).map((k) => l + "." + k));
+  check("chat: every text key is in every language", keys.length >= 20 && bare.length === 0, bare);
+
+  const clean = (x) => app(`chatClean(${JSON.stringify(x)})`);
+  check("chat: think blocks are removed, whole, unfinished or half a tag",
+    clean("<think>\n\n</think>\n\n你好") === "你好" && clean("<think>hmm") === "" && clean("好<thi") === "好" && clean("</think>好") === "好" && clean("a<b") === "a<b");
+
+  const talk = [];
+  for (let i = 1; i <= 9; i++) talk.push({ role: "user", text: "问" + i }, { role: "assistant", text: "答" + i });
+  talk.push({ role: "user", text: "问10" });
+  const context = (m) => JSON.parse(app(`JSON.stringify(chatContext(${JSON.stringify(m)}))`));
+  const sent = context(talk);
+  check("chat: the model gets the rules and the last 4 turns only", sent[0].role === "system" && /简体中文/.test(sent[0].content)
+    && sent.slice(1).map((m) => m.content).join() === "问7,答7,问8,答8,问9,答9,问10", sent.map((m) => m.content));
+  check("chat: a question without an answer is left out", context([{ role: "user", text: "丢" }, { role: "assistant", text: "" }, { role: "user", text: "新" }]).map((m) => m.content).slice(1).join() === "新");
+  check("chat: thinking is off for Qwen3 only, replies are capped", app(`chatOptions("main").extra_body.enable_thinking`) === false && app(`chatOptions("lite").extra_body`) === undefined && app(`chatOptions("main").max_tokens`) <= 120);
+
+  check("chat: another language gets a note to answer in Chinese", context([{ role: "user", text: "Hello" }])[1].content.endsWith("（请只用简单的中文回答。）")
+    && context([{ role: "user", text: "你好" }])[1].content === "你好");
+  check("chat: a reply in another language is recognised", ["你好！", "我喜欢T恤。"].every((x) => app(`chatIsChinese(${JSON.stringify(x)})`))
+    && ["สวัสดี คุณชื่ออะไร?", "My favorite food is noodles.", ""].every((x) => !app(`chatIsChinese(${JSON.stringify(x)})`)));
+
+  const pick = (saved, nav) => app(`chatDefaultModel(${JSON.stringify(saved)}, ${JSON.stringify(nav)})`);
+  const phones = [{ userAgentData: { mobile: true }, userAgent: "x" }, { userAgent: "Mozilla/5.0 (Linux; Android 14; SM-X700) Safari" },
+    { userAgent: "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)" }, { userAgent: "Mozilla/5.0 (iPad; CPU OS 17_0)" },
+    { userAgent: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)", maxTouchPoints: 5 }];
+  const desks = [{ userAgentData: { mobile: false }, userAgent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64)" },
+    { userAgent: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)", maxTouchPoints: 0 }, { userAgent: "Mozilla/5.0 (X11; Linux x86_64)" }];
+  check("chat: a phone or tablet starts with the lighter model", phones.every((n) => pick(null, n) === "lite"), phones.map((n) => pick(null, n)));
+  check("chat: a desktop starts with Qwen3", desks.every((n) => pick(null, n) === "main"), desks.map((n) => pick(null, n)));
+  check("chat: a saved choice overrides the default", pick("main", phones[0]) === "main" && pick("lite", desks[0]) === "lite" && pick("junk", desks[0]) === "main");
+
+  check("chat: no WebGPU, no adapter or a failing adapter means not supported",
+    (await app(`chatSupport({})`)).ok === false && (await app(`chatSupport({ gpu: { requestAdapter: async () => null } })`)).ok === false
+    && (await app(`chatSupport({ gpu: { requestAdapter: async () => { throw new Error("x"); } } })`)).ok === false);
+  await app(`chatInit()`);
+  check("chat: the page takes the not-supported path on such a device", app(`chat.phase`) === "unsupported");
+
+  // a whole talk with a stand-in worker, watching everything that could be stored
+  app(`globalThis.__wrote = []; globalThis.__workers = [];
+    globalThis.__set = localStorage.setItem;
+    localStorage.setItem = function (k, v) { __wrote.push([k, String(v)]); __set.call(this, k, v); };
+    localStorage.removeItem = function (k) { delete this.saved[k]; };
+    const spy = (name) => () => { __wrote.push([name, ""]); throw new Error(name); };
+    globalThis.sessionStorage = { getItem: () => null, setItem: spy("sessionStorage") };
+    globalThis.indexedDB = { open: spy("indexedDB") };
+    globalThis.caches = { has: async () => false, open: spy("caches.open") };
+    globalThis.Worker = function () { this.sent = []; this.postMessage = (m) => this.sent.push(m); this.terminate = () => { this.gone = true; }; __workers.push(this); };
+    chat.f16 = true; chat.model = "main"; chat.phase = "idle";`);
+  const reply = (data) => app(`__workers[__workers.length - 1].onmessage({ data: ${JSON.stringify(data)} })`);
+  app(`chatLoad()`);
+  check("chat: the Qwen3 build follows shader-f16", app(`__workers[0].sent[0].model`) === "Qwen3-0.6B-q4f16_1-MLC" && app(`CHAT_MODELS.main.f32 + " " + CHAT_MODELS.lite.f32`).split(" ").every((m) => m.includes("q4f32_1")));
+  reply({ type: "error", during: "load", name: "TypeError", message: "Failed to fetch" });
+  check("chat: a failed download keeps the model and asks again", app(`[chat.model, chat.phase, chat.note].join()`) === "main,idle,chatLoadFail" && app(`__wrote.every(([k]) => k === CHAT_CRASH_KEY) && !(CHAT_CRASH_KEY in localStorage.saved)`), app(`[chat.model, chat.phase, chat.note]`));
+  app(`chatLoad()`);
+  reply({ type: "error", during: "load", name: "DeviceLostError", message: "The WebGPU device was lost" });
+  check("chat: a model that cannot run gives way to the lighter one, and that is remembered",
+    app(`[chat.model, chat.phase, chat.note].join()`) === "lite,loading,chatSwitched" && app(`localStorage.getItem(CHAT_MODEL_KEY)`) === "lite"
+    && app(`__workers[__workers.length - 1].sent[0].model`) === "Qwen2.5-0.5B-Instruct-q4f16_1-MLC");
+  reply({ type: "ready" });
+  app(`chatSend("秘密问题甲")`);
+  const id = app(`chat.replyNo`);
+  reply({ type: "delta", id, text: "<think></think>秘密" });
+  reply({ type: "delta", id, text: "回答乙。" });
+  check("chat: the reply streams in without the think block", app(`chat.messages[1].text`) === "秘密回答乙。");
+  app(`chatStop()`);
+  check("chat: Stop reaches the model", app(`__workers[__workers.length - 1].sent.at(-1).type`) === "stop");
+  reply({ type: "done", id });
+  await new Promise((ok) => setTimeout(ok, 100));
+  const stored = app(`JSON.stringify([__wrote, localStorage.saved])`);
+  check("chat: nothing about the talk is written to storage", app(`__wrote.every(([k, v]) => (k === CHAT_MODEL_KEY && (v === "main" || v === "lite")) || (k === CHAT_CRASH_KEY && v === "1"))`) && !/秘密|回答乙/.test(stored), app(`__wrote`));
+  app(`chatSend("hi")`);
+  reply({ type: "delta", id: app(`chat.replyNo`), text: "Hello there" });
+  const hidden = app(`chat.messages.at(-1).text`) === "";
+  reply({ type: "done", id: app(`chat.replyNo`) });
+  check("chat: a foreign reply is never shown, a Chinese line stands in", hidden && app(`chat.messages.at(-1).text === CHAT_FALLBACK`));
+  await new Promise((ok) => setTimeout(ok, 100));
+  app(`chatNew()`);
+  reply({ type: "delta", id, text: "late" });
+  check("chat: New chat empties the talk, late words are dropped", app(`chat.messages.length`) === 0);
+  app(`localStorage.setItem = __set; delete globalThis.sessionStorage; delete globalThis.indexedDB; delete globalThis.caches; delete globalThis.Worker;`);
+  check("chat: the code stores only the model choice and the crash mark; the worker stores nothing",
+    [...src.matchAll(/setItem\(([^)]*)\)/g)].map((m) => m[1]).sort().join(";") === 'CHAT_CRASH_KEY, "1";CHAT_MODEL_KEY, key'
+    && !/indexedDB|sessionStorage|cookie|\.put\(|\.add(All)?\(/.test(src + worker) && !/localStorage|caches\.(open|match)|postMessage\(.*messages/.test(worker)
+    && !/chat.*(message|history)/i.test(read("sw.js")));
+
+  app(`localStorage.removeItem = function (k) { delete this.saved[k]; };
+    chat.phase = "checking"; chat.note = ""; delete localStorage.saved[CHAT_MODEL_KEY]; localStorage.saved[CHAT_CRASH_KEY] = "1";
+    navigator.gpu = { requestAdapter: async () => ({ features: new Set(["shader-f16"]) }) };`);
+  await app(`chatInit()`);
+  check("chat: after a page that died with Qwen3 the lighter model is used", app(`[chat.model, chat.note, localStorage.saved[CHAT_MODEL_KEY], CHAT_CRASH_KEY in localStorage.saved].join()`) === "lite,chatSwitched,lite,false", app(`[chat.model, chat.note]`));
+  app(`delete navigator.gpu; delete localStorage.removeItem; delete localStorage.saved[CHAT_MODEL_KEY]; chat.note = "";`);
+
+  const said = await app(`chatAnnotate("你好！你喜欢喝茶吗？")`);
+  const linked = said.filter((p) => p.link);
+  check("chat: a reply gets pinyin over every character and words to tap",
+    said.map((p) => p.w).join("") === "你好！你喜欢喝茶吗？" && linked.every((p) => p.cells.every((c) => c[1])) && linked.some((p) => p.w === "喜欢"), said.map((p) => [p.w, p.cells && p.cells.map((c) => c[1])]));
+
+  const sw = read("sw.js");
+  check("chat: the worker leaves other sites (model files) to the network and keeps the chat files offline",
+    /url\.origin !== self\.location\.origin\) return;/.test(sw) && !/huggingface|jsdelivr|\.safetensors|params_shard/.test(sw) && /chat\.js\?v=/.test(sw) && /chat-worker\.js\?v=/.test(sw));
+  check("chat: one pinned library version with its fingerprint, loaded only in the worker",
+    /web-llm@0\.2\.89\//.test(worker) && /LIB_SHA256 = "[0-9a-f]{64}"/.test(worker) && !/jsdelivr/.test(src + code + read("index.html")) && /"chat\.js", "chat-worker\.js"/.test(read("tools/stamp.py")));
+  check("chat: no model file in the repository", !fs.readdirSync(root, { recursive: true }).some((f) => /safetensors|params_shard|\.gguf$/.test(String(f))));
+  check("chat: Sources credits Qwen and WebLLM with the licence", code.includes('t("crChat")') && /Apache License/.test(read("licenses/WebLLM-Apache-2.0.txt")));
 }
 
 const stamp = spawnSync("python", [path.join(root, "tools/stamp.py"), "--check"], { encoding: "utf8" });

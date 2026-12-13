@@ -8,7 +8,7 @@
    - The handwriting data is large and rarely changes: it is fetched only when
      the drawing pad is first opened, and kept in its own versioned cache.
    tools/stamp.py writes the version numbers. */
-const APP_VERSION = "5bf24e154c";
+const APP_VERSION = "174b2719d8";
 const DATA_VERSION = "914c6aaad5";
 
 const HW_VERSION = "462ae24d15";
@@ -20,7 +20,7 @@ const DATA = "hanzi-words-" + DATA_VERSION;
 const HW = "hanzi-hw-" + HW_VERSION;
 const AUDIO = "hanzi-audio-" + AUDIO_VERSION;
 const ASSETS = [
-  `style.css?v=${APP_VERSION}`, `i18n.js?v=${APP_VERSION}`, `ime.js?v=${APP_VERSION}`, `pinyin.js?v=${APP_VERSION}`, `app.js?v=${APP_VERSION}`,
+  `style.css?v=${APP_VERSION}`, `i18n.js?v=${APP_VERSION}`, `ime.js?v=${APP_VERSION}`, `pinyin.js?v=${APP_VERSION}`, `chat.js?v=${APP_VERSION}`, `chat-worker.js?v=${APP_VERSION}`, `app.js?v=${APP_VERSION}`,
   `hwmatch.js?v=${APP_VERSION}`, `handwriting.js?v=${APP_VERSION}`, `vendor/hanzilookup.js?v=${APP_VERSION}`,
   `vendor/hanzi-writer.min.js?v=${APP_VERSION}`, `data/version.js?v=${DATA_VERSION}`,
   "manifest.webmanifest", "icons/icon-192.png",
